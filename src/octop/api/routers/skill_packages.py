@@ -36,6 +36,7 @@ from octop.infra.users.groups import (
     GroupAccess,
 )
 from octop.infra.users.identity import User
+from octop.infra.users.role_groups import resolve_department_group
 from octop.infra.utils.frontmatter import parse_frontmatter
 from octop.infra.utils.locale import Locale, resolve_request_locale
 
@@ -59,7 +60,7 @@ class CreateSkillPackageBody(BaseModel):
     icon_name: str = ""
     icon_url: str = ""
     shared: bool = False
-    visibility: Literal["all", "groups", "owner"] | None = None
+    visibility: Literal["all", "groups", "owner", "department"] | None = None
     group_ids: list[str] | None = None
     copy_policy: Literal["snapshot", "lock", "deny"] = "snapshot"
     allow_download: bool = True
@@ -82,7 +83,7 @@ class UpdateSkillPackageBody(BaseModel):
         default=None,
         description="When false, non-owner users who can view the package cannot export a ZIP.",
     )
-    visibility: Literal["all", "groups", "owner"] | None = None
+    visibility: Literal["all", "groups", "owner", "department"] | None = None
     group_ids: list[str] | None = None
 
 
@@ -443,6 +444,30 @@ async def package_hub_rankings(
         raise HTTPException(status_code=502, detail=str(exc)) from exc
 
 
+def _resolve_visibility(
+    server: OctopServer,
+    *,
+    visibility: str,
+    group_ids: list[str] | None,
+    owner_user_id: int,
+) -> tuple[str, list[str] | None]:
+    """Map ``department`` onto the owner's role group (persisted as ``groups``).
+
+    Same rule as knowledge bases; any other value passes through unchanged.
+    """
+    if visibility != "department":
+        return visibility, group_ids
+    services = server.services
+    repos = getattr(services, "repos", None) if services is not None else None
+    user_manager = server.user_manager
+    if repos is None or user_manager is None:
+        raise OctopError(ErrorCode.FORBIDDEN, "department share is unavailable", status=400)
+    owner = user_manager.get_row(owner_user_id)
+    role_id = str(getattr(owner, "role", "") or "") if owner is not None else ""
+    group = resolve_department_group(repos, role_id=role_id or None)
+    return "groups", [group.user_group_id]
+
+
 @router.post("", summary="Create a global skill package")
 async def create_skill_package(
     body: CreateSkillPackageBody,
@@ -452,12 +477,18 @@ async def create_skill_package(
     store = _store(server)
     name = _required(body.name, "name")
     if body.visibility is not None:
-        _package_access(server).validate_visibility(body.visibility, body.group_ids)
+        visibility, group_ids = _resolve_visibility(
+            server,
+            visibility=body.visibility,
+            group_ids=body.group_ids,
+            owner_user_id=user.id,
+        )
+        _package_access(server).validate_visibility(visibility, group_ids)
     try:
         shared = bool(body.shared)
         if body.visibility == "owner":
             shared = False
-        elif body.visibility in {"all", "groups"}:
+        elif body.visibility in {"all", "groups", "department"}:
             shared = True
         row = store.create(
             name=name,
@@ -477,8 +508,8 @@ async def create_skill_package(
         _package_access(server).set_visibility(
             RESOURCE_SKILL_PACKAGE,
             row.id,
-            body.visibility,
-            body.group_ids,
+            visibility,
+            group_ids,
         )
     return {
         **_package_payload_with_creator(server, store, row),
@@ -564,11 +595,17 @@ async def update_skill_package(
         _icon_url(body.icon_url, package_id=package_id) if body.icon_url is not None else None
     )
     if body.visibility is not None:
-        _package_access(server).validate_visibility(body.visibility, body.group_ids)
+        visibility, group_ids = _resolve_visibility(
+            server,
+            visibility=body.visibility,
+            group_ids=body.group_ids,
+            owner_user_id=int(row.created_by),
+        )
+        _package_access(server).validate_visibility(visibility, group_ids)
     shared_value = None if body.shared is None else int(body.shared)
     if body.visibility == "owner":
         shared_value = 0
-    elif body.visibility in {"all", "groups"}:
+    elif body.visibility in {"all", "groups", "department"}:
         shared_value = 1
     try:
         store.repo.update(
@@ -593,8 +630,8 @@ async def update_skill_package(
         _package_access(server).set_visibility(
             RESOURCE_SKILL_PACKAGE,
             package_id,
-            body.visibility,
-            body.group_ids,
+            visibility,
+            group_ids,
         )
     updated = _package_or_404(store, package_id, locale=locale)
     return {

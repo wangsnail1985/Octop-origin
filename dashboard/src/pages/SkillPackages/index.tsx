@@ -88,15 +88,13 @@ import { PackageIcon } from "./PackageIcon";
 import {
   ResourceVisibilityFields,
   ResourceVisibilityGate,
+  useMySyncGroupId,
 } from "../../components/ResourceVisibilityFields";
 import {
   SharedAvatarMark,
   SharedResourceBadge,
 } from "../../components/SharedResourceBadge";
-import {
-  isSharedVisibility,
-  type SharedVisibilityMode,
-} from "../../api/modules/userGroups";
+import { type ResourceVisibilityMode } from "../../api/modules/userGroups";
 import { PackageSkillCard } from "./PackageSkillCard";
 import PackageSkillsTable from "./PackageSkillsTable";
 import { SkillsetFromHubDrawer } from "./SkillsetFromHubDrawer";
@@ -164,8 +162,9 @@ export default function SkillPackagesPage() {
   const [detailLoading, setDetailLoading] = useState(false);
   const [refreshing, setRefreshing] = useState(false);
   const [packageDrawerOpen, setPackageDrawerOpen] = useState(false);
+  const mySyncGroupId = useMySyncGroupId();
   const [packageVisibility, setPackageVisibility] =
-    useState<SharedVisibilityMode>("all");
+    useState<ResourceVisibilityMode>("all");
   const [packageGroupIds, setPackageGroupIds] = useState<string[]>([]);
   const [drawerOpen, setDrawerOpen] = useState(false);
   const [importModalOpen, setImportModalOpen] = useState(false);
@@ -343,15 +342,24 @@ export default function SkillPackagesPage() {
       copy_policy: item.copy_policy ?? "snapshot",
       allow_download: item.allow_download !== false,
     });
+    const isDepartmentShare =
+      item.visibility === "groups" &&
+      mySyncGroupId != null &&
+      (item.group_ids ?? []).length === 1 &&
+      item.group_ids?.[0] === mySyncGroupId;
     setPackageVisibility(
       !item.shared || item.visibility === "owner"
         ? "owner"
+        : isDepartmentShare
+        ? "department"
         : item.visibility === "groups"
         ? "groups"
         : "all",
     );
     setPackageGroupIds(
-      item.shared && item.visibility === "groups" ? item.group_ids ?? [] : [],
+      item.shared && item.visibility === "groups" && !isDepartmentShare
+        ? item.group_ids ?? []
+        : [],
     );
     setPackageDrawerOpen(true);
   };
@@ -1290,7 +1298,7 @@ export default function SkillPackagesPage() {
           >
             <Switch />
           </Form.Item>
-          <ResourceVisibilityGate allowOwner visibility={packageVisibility}>
+          <ResourceVisibilityGate allowOwner allowDepartment visibility={packageVisibility}>
             <div className={styles.formOptions}>
               <div className={styles.formOptionRowVisibility}>
                 <div className={styles.formOptionCopy}>
@@ -1303,12 +1311,11 @@ export default function SkillPackagesPage() {
                 </div>
                 <ResourceVisibilityFields
                   allowOwner
+                  allowDepartment
                   visibility={packageVisibility}
                   groupIds={packageGroupIds}
                   onChange={(next) => {
-                    if (isSharedVisibility(next.visibility)) {
-                      setPackageVisibility(next.visibility);
-                    }
+                    setPackageVisibility(next.visibility);
                     setPackageGroupIds(
                       next.visibility === "groups" ? next.groupIds : [],
                     );
