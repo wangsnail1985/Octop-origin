@@ -15,6 +15,7 @@ from fastapi.responses import HTMLResponse
 from pydantic import BaseModel, Field, model_validator
 
 from octop.api.common.public_base import resolve_public_base
+from octop.api.common.visibility import resolve_department_visibility
 from octop.api.deps import current_user, get_server, require_permission
 from octop.i18n import tr
 from octop.infra.auth.sso.redirect_after import sanitize_redirect_after
@@ -89,7 +90,7 @@ class CreateInstanceBody(BaseModel):
     description: str | None = Field(default=None, max_length=500)
     credentials: dict[str, Any] = Field(default_factory=dict)
     shared: bool = False
-    visibility: Literal["owner", "all", "groups"] | None = Field(
+    visibility: Literal["owner", "all", "groups", "department"] | None = Field(
         default=None,
         description="Who may use this instance. When set, overrides ``shared``.",
     )
@@ -110,7 +111,7 @@ class PatchInstanceBody(BaseModel):
     description: str | None = Field(default=None, max_length=500)
     credentials: dict[str, Any] | None = None
     shared: bool | None = None
-    visibility: Literal["owner", "all", "groups"] | None = Field(
+    visibility: Literal["owner", "all", "groups", "department"] | None = Field(
         default=None,
         description="Who may use this instance. When set, overrides ``shared``.",
     )
@@ -895,6 +896,9 @@ async def create_instance(
         group_ids=body.group_ids,
         shared=body.shared,
     )
+    visibility, group_ids = resolve_department_visibility(
+        server, visibility=visibility, group_ids=group_ids, owner_user_id=user.id
+    )
     _validate_connector_visibility(server, visibility=visibility, group_ids=group_ids)
     repo.create(
         instance_id=instance_id,
@@ -1014,6 +1018,9 @@ async def patch_instance(
             group_ids=body.group_ids,
             shared=body.shared,
             default_shared=bool(inst.shared),
+        )
+        visibility, group_ids = resolve_department_visibility(
+            server, visibility=visibility, group_ids=group_ids, owner_user_id=inst.user_id
         )
         _validate_connector_visibility(server, visibility=visibility, group_ids=group_ids)
         repo.update_metadata(instance_id, shared=shared)

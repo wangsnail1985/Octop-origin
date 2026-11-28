@@ -483,6 +483,7 @@ export default function ManagedDrawer({
         </Form.Item>
         <ResourceVisibilityFormItem
           allowOwner
+          allowDepartment
           visibility={visibility}
           groupIds={groupIds}
           extra={t("experts.visibilityHint")}

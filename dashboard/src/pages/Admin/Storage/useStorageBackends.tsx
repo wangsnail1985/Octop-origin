@@ -35,7 +35,7 @@ export interface StorageBackendRow {
   enabled: boolean;
   /** Admin storage browse only (``/admin/backend``); expert workspace is always available. */
   previewable?: boolean;
-  visibility?: "all" | "groups";
+  visibility?: "all" | "groups" | "owner" | "department";
   group_ids?: string[];
   created_at: number;
   updated_at: number;

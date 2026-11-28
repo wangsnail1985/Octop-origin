@@ -27,7 +27,7 @@ export interface ProviderModel {
   /** Embedding-only: excluded from chat picker and auto-route. */
   embedding?: boolean;
   task?: string;
-  visibility?: "all" | "groups";
+  visibility?: "all" | "groups" | "owner" | "department";
   group_ids?: string[];
 }
 

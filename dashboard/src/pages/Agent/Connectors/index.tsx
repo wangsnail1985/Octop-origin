@@ -28,10 +28,10 @@ import { OctopEmptyMascot } from "../../../components/EmptyState/OctopEmptyMasco
 import {
   ResourceVisibilityFields,
   ResourceVisibilityGate,
+  useMySyncGroupId,
 } from "../../../components/ResourceVisibilityFields";
 import { TextAssistBar } from "../../../components/TextAssistBar";
-import type { SharedVisibilityMode } from "../../../api/modules/userGroups";
-import { isSharedVisibility } from "../../../api/modules/userGroups";
+import type { ResourceVisibilityMode } from "../../../api/modules/userGroups";
 import { useCurrentUser } from "../../../hooks/useCurrentUser";
 import { useIsMobile } from "../../../hooks/useIsMobile";
 import {
@@ -180,17 +180,27 @@ function buildCredentials(
 
 function visibilityFromDetail(
   detail: {
-    visibility?: SharedVisibilityMode | null;
+    visibility?: ResourceVisibilityMode | null;
     shared?: boolean;
     group_ids?: string[] | null;
   } | null,
+  mySyncGroupId: string | null,
 ): {
-  visibility: SharedVisibilityMode;
+  visibility: ResourceVisibilityMode;
   groupIds: string[];
 } {
   if (!detail) return { visibility: "owner", groupIds: [] };
   if (detail.visibility === "groups") {
-    return { visibility: "groups", groupIds: detail.group_ids ?? [] };
+    const groupIds = detail.group_ids ?? [];
+    // A sole group equal to the viewer's role-synced group is a department share.
+    if (
+      mySyncGroupId != null &&
+      groupIds.length === 1 &&
+      groupIds[0] === mySyncGroupId
+    ) {
+      return { visibility: "department", groupIds: [] };
+    }
+    return { visibility: "groups", groupIds };
   }
   if (detail.visibility === "all" || detail.shared) {
     return { visibility: "all", groupIds: [] };
@@ -199,9 +209,10 @@ function visibilityFromDetail(
 }
 
 function visibilityFields(
-  visibility: SharedVisibilityMode,
+  visibility: ResourceVisibilityMode,
   groupIds: string[],
 ) {
+  // "department" is resolved to owner role groups server-side; send it as-is.
   return {
     visibility,
     group_ids: visibility === "groups" ? groupIds : [],
@@ -385,6 +396,11 @@ function ConnectorConfigDrawer({
   const { t } = useTranslation();
   const isMobile = useIsMobile();
   const user = useCurrentUser();
+  const mySyncGroupId = useMySyncGroupId();
+  const mySyncGroupIdRef = useRef(mySyncGroupId);
+  useEffect(() => {
+    mySyncGroupIdRef.current = mySyncGroupId;
+  }, [mySyncGroupId]);
   const canInstallCli = userCanAny(user, PERM.connectors);
   const [form] = Form.useForm();
   const [saving, setSaving] = useState(false);
@@ -413,7 +429,7 @@ function ConnectorConfigDrawer({
     string | null
   >(null);
   const [connectorVisibility, setConnectorVisibility] =
-    useState<SharedVisibilityMode>("owner");
+    useState<ResourceVisibilityMode>("owner");
   const [connectorGroupIds, setConnectorGroupIds] = useState<string[]>([]);
 
   const hasStoredCredentials = Boolean(
@@ -488,7 +504,7 @@ function ConnectorConfigDrawer({
         .then((detail) => {
           setInstanceDetail(detail);
           form.setFieldsValue(previewToFormValues(entry, detail));
-          const next = visibilityFromDetail(detail);
+          const next = visibilityFromDetail(detail, mySyncGroupIdRef.current);
           setConnectorVisibility(next.visibility);
           setConnectorGroupIds(next.groupIds);
           if (detail.credentials_preview?.oauth_configured) {
@@ -512,7 +528,7 @@ function ConnectorConfigDrawer({
             description: instance.description || entry.description,
             default_open: instance.default_open === true,
           });
-          const next = visibilityFromDetail(instance);
+          const next = visibilityFromDetail(instance, mySyncGroupIdRef.current);
           setConnectorVisibility(next.visibility);
           setConnectorGroupIds(next.groupIds);
           applyConnectorDraft();
@@ -2269,7 +2285,11 @@ function ConnectorConfigDrawer({
                 <Switch size="small" />
               </Form.Item>
             </div>
-            <ResourceVisibilityGate allowOwner visibility={connectorVisibility}>
+            <ResourceVisibilityGate
+              allowOwner
+              allowDepartment
+              visibility={connectorVisibility}
+            >
               <div className={styles.formOptionRowVisibility}>
                 <div className={styles.formOptionCopy}>
                   <span className={styles.switchLabel}>
@@ -2281,12 +2301,11 @@ function ConnectorConfigDrawer({
                 </div>
                 <ResourceVisibilityFields
                   allowOwner
+                  allowDepartment
                   visibility={connectorVisibility}
                   groupIds={connectorGroupIds}
                   onChange={(next) => {
-                    if (isSharedVisibility(next.visibility)) {
-                      setConnectorVisibility(next.visibility);
-                    }
+                    setConnectorVisibility(next.visibility);
                     setConnectorGroupIds(
                       next.visibility === "groups" ? next.groupIds : [],
                     );

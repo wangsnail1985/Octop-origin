@@ -14,6 +14,7 @@ from pydantic import BaseModel, Field
 
 from octop.api.common.agent import assert_agent_owner as _assert_agent_owner
 from octop.api.common.upload_limit import read_upload_capped
+from octop.api.common.visibility import resolve_department_visibility
 from octop.api.deps import current_user, get_server, require_permission
 from octop.infra.agents.plugins.manager import PluginManager
 from octop.infra.agents.plugins.plugin_tool_defaults import (
@@ -301,7 +302,7 @@ async def get_market_plugin_ui_asset(
 
 class PluginPatchBody(BaseModel):
     enabled: bool | None = Field(default=None, description="Global enable switch")
-    visibility: Literal["all", "groups"] | None = None
+    visibility: Literal["all", "groups", "owner", "department"] | None = None
     group_ids: list[str] | None = None
 
 
@@ -331,7 +332,7 @@ async def patch_plugin(
     plugin_id: str,
     body: PluginPatchBody,
     server: OctopServer = Depends(get_server),
-    _user: Any = Depends(require_permission("plugins")),
+    user: Any = Depends(require_permission("plugins")),
 ) -> dict[str, Any]:
     """Enable/disable a plugin and/or set who may use it on agents.
 
@@ -350,11 +351,17 @@ async def patch_plugin(
     if body.visibility is not None:
         from octop.infra.users.groups import RESOURCE_PLUGIN
 
+        vis, gids = resolve_department_visibility(
+            server,
+            visibility=body.visibility,
+            group_ids=body.group_ids,
+            owner_user_id=user.id,
+        )
         _plugin_group_access(server).set_visibility(
             RESOURCE_PLUGIN,
             plugin_id,
-            body.visibility,
-            body.group_ids,
+            vis,
+            gids,
         )
     if item is None:
         for row in mgr.list_installed():

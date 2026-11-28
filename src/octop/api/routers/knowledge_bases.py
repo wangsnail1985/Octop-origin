@@ -13,6 +13,7 @@ from pydantic import BaseModel, Field
 
 from octop.api.common.content_disposition import content_disposition
 from octop.api.common.upload_limit import read_upload_capped
+from octop.api.common.visibility import resolve_department_visibility as _resolve_visibility
 from octop.api.deps import current_user, get_server, require_permission
 from octop.config import DEFAULT_MAX_UPLOAD_MB, MAX_MAX_UPLOAD_MB, upload_mb_to_bytes
 from octop.infra.agents.providers.model_flags import (
@@ -73,7 +74,6 @@ from octop.infra.knowledge.service import (
 from octop.infra.server import OctopServer
 from octop.infra.users.groups import RESOURCE_KNOWLEDGE_BASE, GroupAccess
 from octop.infra.users.identity import User
-from octop.infra.users.role_groups import resolve_department_group
 from octop.infra.utils.locale import resolve_request_locale
 
 router = APIRouter(prefix="/knowledge-bases")
@@ -381,31 +381,6 @@ def _base_payload(server: OctopServer, row: Any) -> dict[str, Any]:
 
 def _is_admin(user: User) -> bool:
     return bool(user.is_admin)
-
-
-def _resolve_visibility(
-    server: OctopServer,
-    *,
-    visibility: str,
-    group_ids: list[str] | None,
-    owner_user_id: int,
-) -> tuple[str, list[str] | None]:
-    """Map ``department`` onto the owner's role group (persisted as ``groups``).
-
-    Callers only invoke this for a non-null ``visibility``; any other value
-    passes through unchanged.
-    """
-    if visibility != "department":
-        return visibility, group_ids
-    services = server.services
-    repos = getattr(services, "repos", None) if services is not None else None
-    user_manager = server.user_manager
-    if repos is None or user_manager is None:
-        raise OctopError(ErrorCode.FORBIDDEN, "department share is unavailable", status=400)
-    owner = user_manager.get_row(owner_user_id)
-    role_id = str(getattr(owner, "role", "") or "") if owner is not None else ""
-    group = resolve_department_group(repos, role_id=role_id or None)
-    return "groups", [group.user_group_id]
 
 
 def _max_upload_mb(server: OctopServer) -> int:

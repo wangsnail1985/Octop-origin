@@ -26,6 +26,7 @@ import type { ResourceVisibilityMode } from "../../../../../api/modules/userGrou
 import {
   ResourceVisibilityFields,
   ResourceVisibilityGate,
+  useMySyncGroupId,
 } from "../../../../../components/ResourceVisibilityFields";
 import type { ProviderRow, ProviderModel } from "../../useProviders";
 import { isEmbeddingModel } from "../../useProviders";
@@ -98,6 +99,7 @@ export function ModelListEditor({
 }: ModelListEditorProps) {
   const { t } = useTranslation();
   const { modal, message } = App.useApp();
+  const mySyncGroupId = useMySyncGroupId();
   const downloadedSet = (() => {
     if (!localDownload) return null;
     const raw = localDownload.downloadedIds;
@@ -317,7 +319,7 @@ export function ModelListEditor({
       input: ["text"],
       thinking: null,
     };
-    entry.visibility = modelVisibility === "groups" ? "groups" : "all";
+    entry.visibility = modelVisibility;
     entry.group_ids = modelVisibility === "groups" ? [...modelGroupIds] : [];
     if (embedding) {
       entry.embedding = true;
@@ -433,7 +435,14 @@ export function ModelListEditor({
       reasoning_adapter: model.reasoning_config?.adapter ?? "thinking",
       input: model.input ?? ["text"],
     });
-    setModelVisibility(model.visibility === "groups" ? "groups" : "all");
+    setModelVisibility(
+      model.visibility === "groups" &&
+        mySyncGroupId != null &&
+        (model.group_ids ?? []).length === 1 &&
+        model.group_ids?.[0] === mySyncGroupId
+        ? "department"
+        : model.visibility ?? "all",
+    );
     setModelGroupIds(model.group_ids ?? []);
     const hasAdvanced = (model as Record<string, unknown>).reasoning != null;
     setShowAdvanced(hasAdvanced);
@@ -1005,7 +1014,8 @@ export function ModelListEditor({
 
             <ResourceVisibilityGate
               allowOwner={false}
-              visibility={modelVisibility === "groups" ? "groups" : "all"}
+              allowDepartment
+              visibility={modelVisibility}
             >
               <div className={styles.modelVisibilityBlock}>
                 <div className={styles.modelVisibilityTitle}>
@@ -1016,14 +1026,13 @@ export function ModelListEditor({
                 </p>
                 <ResourceVisibilityFields
                   allowOwner={false}
-                  visibility={modelVisibility === "groups" ? "groups" : "all"}
+                  allowDepartment
+                  visibility={modelVisibility}
                   groupIds={modelGroupIds}
                   onChange={(next) => {
-                    const nextVisibility =
-                      next.visibility === "groups" ? "groups" : "all";
-                    setModelVisibility(nextVisibility);
+                    setModelVisibility(next.visibility);
                     setModelGroupIds(
-                      nextVisibility === "groups" ? next.groupIds : [],
+                      next.visibility === "groups" ? next.groupIds : [],
                     );
                   }}
                 />

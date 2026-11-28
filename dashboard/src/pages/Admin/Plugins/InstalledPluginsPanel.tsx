@@ -618,13 +618,13 @@ export function InstalledPluginsPanel() {
 
             <ResourceVisibilityCollapse
               allowOwner={false}
-              visibility={detail.visibility === "groups" ? "groups" : "all"}
+              allowDepartment
+              visibility={detail.visibility ?? "all"}
               groupIds={detail.group_ids ?? []}
               hint={t("resourceVisibility.groupAccessHint")}
               defaultOpen={detail.visibility === "groups"}
               onChange={(next) => {
-                const nextVisibility: ResourceVisibilityMode =
-                  next.visibility === "groups" ? "groups" : "all";
+                const nextVisibility: ResourceVisibilityMode = next.visibility;
                 if (nextVisibility === "groups" && next.groupIds.length === 0) {
                   setDetail({
                     ...detail,

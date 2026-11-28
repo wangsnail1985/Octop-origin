@@ -24,7 +24,7 @@ export interface InstalledPlugin {
   loaded?: boolean;
   /** Global enable switch from config.json (default true). */
   enabled?: boolean;
-  visibility?: "all" | "groups";
+  visibility?: "all" | "groups" | "owner" | "department";
   group_ids?: string[];
   error?: string;
   ui?: { entry: string; manifest: string } | null;
@@ -149,7 +149,10 @@ export const pluginsApi = {
 
   setVisibility(
     pluginId: string,
-    body: { visibility: "all" | "groups"; group_ids?: string[] },
+    body: {
+      visibility: "all" | "groups" | "owner" | "department";
+      group_ids?: string[];
+    },
   ): Promise<InstalledPlugin> {
     return request(`/plugins/${encodeURIComponent(pluginId)}`, {
       method: "PATCH",

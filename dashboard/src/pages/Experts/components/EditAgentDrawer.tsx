@@ -103,7 +103,10 @@ import {
 import AgentBackendFields from "./AgentBackendFields";
 import ManagedRunnerPicker from "./ManagedRunnerPicker";
 import RootDirSelect from "./RootDirSelect";
-import { ResourceVisibilityFormItem } from "../../../components/ResourceVisibilityFields";
+import {
+  ResourceVisibilityFormItem,
+  useMySyncGroupId,
+} from "../../../components/ResourceVisibilityFields";
 import type { ResourceVisibilityMode } from "../../../api/modules/userGroups";
 import ExpertComposerDefaultsFields from "./ExpertComposerDefaultsFields";
 import SkillCatalogDrawer from "./SkillCatalogDrawer";
@@ -251,6 +254,7 @@ function EditAgentDrawerBody({
   onSavingChange,
 }: EditAgentDrawerBodyProps) {
   const { t, i18n } = useTranslation();
+  const mySyncGroupId = useMySyncGroupId();
   const { modal, message } = App.useApp();
   const { refresh } = useAgent();
   const skillDisplayName = useSkillDisplayName();
@@ -394,9 +398,12 @@ function EditAgentDrawerBody({
             : [],
         });
         const nextVisibility: ResourceVisibilityMode =
-          ag.visibility === "groups" ||
-          ag.visibility === "all" ||
-          ag.visibility === "owner"
+          ag.visibility === "groups" && mySyncGroupId != null
+            ? (ag.group_ids ?? []).length === 1 &&
+              ag.group_ids?.[0] === mySyncGroupId
+              ? "department"
+              : "groups"
+            : ag.visibility === "all" || ag.visibility === "owner"
             ? ag.visibility
             : ag.is_shared
             ? "all"
@@ -1148,6 +1155,7 @@ function EditAgentDrawerBody({
               )}
               <ResourceVisibilityFormItem
                 allowOwner
+                allowDepartment
                 visibility={expertVisibility}
                 groupIds={expertGroupIds}
                 extra={t("experts.visibilityHint")}

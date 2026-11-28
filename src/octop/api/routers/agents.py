@@ -16,6 +16,7 @@ from octop.api.common.agent import (
 )
 from octop.api.common.agent_runtime import AgentRuntimeFields, persisted_agent_settings
 from octop.api.common.validators import assert_user_backend_root_dirs
+from octop.api.common.visibility import resolve_department_visibility
 from octop.api.common.workspace import require_agent_workspace
 from octop.api.deps import current_user, get_server
 from octop.infra.agents.experts.avatar import (
@@ -56,7 +57,7 @@ class AgentCreateBody(AgentRuntimeFields):
     icon: str | None = None
     template_name: str | None = None
     is_shared: bool = False
-    visibility: Literal["owner", "all", "groups"] | None = None
+    visibility: Literal["owner", "all", "groups", "department"] | None = None
     group_ids: list[str] | None = None
     color: str | None = None
     icon_name: str | None = None
@@ -77,7 +78,7 @@ class AgentPatchBody(AgentRuntimeFields):
     icon: str | None = None
     template_name: str | None = None
     is_shared: bool | None = None
-    visibility: Literal["owner", "all", "groups"] | None = None
+    visibility: Literal["owner", "all", "groups", "department"] | None = None
     group_ids: list[str] | None = None
     color: str | None = None
     icon_name: str | None = None
@@ -389,15 +390,21 @@ async def create_agent(
         knowledge_base_ids=knowledge_ids,
         mcp_servers=mcp_servers,
     )
+    vis, gids = resolve_department_visibility(
+        server,
+        visibility=body.visibility or "",
+        group_ids=body.group_ids,
+        owner_user_id=user.id,
+    )
     if body.visibility is not None:
-        GroupAccess(server.services.repos).validate_visibility(body.visibility, body.group_ids)
+        GroupAccess(server.services.repos).validate_visibility(vis, gids)
     row = await server.app_runtime.agent_registry.create(spec)
     if body.visibility is not None:
         row = await apply_agent_audience(
             server,
             row.agent_id,
-            visibility=body.visibility,
-            group_ids=body.group_ids,
+            visibility=vis,
+            group_ids=gids,
             shared=body.is_shared,
         )
     return _row_dict(
@@ -510,12 +517,18 @@ async def patch_agent(
         refreshed = server.app_runtime.agent_registry.get_row(agent_id)
         if refreshed is not None:
             row = refreshed
+    vis, gids = resolve_department_visibility(
+        server,
+        visibility=body.visibility or "",
+        group_ids=body.group_ids,
+        owner_user_id=row.user_id,
+    )
     if body.visibility is not None or body.is_shared is not None:
         row = await apply_agent_audience(
             server,
             agent_id,
-            visibility=body.visibility,
-            group_ids=body.group_ids,
+            visibility=vis,
+            group_ids=gids,
             shared=body.is_shared,
         )
     return _row_dict(

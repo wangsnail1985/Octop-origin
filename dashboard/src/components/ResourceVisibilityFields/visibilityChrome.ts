@@ -41,9 +41,9 @@ export function showGroupVisibilityOption(
 /** Department share applies to user-owned resources of users with a role group. */
 export function showDepartmentVisibilityOption(
   audience: AudienceSnapshot,
-  opts: { allowOwner: boolean; allowDepartment?: boolean },
+  opts: { allowOwner?: boolean; allowDepartment?: boolean },
 ): boolean {
-  if (!opts.allowDepartment || !opts.allowOwner) return false;
+  if (!opts.allowDepartment) return false;
   return audience.mySyncGroupId != null && audience.mySyncGroupId !== "";
 }
 
@@ -60,6 +60,7 @@ export function isVisibilityControlVisible(
   if (audience.userCount === 1) return false;
   const groups = showGroupVisibilityOption(audience, opts.visibility);
   const department = showDepartmentVisibilityOption(audience, opts);
-  const choices = (opts.allowOwner ? 1 : 0) + 1 + (groups ? 1 : 0) + (department ? 1 : 0);
+  const choices =
+    (opts.allowOwner ? 1 : 0) + 1 + (groups ? 1 : 0) + (department ? 1 : 0);
   return choices > 1;
 }

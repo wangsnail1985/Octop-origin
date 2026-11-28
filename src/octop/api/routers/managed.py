@@ -8,6 +8,7 @@ from fastapi import APIRouter, Depends
 from pydantic import BaseModel, Field
 
 from octop.api.common.agent import apply_agent_audience
+from octop.api.common.visibility import resolve_department_visibility
 from octop.api.deps import current_user, get_server
 from octop.api.routers.agents import _row_dict
 from octop.infra.agents.acp.session_modes import (
@@ -66,7 +67,7 @@ class ManagedCreateBody(BaseModel):
     color: str | None = None
     icon_url: str | None = None
     enable_trajectory: bool = True
-    visibility: Literal["owner", "all", "groups"] | None = None
+    visibility: Literal["owner", "all", "groups", "department"] | None = None
     group_ids: list[str] | None = None
     quick_prompts: list[_QuickPromptBody] | None = None
     file_overrides: list[_FileOverrideBody] | None = None
@@ -183,8 +184,14 @@ async def create_managed_agent(
     apply_managed_backend(config)
     pin_managed_runtime(config)
     apply_explicit_workspace_dir(config, body.workspace_dir)
+    vis, gids = resolve_department_visibility(
+        server,
+        visibility=body.visibility or "",
+        group_ids=body.group_ids,
+        owner_user_id=user.id,
+    )
     if body.visibility is not None:
-        GroupAccess(server.services.repos).validate_visibility(body.visibility, body.group_ids)
+        GroupAccess(server.services.repos).validate_visibility(vis, gids)
     spec = AgentCreateSpec(
         name=body.name.strip(),
         agent_id=(body.agent_id or "").strip() or None,
@@ -207,8 +214,8 @@ async def create_managed_agent(
         row = await apply_agent_audience(
             server,
             row.agent_id,
-            visibility=body.visibility,
-            group_ids=body.group_ids,
+            visibility=vis,
+            group_ids=gids,
             shared=body.visibility != "owner",
         )
     return _row_dict(row, viewer_user_id=user.id, server=server)

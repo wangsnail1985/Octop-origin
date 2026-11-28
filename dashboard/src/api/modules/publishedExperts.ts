@@ -62,7 +62,7 @@ export interface InstallPublishedExpertBody extends AgentRuntimeApiFields {
     summary?: { zh?: string; en?: string };
   }[];
   copy_skills?: { agent_id: string; slug: string }[];
-  visibility?: "owner" | "all" | "groups";
+  visibility?: "owner" | "all" | "groups" | "department";
   group_ids?: string[];
   quick_prompts?: {
     title: { zh?: string; en?: string };

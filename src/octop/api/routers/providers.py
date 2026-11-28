@@ -11,6 +11,7 @@ from typing import Any, Literal, cast
 from fastapi import APIRouter, Depends, Request
 from pydantic import BaseModel, Field
 
+from octop.api.common.visibility import resolve_department_visibility
 from octop.api.deps import current_user, get_server, require_permission
 from octop.infra.agents.providers.codex_apply import (
     CODEX_PROVIDER_NAME,
@@ -123,6 +124,8 @@ def _sync_model_visibility(
     server: Any,
     provider_name: str,
     models: list[dict[str, Any]],
+    *,
+    owner_user_id: int,
 ) -> list[dict[str, Any]]:
     access = GroupAccess(server.services.repos)
     existing = server.services.provider_repo.get_by_name(provider_name)
@@ -141,11 +144,17 @@ def _sync_model_visibility(
         if model_id:
             kept.add(model_id)
         if visibility is not None and model_id:
+            vis, gids = resolve_department_visibility(
+                server,
+                visibility=str(visibility),
+                group_ids=group_ids if isinstance(group_ids, list) else [],
+                owner_user_id=owner_user_id,
+            )
             access.set_visibility(
                 RESOURCE_MODEL,
                 model_resource_key(provider_name, model_id),
-                str(visibility),
-                group_ids if isinstance(group_ids, list) else [],
+                vis,
+                gids if gids is not None else [],
             )
         cleaned.append(item)
     for model_id in previous - kept:
@@ -433,13 +442,15 @@ async def admin_list_providers(
 @admin_router.post("", status_code=201)
 async def admin_create_provider(
     body: ProviderCreateBody,
-    _: Any = Depends(require_permission("providers")),
+    user: Any = Depends(require_permission("providers")),
     server: Any = Depends(get_server),
 ) -> dict[str, Any]:
     import json as _json
 
     models = (
-        _sync_model_visibility(server, body.name, body.models) if body.models is not None else None
+        _sync_model_visibility(server, body.name, body.models, owner_user_id=user.id)
+        if body.models is not None
+        else None
     )
     if body.purpose == "embedding":
         models = stamp_embedding_models(models)
@@ -469,14 +480,14 @@ async def admin_create_provider(
 async def admin_patch_provider(
     provider_id: int,
     body: ProviderPatchBody,
-    _: Any = Depends(require_permission("providers")),
+    user: Any = Depends(require_permission("providers")),
     server: Any = Depends(get_server),
 ) -> dict[str, Any]:
     row = server.services.provider_repo.get(provider_id)
     if row is None:
         raise OctopError(ErrorCode.NOT_FOUND, "provider not found")
     if body.models is not None:
-        body.models = _sync_model_visibility(server, row.name, body.models)
+        body.models = _sync_model_visibility(server, row.name, body.models, owner_user_id=user.id)
     server.services.provider_repo.update(
         provider_id,
         **_provider_patch_updates(body, current_extra_json=row.extra_json),

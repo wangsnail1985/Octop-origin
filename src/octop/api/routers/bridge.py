@@ -13,6 +13,7 @@ from fastapi.responses import Response
 from pydantic import BaseModel, Field
 from starlette.websockets import WebSocketState
 
+from octop.api.common.visibility import resolve_department_visibility
 from octop.api.deps import get_server, require_permission, resolve_user_from_token
 from octop.infra.errors import ErrorCode, OctopError
 from octop.infra.users.groups import RESOURCE_BRIDGE, GroupAccess
@@ -145,7 +146,7 @@ class BridgeCreateBody(BaseModel):
         description="Optional Lucide icon key shown on remote expert badges",
     )
     shared: bool = Field(default=False, description="Share this link beyond the owner")
-    visibility: Literal["all", "groups", "owner"] | None = Field(
+    visibility: Literal["all", "groups", "owner", "department"] | None = Field(
         default=None,
         description="Who can use this bridge link (owner / all / groups)",
     )
@@ -241,12 +242,18 @@ async def create_connection(
     server: Any = Depends(get_server),
 ) -> dict[str, Any]:
     mgr = _bridge(server)
-    _validate_bridge_visibility(server, visibility=body.visibility, group_ids=body.group_ids)
+    _vis, _gids = resolve_department_visibility(
+        server,
+        visibility=body.visibility or "",
+        group_ids=body.group_ids,
+        owner_user_id=user.id,
+    )
+    _validate_bridge_visibility(server, visibility=_vis, group_ids=_gids)
     shared = (
         False
         if body.visibility == "owner"
         else True
-        if body.visibility in {"all", "groups"}
+        if body.visibility in {"all", "groups", "department"}
         else body.shared
     )
     row = await mgr.create_connection(
@@ -264,8 +271,8 @@ async def create_connection(
         _apply_bridge_visibility(
             server,
             row.connection_id,
-            visibility=body.visibility,
-            group_ids=body.group_ids,
+            visibility=_vis,
+            group_ids=_gids,
         )
         refreshed = mgr.get(row.connection_id)
         if refreshed is not None:
@@ -402,11 +409,17 @@ async def patch_connection(
         row = await mgr.set_auto_reconnect(
             connection_id, owner_user_id=user.id, enabled=bool(body.auto_reconnect)
         )
-    _validate_bridge_visibility(server, visibility=body.visibility, group_ids=body.group_ids)
+    _vis, _gids = resolve_department_visibility(
+        server,
+        visibility=body.visibility or "",
+        group_ids=body.group_ids,
+        owner_user_id=user.id,
+    )
+    _validate_bridge_visibility(server, visibility=_vis, group_ids=_gids)
     shared = body.shared
     if body.visibility == "owner":
         shared = False
-    elif body.visibility in {"all", "groups"}:
+    elif body.visibility in {"all", "groups", "department"}:
         shared = True
     if shared is not None:
         row = mgr.set_shared(connection_id, owner_user_id=user.id, shared=bool(shared))
@@ -414,8 +427,8 @@ async def patch_connection(
         _apply_bridge_visibility(
             server,
             connection_id,
-            visibility=body.visibility,
-            group_ids=body.group_ids,
+            visibility=_vis,
+            group_ids=_gids,
         )
         refreshed = mgr.get(connection_id)
         if refreshed is not None:

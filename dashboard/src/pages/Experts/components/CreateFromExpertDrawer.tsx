@@ -83,10 +83,7 @@ import {
 import AgentBackendFields from "./AgentBackendFields";
 import ExpertAvatarPicker from "./ExpertAvatarPicker";
 import { ResourceVisibilityFormItem } from "../../../components/ResourceVisibilityFields";
-import {
-  isSharedVisibility,
-  type SharedVisibilityMode,
-} from "../../../api/modules/userGroups";
+import type { ResourceVisibilityMode } from "../../../api/modules/userGroups";
 import ExpertComposerDefaultsFields from "./ExpertComposerDefaultsFields";
 import WelcomeConfig, { type WelcomeConfigRef } from "./WelcomeConfig";
 import {
@@ -280,7 +277,7 @@ export default function CreateFromExpertDrawer({
   const [skillPackagesLoading, setSkillPackagesLoading] = useState(false);
   const [colorPalette, setColorPalette] = useState<string>("rose");
   const [expertVisibility, setExpertVisibility] =
-    useState<SharedVisibilityMode>("owner");
+    useState<ResourceVisibilityMode>("owner");
   const [expertGroupIds, setExpertGroupIds] = useState<string[]>([]);
   const [avatarFile, setAvatarFile] = useState<File | null>(null);
   const [avatarPreview, setAvatarPreview] = useState<string | null>(null);
@@ -865,13 +862,12 @@ export default function CreateFromExpertDrawer({
         </Form.Item>
         <ResourceVisibilityFormItem
           allowOwner
+          allowDepartment
           visibility={expertVisibility}
           groupIds={expertGroupIds}
           extra={t("experts.visibilityHint")}
           onChange={(next) => {
-            if (isSharedVisibility(next.visibility)) {
-              setExpertVisibility(next.visibility);
-            }
+            setExpertVisibility(next.visibility);
             setExpertGroupIds(
               next.visibility === "groups" ? next.groupIds : [],
             );

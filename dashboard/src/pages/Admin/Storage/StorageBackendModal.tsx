@@ -649,15 +649,14 @@ export function StorageBackendDrawer({
 
         <ResourceVisibilityCollapse
           allowOwner={false}
-          visibility={visibility === "groups" ? "groups" : "all"}
+          allowDepartment
+          visibility={visibility}
           groupIds={groupIds}
           hint={t("resourceVisibility.groupAccessHint")}
           defaultOpen={visibility === "groups"}
           onChange={(next) => {
-            const nextVisibility =
-              next.visibility === "groups" ? "groups" : "all";
-            setVisibility(nextVisibility);
-            setGroupIds(nextVisibility === "groups" ? next.groupIds : []);
+            setVisibility(next.visibility);
+            setGroupIds(next.visibility === "groups" ? next.groupIds : []);
           }}
         />
       </Form>

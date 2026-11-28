@@ -60,7 +60,7 @@ export interface ConnectorInstance {
   /** When true, chat composer pre-selects this connector. */
   default_open?: boolean;
   shared: boolean;
-  visibility?: "owner" | "all" | "groups";
+  visibility?: "owner" | "all" | "groups" | "department";
   group_ids?: string[];
   /** False when this instance is not usable by the current user. */
   usable?: boolean;
@@ -258,7 +258,7 @@ export const connectorsApi = {
     credentials: Record<string, unknown>;
     default_open?: boolean;
     shared?: boolean;
-    visibility?: "owner" | "all" | "groups";
+    visibility?: "owner" | "all" | "groups" | "department";
     group_ids?: string[];
   }) =>
     request<ConnectorInstance>("/connector-instances", {
@@ -280,7 +280,7 @@ export const connectorsApi = {
       description?: string;
       credentials?: Record<string, unknown>;
       shared?: boolean;
-      visibility?: "owner" | "all" | "groups";
+      visibility?: "owner" | "all" | "groups" | "department";
       group_ids?: string[];
     },
   ) =>

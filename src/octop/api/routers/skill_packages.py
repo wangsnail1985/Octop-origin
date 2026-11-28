@@ -12,6 +12,7 @@ from fastapi.responses import Response
 from pydantic import BaseModel, Field
 
 from octop.api.common.content_disposition import content_disposition
+from octop.api.common.visibility import resolve_department_visibility as _resolve_visibility
 from octop.api.common.workspace import coerce_read_content
 from octop.api.deps import get_server, require_permission
 from octop.infra.agents.experts.skillhub_market import (
@@ -36,7 +37,6 @@ from octop.infra.users.groups import (
     GroupAccess,
 )
 from octop.infra.users.identity import User
-from octop.infra.users.role_groups import resolve_department_group
 from octop.infra.utils.frontmatter import parse_frontmatter
 from octop.infra.utils.locale import Locale, resolve_request_locale
 
@@ -442,30 +442,6 @@ async def package_hub_rankings(
         raise HTTPException(status_code=504, detail=str(exc)) from exc
     except SkillHubMarketError as exc:
         raise HTTPException(status_code=502, detail=str(exc)) from exc
-
-
-def _resolve_visibility(
-    server: OctopServer,
-    *,
-    visibility: str,
-    group_ids: list[str] | None,
-    owner_user_id: int,
-) -> tuple[str, list[str] | None]:
-    """Map ``department`` onto the owner's role group (persisted as ``groups``).
-
-    Same rule as knowledge bases; any other value passes through unchanged.
-    """
-    if visibility != "department":
-        return visibility, group_ids
-    services = server.services
-    repos = getattr(services, "repos", None) if services is not None else None
-    user_manager = server.user_manager
-    if repos is None or user_manager is None:
-        raise OctopError(ErrorCode.FORBIDDEN, "department share is unavailable", status=400)
-    owner = user_manager.get_row(owner_user_id)
-    role_id = str(getattr(owner, "role", "") or "") if owner is not None else ""
-    group = resolve_department_group(repos, role_id=role_id or None)
-    return "groups", [group.user_group_id]
 
 
 @router.post("", summary="Create a global skill package")

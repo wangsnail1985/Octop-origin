@@ -24,6 +24,7 @@ from pydantic import BaseModel, Field
 from octop.api.common.agent import apply_agent_audience, require_agent_owner_row, user_owns_agent
 from octop.api.common.agent_runtime import AgentRuntimeFields, persisted_agent_settings
 from octop.api.common.validators import assert_user_backend_root_dirs
+from octop.api.common.visibility import resolve_department_visibility
 from octop.api.deps import current_user, get_server
 from octop.infra.agents.experts.avatar import (
     display_published_expert_icon_url,
@@ -176,7 +177,7 @@ class FromExpertBody(AgentRuntimeFields):
     hub_skills: list[ComposerHubSkillBody] | None = None
     copy_skills: list[ComposerCopySkillBody] | None = None
     quick_prompts: list[QuickPromptResponse] | None = None
-    visibility: Literal["owner", "all", "groups"] | None = None
+    visibility: Literal["owner", "all", "groups", "department"] | None = None
     group_ids: list[str] | None = None
 
 
@@ -231,7 +232,7 @@ class InstallPublishedExpertBody(AgentRuntimeFields):
     hub_skills: list[ComposerHubSkillBody] | None = None
     copy_skills: list[ComposerCopySkillBody] | None = None
     quick_prompts: list[QuickPromptResponse] | None = None
-    visibility: Literal["owner", "all", "groups"] | None = None
+    visibility: Literal["owner", "all", "groups", "department"] | None = None
     group_ids: list[str] | None = None
 
 
@@ -778,10 +779,16 @@ async def install_published_expert(
         mcp_servers=body.mcp_servers,
     )
     patch, copies, report = _composer_apply(body, user=user, server=server)
+    vis, gids = resolve_department_visibility(
+        server,
+        visibility=body.visibility or "",
+        group_ids=body.group_ids,
+        owner_user_id=user.id,
+    )
     if body.visibility is not None:
         from octop.infra.users.groups import GroupAccess  # noqa: PLC0415
 
-        GroupAccess(server.services.repos).validate_visibility(body.visibility, body.group_ids)
+        GroupAccess(server.services.repos).validate_visibility(vis, gids)
     result = await install_published_expert_agent(
         services=server.services,
         registry=server.app_runtime.agent_registry,
@@ -813,8 +820,8 @@ async def install_published_expert(
         await apply_agent_audience(
             server,
             str(result["agent_id"]),
-            visibility=body.visibility,
-            group_ids=body.group_ids,
+            visibility=vis,
+            group_ids=gids,
             shared=None,
         )
     result.update(report.as_api_fields())
@@ -926,10 +933,16 @@ async def install_expert_hub_item(
         mcp_servers=body.mcp_servers,
     )
     patch, copies, report = _composer_apply(body, user=user, server=server)
+    vis, gids = resolve_department_visibility(
+        server,
+        visibility=body.visibility or "",
+        group_ids=body.group_ids,
+        owner_user_id=user.id,
+    )
     if body.visibility is not None:
         from octop.infra.users.groups import GroupAccess  # noqa: PLC0415
 
-        GroupAccess(server.services.repos).validate_visibility(body.visibility, body.group_ids)
+        GroupAccess(server.services.repos).validate_visibility(vis, gids)
     try:
         result = await create_skillhub_market_agent(
             server=server,
@@ -965,8 +978,8 @@ async def install_expert_hub_item(
         await apply_agent_audience(
             server,
             row.agent_id,
-            visibility=body.visibility,
-            group_ids=body.group_ids,
+            visibility=vis,
+            group_ids=gids,
             shared=None,
         )
         row = server.app_runtime.agent_registry.get_row(row.agent_id) or row
@@ -1096,10 +1109,16 @@ async def create_agent_from_expert(
         mcp_servers=servers,
     )
     patch, copies, report = _composer_apply(body, user=user, server=server)
+    vis, gids = resolve_department_visibility(
+        server,
+        visibility=body.visibility or "",
+        group_ids=body.group_ids,
+        owner_user_id=user.id,
+    )
     if body.visibility is not None:
         from octop.infra.users.groups import GroupAccess  # noqa: PLC0415
 
-        GroupAccess(server.services.repos).validate_visibility(body.visibility, body.group_ids)
+        GroupAccess(server.services.repos).validate_visibility(vis, gids)
     row = await server.app_runtime.agent_registry.create(
         spec,
         defer_bootstrap=True,
@@ -1114,8 +1133,8 @@ async def create_agent_from_expert(
         row = await apply_agent_audience(
             server,
             row.agent_id,
-            visibility=body.visibility,
-            group_ids=body.group_ids,
+            visibility=vis,
+            group_ids=gids,
             shared=None,
         )
     return {

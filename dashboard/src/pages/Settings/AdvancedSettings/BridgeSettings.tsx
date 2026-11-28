@@ -57,6 +57,7 @@ import { OctopEmptyMascot } from "../../../components/EmptyState";
 import {
   ResourceVisibilityFields,
   ResourceVisibilityGate,
+  useMySyncGroupId,
 } from "../../../components/ResourceVisibilityFields";
 import { ResourceAudienceFilter } from "../../../components/ResourceAudienceFilter";
 import {
@@ -69,10 +70,7 @@ import {
 } from "../../../utils/resourceAudience";
 import StreamSetupGuide from "../../../components/StreamSetupGuide/StreamSetupGuide";
 import { TextAssistBar } from "../../../components/TextAssistBar";
-import {
-  isSharedVisibility,
-  type SharedVisibilityMode,
-} from "../../../api/modules/userGroups";
+import type { ResourceVisibilityMode } from "../../../api/modules/userGroups";
 import { useAgent } from "../../../context/AgentContext";
 import { useCardTableView } from "../../../hooks/useCardTableView";
 import { useIsMobile } from "../../../hooks/useIsMobile";
@@ -103,13 +101,24 @@ const BRIDGE_ACCENT = "var(--fn-color-brand)";
 const DEFAULT_BRIDGE_ICON = DEFAULT_BRIDGE_AVATAR_ICON;
 const MAX_BRIDGE_CONNECTIONS = 10;
 
-function visibilityFromRow(row: {
-  visibility?: SharedVisibilityMode | null;
-  shared?: boolean | null;
-  group_ids?: string[] | null;
-}): { visibility: SharedVisibilityMode; groupIds: string[] } {
+function visibilityFromRow(
+  row: {
+    visibility?: ResourceVisibilityMode | null;
+    shared?: boolean | null;
+    group_ids?: string[] | null;
+  },
+  mySyncGroupId: string | null,
+): { visibility: ResourceVisibilityMode; groupIds: string[] } {
   if (row.visibility === "groups") {
-    return { visibility: "groups", groupIds: row.group_ids ?? [] };
+    const groupIds = row.group_ids ?? [];
+    if (
+      mySyncGroupId != null &&
+      groupIds.length === 1 &&
+      groupIds[0] === mySyncGroupId
+    ) {
+      return { visibility: "department", groupIds: [] };
+    }
+    return { visibility: "groups", groupIds };
   }
   if (row.visibility === "all" || row.shared) {
     return { visibility: "all", groupIds: [] };
@@ -118,7 +127,7 @@ function visibilityFromRow(row: {
 }
 
 function visibilityFields(
-  visibility: SharedVisibilityMode,
+  visibility: ResourceVisibilityMode,
   groupIds: string[],
 ) {
   return {
@@ -1007,6 +1016,7 @@ export default function BridgeSettingsPanel({
   onDismiss?: () => void;
 }) {
   const { t } = useTranslation();
+  const mySyncGroupId = useMySyncGroupId();
   const navigate = useNavigate();
   const [searchParams, setSearchParams] = useSearchParams();
   const isMobile = useIsMobile();
@@ -1048,10 +1058,10 @@ export default function BridgeSettingsPanel({
   const editIconUrl = Form.useWatch("icon_url", editForm);
   const [avatarBusy, setAvatarBusy] = useState(false);
   const [createVisibility, setCreateVisibility] =
-    useState<SharedVisibilityMode>("owner");
+    useState<ResourceVisibilityMode>("owner");
   const [createGroupIds, setCreateGroupIds] = useState<string[]>([]);
   const [editVisibility, setEditVisibility] =
-    useState<SharedVisibilityMode>("owner");
+    useState<ResourceVisibilityMode>("owner");
   const [editGroupIds, setEditGroupIds] = useState<string[]>([]);
 
   const createFromQuery = searchParams.get("create") === "1";
@@ -1098,7 +1108,7 @@ export default function BridgeSettingsPanel({
     (row: BridgeConnection) => {
       setEditTarget(row);
       setEditProbeResult(null);
-      const share = visibilityFromRow(row);
+      const share = visibilityFromRow(row, mySyncGroupId);
       setEditVisibility(share.visibility);
       setEditGroupIds(share.groupIds);
       editForm.setFieldsValue({
@@ -2026,7 +2036,11 @@ export default function BridgeSettingsPanel({
             </Form.Item>
           </div>
 
-          <ResourceVisibilityGate allowOwner visibility={createVisibility}>
+          <ResourceVisibilityGate
+            allowOwner
+            allowDepartment
+            visibility={createVisibility}
+          >
             <div className={styles.formOptions}>
               <div className={styles.formOptionRowVisibility}>
                 <div className={styles.formOptionCopy}>
@@ -2036,12 +2050,11 @@ export default function BridgeSettingsPanel({
                 </div>
                 <ResourceVisibilityFields
                   allowOwner
+                  allowDepartment
                   visibility={createVisibility}
                   groupIds={createGroupIds}
                   onChange={(next) => {
-                    if (isSharedVisibility(next.visibility)) {
-                      setCreateVisibility(next.visibility);
-                    }
+                    setCreateVisibility(next.visibility);
                     setCreateGroupIds(
                       next.visibility === "groups" ? next.groupIds : [],
                     );
@@ -2324,7 +2337,11 @@ export default function BridgeSettingsPanel({
             </div>
           ) : null}
 
-          <ResourceVisibilityGate allowOwner visibility={editVisibility}>
+          <ResourceVisibilityGate
+            allowOwner
+            allowDepartment
+            visibility={editVisibility}
+          >
             <div className={styles.formOptions}>
               <div className={styles.formOptionRowVisibility}>
                 <div className={styles.formOptionCopy}>
@@ -2334,12 +2351,11 @@ export default function BridgeSettingsPanel({
                 </div>
                 <ResourceVisibilityFields
                   allowOwner
+                  allowDepartment
                   visibility={editVisibility}
                   groupIds={editGroupIds}
                   onChange={(next) => {
-                    if (isSharedVisibility(next.visibility)) {
-                      setEditVisibility(next.visibility);
-                    }
+                    setEditVisibility(next.visibility);
                     setEditGroupIds(
                       next.visibility === "groups" ? next.groupIds : [],
                     );

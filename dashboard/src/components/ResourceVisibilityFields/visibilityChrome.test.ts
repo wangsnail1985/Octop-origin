@@ -123,12 +123,13 @@ describe("showDepartmentVisibilityOption", () => {
         allowOwner: true,
       }),
     ).toBe(false);
+    // Owner-less resources (admin-configured) may department-share too.
     expect(
       showDepartmentVisibilityOption(ready({ mySyncGroupId: "g1" }), {
         allowOwner: false,
         allowDepartment: true,
       }),
-    ).toBe(false);
+    ).toBe(true);
   });
 
   it("shows for owners with a role-synced group", () => {
