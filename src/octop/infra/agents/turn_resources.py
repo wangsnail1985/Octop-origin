@@ -31,6 +31,7 @@ def attach_turn_knowledge(
     is_admin: bool,
     explicit_ids: list[str] | None,
     extra_ids: list[str] | None,
+    modes: dict[str, str] | None = None,
     locale: str,
 ) -> list[str]:
     """Stamp this turn's visible knowledge bases onto ``request``."""
@@ -45,6 +46,7 @@ def attach_turn_knowledge(
         explicit_ids=explicit_ids,
         owner_user_id=user_id,
         extra_ids=extra_ids,
+        modes=modes,
         is_admin=is_admin,
         locale=locale,
     )

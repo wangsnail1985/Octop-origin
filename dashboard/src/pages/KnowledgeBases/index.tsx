@@ -79,7 +79,6 @@ import {
   knowledgeBasesApi,
   type KnowledgeBase,
   type KnowledgeCapability,
-  type KnowledgeRetrievalMode,
   type KnowledgeRerankOptions,
   type KnowledgeDocument,
   type KnowledgeGraphOptions,
@@ -166,7 +165,6 @@ type BaseFormValues = {
   icon_name?: string;
   icon_url?: string;
   max_documents?: number;
-  retrieval_mode?: KnowledgeRetrievalMode;
 };
 
 type DocsViewMode = "card" | "table";
@@ -1202,7 +1200,6 @@ export default function KnowledgeBasesPage() {
       icon_name: "book-open",
       icon_url: "",
       max_documents: 100,
-      retrieval_mode: "basic",
     });
     setDefaultOpenChecked(false);
     setBaseVisibility("owner");
@@ -1219,7 +1216,6 @@ export default function KnowledgeBasesPage() {
       icon_name: base.icon_name || undefined,
       icon_url: base.icon_url || "",
       max_documents: base.max_documents,
-      retrieval_mode: base.retrieval_mode ?? "basic",
     });
     setDefaultOpenChecked(base.default_open);
     const rawVisibility = base.visibility ?? (base.shared ? "all" : "owner");
@@ -3939,24 +3935,6 @@ export default function KnowledgeBasesPage() {
               step={1}
               precision={0}
               style={{ width: "100%" }}
-            />
-          </Form.Item>
-          <Form.Item
-            name="retrieval_mode"
-            label={t("knowledgeBases.retrievalMode")}
-            tooltip={t("knowledgeBases.retrievalModeHint")}
-          >
-            <Select
-              options={[
-                {
-                  value: "basic",
-                  label: t("knowledgeBases.retrievalModeBasic"),
-                },
-                {
-                  value: "advanced",
-                  label: t("knowledgeBases.retrievalModeAdvanced"),
-                },
-              ]}
             />
           </Form.Item>
           <div className={styles.formOptions}>

@@ -70,7 +70,7 @@ def format_search_knowledge_description(
     return f"{_SEARCH_DESC_BASE}\nAttached this turn:\n{listed}"
 
 
-def _tool_ctx() -> tuple[int, bool, list[str], str]:
+def _tool_ctx() -> tuple[int, bool, list[str], dict[str, str], str]:
     cfg = get_config().get("configurable") or {}
     user_raw = cfg.get("user")
     if user_raw is None:
@@ -81,8 +81,16 @@ def _tool_ctx() -> tuple[int, bool, list[str], str]:
     ids: list[str] = []
     if isinstance(raw_ids, list):
         ids = [str(item).strip() for item in raw_ids if str(item).strip()]
+    raw_modes = cfg.get("knowledge_base_modes")
+    modes: dict[str, str] = {}
+    if isinstance(raw_modes, dict):
+        modes = {
+            str(key).strip(): str(value).strip().lower()
+            for key, value in raw_modes.items()
+            if str(key).strip() and str(value).strip().lower() in {"basic", "advanced"}
+        }
     locale = str(cfg.get("locale") or "en")
-    return user_id, is_admin, ids, locale
+    return user_id, is_admin, ids, modes, locale
 
 
 class KnowledgeToolServices:
@@ -136,7 +144,7 @@ def build_knowledge_tools(services: Any) -> list[StructuredTool]:
         ] = DEFAULT_RETRIEVAL_K,
     ) -> str:
         try:
-            user_id, is_admin, kb_ids, locale = _tool_ctx()
+            user_id, is_admin, kb_ids, kb_modes, locale = _tool_ctx()
             if not kb_ids:
                 return "No knowledge bases selected for this turn."
             context = await retrieve_context(
@@ -145,6 +153,7 @@ def build_knowledge_tools(services: Any) -> list[StructuredTool]:
                 is_admin=is_admin,
                 query=query,
                 knowledge_base_ids=kb_ids,
+                knowledge_base_modes=kb_modes,
                 k=k,
                 locale=locale,
             )
@@ -172,7 +181,7 @@ def build_knowledge_tools(services: Any) -> list[StructuredTool]:
         ] = None,
     ) -> str:
         try:
-            user_id, is_admin, turn_ids, _locale = _tool_ctx()
+            user_id, is_admin, turn_ids, _modes, _locale = _tool_ctx()
             ids = [str(item).strip() for item in (kb_ids or turn_ids) if str(item).strip()]
             if not ids:
                 return "No knowledge bases selected for this turn."

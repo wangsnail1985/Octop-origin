@@ -17,6 +17,11 @@ interface KnowledgePickerPopoverProps {
   knowledgeBases: KnowledgeBase[];
   selectedKnowledgeBaseIds: string[];
   onKnowledgeBaseIdsChange: (ids: string[]) => void;
+  knowledgeBaseModes?: Record<string, "basic" | "advanced">;
+  onKnowledgeBaseModeChange?: (
+    kbId: string,
+    mode: "basic" | "advanced",
+  ) => void;
   onNavigateAway?: () => void;
   remoteManaged?: boolean;
 }
@@ -25,6 +30,8 @@ export default function KnowledgePickerPopover({
   knowledgeBases,
   selectedKnowledgeBaseIds,
   onKnowledgeBaseIdsChange,
+  knowledgeBaseModes,
+  onKnowledgeBaseModeChange,
   onNavigateAway,
   remoteManaged = false,
 }: KnowledgePickerPopoverProps) {
@@ -96,6 +103,40 @@ export default function KnowledgePickerPopover({
                 </span>
               ) : null}
             </span>
+            {onKnowledgeBaseModeChange ? (
+              <span
+                className={styles.kbModeToggle}
+                title={t("knowledgeBases.retrievalModePickerHint")}
+                onClick={(event) => event.stopPropagation()}
+              >
+                <button
+                  type="button"
+                  className={styles.kbModeToggleBtn}
+                  aria-pressed={
+                    (knowledgeBaseModes?.[knowledgeBase.id] ?? "basic") ===
+                    "basic"
+                  }
+                  onClick={() =>
+                    onKnowledgeBaseModeChange(knowledgeBase.id, "basic")
+                  }
+                >
+                  {t("knowledgeBases.retrievalModeBasicShort")}
+                </button>
+                <button
+                  type="button"
+                  className={styles.kbModeToggleBtn}
+                  aria-pressed={
+                    (knowledgeBaseModes?.[knowledgeBase.id] ?? "basic") ===
+                    "advanced"
+                  }
+                  onClick={() =>
+                    onKnowledgeBaseModeChange(knowledgeBase.id, "advanced")
+                  }
+                >
+                  {t("knowledgeBases.retrievalModeAdvancedShort")}
+                </button>
+              </span>
+            ) : null}
             <Switch
               size="small"
               className={styles.connectorPickerSwitch}

@@ -42,10 +42,15 @@ def stamp_turn_knowledge_config(
     explicit_ids: list[str] | None,
     owner_user_id: int,
     extra_ids: Sequence[str] | None = None,
+    modes: dict[str, str] | None = None,
     is_admin: bool = False,
     locale: str,
 ) -> list[str]:
-    """Write this turn's knowledge-base selection onto the harness request."""
+    """Write this turn's knowledge-base selection onto the harness request.
+
+    ``modes`` is the use-time retrieval cost level per knowledge-base id
+    (`basic`/`advanced`); bases without an entry run basic.
+    """
     from octop.infra.knowledge.hint import catalog_for_selected_bases  # noqa: PLC0415
 
     selected_ids = merge_knowledge_base_ids(
@@ -57,6 +62,7 @@ def stamp_turn_knowledge_config(
     configurable = dict(request.get("configurable") or {})
     configurable["knowledge_base_ids"] = selected_ids
     configurable["knowledge_base_catalog"] = catalog_for_selected_bases(visible_bases, selected_ids)
+    configurable["knowledge_base_modes"] = dict(modes or {})
     configurable["user_is_admin"] = is_admin
     configurable["locale"] = locale
     request["configurable"] = configurable

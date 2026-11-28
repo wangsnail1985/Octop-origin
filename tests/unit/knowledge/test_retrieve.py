@@ -300,7 +300,7 @@ def test_retrieve_context_survives_a_broken_lexicon_path(tmp_path, monkeypatch) 
     assert "票据需要在三个工作日内提交" in context
 
 
-def _advanced_services(tmp_path, monkeypatch, *, mode: str):  # type: ignore[no-untyped-def]
+def _advanced_services(tmp_path, monkeypatch):  # type: ignore[no-untyped-def]
     monkeypatch.setenv("OCTOP_HOME", str(tmp_path / "home"))
     pool = SqlitePool(tmp_path / "octop.db")
     run_migrations(pool)
@@ -311,8 +311,6 @@ def _advanced_services(tmp_path, monkeypatch, *, mode: str):  # type: ignore[no-
     )
     owner = services.user_repo.create(username="owner", password_hash="h", role="user")
     base = services.knowledge_repo.create_base(owner_user_id=owner, name="Docs")
-    if mode != "basic":
-        services.knowledge_repo.update_base(base.id, retrieval_mode=mode)
     document = services.knowledge_repo.create_document(
         kb_id=base.id,
         filename="policy.md",
@@ -335,7 +333,7 @@ def test_advanced_mode_passes_the_llm_model_to_tree_and_graph(tmp_path, monkeypa
     from octop.infra.knowledge.parse import Page
     from octop.infra.knowledge.tree import build_nodes
 
-    services, owner, base = _advanced_services(tmp_path, monkeypatch, mode="advanced")
+    services, owner, base = _advanced_services(tmp_path, monkeypatch)
     document = services.knowledge_repo.list_documents(base.id)[0]
     SqlitePageIndex(base.id).replace_doc_nodes(
         document.id,
@@ -360,6 +358,8 @@ def test_advanced_mode_passes_the_llm_model_to_tree_and_graph(tmp_path, monkeypa
             is_admin=False,
             query="报销 流程 提交",
             knowledge_base_ids=[base.id],
+            # Use-time selection from the chat picker, not a stored KB setting.
+            knowledge_base_modes={base.id: "advanced"},
         )
     )
 
@@ -370,7 +370,7 @@ def test_advanced_mode_passes_the_llm_model_to_tree_and_graph(tmp_path, monkeypa
 def test_basic_mode_never_calls_the_llm_paths(tmp_path, monkeypatch) -> None:
     from octop.infra.knowledge.page_index import SqlitePageIndex
 
-    services, owner, base = _advanced_services(tmp_path, monkeypatch, mode="basic")
+    services, owner, base = _advanced_services(tmp_path, monkeypatch)
 
     def fail(_services: object) -> object:
         raise AssertionError("basic mode must not build an LLM model")

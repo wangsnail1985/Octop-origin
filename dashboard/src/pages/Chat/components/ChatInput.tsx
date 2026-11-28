@@ -130,6 +130,11 @@ interface ChatInputProps {
   availableKnowledgeBases?: KnowledgeBase[];
   selectedKnowledgeBaseIds?: string[];
   onKnowledgeBaseIdsChange?: (ids: string[]) => void;
+  knowledgeBaseModes?: Record<string, "basic" | "advanced">;
+  onKnowledgeBaseModeChange?: (
+    kbId: string,
+    mode: "basic" | "advanced",
+  ) => void;
   availableSkills?: SkillSpec[];
   availableAgents?: ChatAgentOption[];
   /**
@@ -194,6 +199,8 @@ const ChatInput = forwardRef<ChatInputHandle, ChatInputProps>(
       availableKnowledgeBases,
       selectedKnowledgeBaseIds = [],
       onKnowledgeBaseIdsChange,
+      knowledgeBaseModes,
+      onKnowledgeBaseModeChange,
       availableSkills,
       availableAgents = [],
       // Default ``availableExperts`` to the full projection so older callers
@@ -1055,6 +1062,8 @@ const ChatInput = forwardRef<ChatInputHandle, ChatInputProps>(
             availableKnowledgeBases={availableKnowledgeBases}
             selectedKnowledgeBaseIds={selectedKnowledgeBaseIds}
             onKnowledgeBaseIdsChange={onKnowledgeBaseIdsChange}
+            knowledgeBaseModes={knowledgeBaseModes}
+            onKnowledgeBaseModeChange={onKnowledgeBaseModeChange}
             availableSkills={availableSkills}
             onInsertSkillCommand={insertSkillCommand}
             availableExperts={availableExperts.filter(

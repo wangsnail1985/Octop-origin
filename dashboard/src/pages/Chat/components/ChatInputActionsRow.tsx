@@ -183,6 +183,11 @@ interface ChatInputActionsRowProps {
   availableKnowledgeBases?: KnowledgeBase[];
   selectedKnowledgeBaseIds?: string[];
   onKnowledgeBaseIdsChange?: (ids: string[]) => void;
+  knowledgeBaseModes?: Record<string, "basic" | "advanced">;
+  onKnowledgeBaseModeChange?: (
+    kbId: string,
+    mode: "basic" | "advanced",
+  ) => void;
   availableSkills?: SkillSpec[];
   onInsertSkillCommand?: (slug: string) => void;
   availableExperts?: ChatAgentOption[];
@@ -248,6 +253,8 @@ export default function ChatInputActionsRow({
   availableKnowledgeBases,
   selectedKnowledgeBaseIds = [],
   onKnowledgeBaseIdsChange,
+  knowledgeBaseModes,
+  onKnowledgeBaseModeChange,
   availableSkills,
   onInsertSkillCommand,
   availableExperts,
@@ -1134,6 +1141,8 @@ export default function ChatInputActionsRow({
             knowledgeBases={availableKnowledgeBases ?? []}
             selectedKnowledgeBaseIds={selectedKnowledgeBaseIds}
             onKnowledgeBaseIdsChange={onKnowledgeBaseIdsChange!}
+            knowledgeBaseModes={knowledgeBaseModes}
+            onKnowledgeBaseModeChange={onKnowledgeBaseModeChange}
             onNavigateAway={closePlusMenu}
             remoteManaged={remoteManaged}
           />

@@ -22,6 +22,9 @@ import {
   hasSavedKnowledgeBaseIds,
   loadSavedKnowledgeBaseIds,
   saveKnowledgeBaseIds,
+  loadSavedKnowledgeBaseModes,
+  saveKnowledgeBaseModes,
+  type KnowledgeBaseRetrievalModes,
 } from "../utils/chatStorage";
 import { resolveInitialConnectors } from "../utils/resolveInitialConnectors";
 import {
@@ -114,6 +117,10 @@ export function useChatComposerResources(
   const [selectedKnowledgeBaseIds, setSelectedKnowledgeBaseIds] = useState<
     string[]
   >([]);
+  const [selectedKnowledgeBaseModes, setSelectedKnowledgeBaseModes] =
+    useState<KnowledgeBaseRetrievalModes>(() =>
+      resolvedAgentId ? loadSavedKnowledgeBaseModes(resolvedAgentId) : {},
+    );
   const [chatKnowledgeBases, setChatKnowledgeBases] = useState<
     KnowledgeBase[] | undefined
   >(undefined);
@@ -176,6 +183,9 @@ export function useChatComposerResources(
     // Selections are remembered per expert (localStorage below); never carry
     // the previous expert's catalog or in-memory selection across the switch.
     setSelectedKnowledgeBaseIds([]);
+    setSelectedKnowledgeBaseModes(
+      resolvedAgentId ? loadSavedKnowledgeBaseModes(resolvedAgentId) : {},
+    );
     setSelectedConnectors([]);
     setChatKnowledgeBases(undefined);
     setChatConnectors([]);
@@ -566,6 +576,19 @@ export function useChatComposerResources(
     [resolvedAgentId, teamHost],
   );
 
+  const handleKnowledgeBaseModeChange = useCallback(
+    (kbId: string, mode: "basic" | "advanced") => {
+      if (teamHost) return;
+      setSelectedKnowledgeBaseModes((current) => {
+        if (current[kbId] === mode) return current;
+        const next = { ...current, [kbId]: mode };
+        if (resolvedAgentId) saveKnowledgeBaseModes(resolvedAgentId, next);
+        return next;
+      });
+    },
+    [resolvedAgentId, teamHost],
+  );
+
   const handleModelChange = useCallback(
     (model: string | null) => {
       setSelectedModel(model);
@@ -751,6 +774,8 @@ export function useChatComposerResources(
     handleSessionModeChange,
     selectedConnectors,
     selectedKnowledgeBaseIds,
+    selectedKnowledgeBaseModes,
+    handleKnowledgeBaseModeChange,
     chatConnectors,
     chatKnowledgeBases,
     availableModels,

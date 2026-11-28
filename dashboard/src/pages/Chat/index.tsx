@@ -584,6 +584,8 @@ function ChatPageInner() {
     setSelectedModel,
     selectedConnectors,
     selectedKnowledgeBaseIds,
+    selectedKnowledgeBaseModes,
+    handleKnowledgeBaseModeChange,
     chatConnectors,
     chatKnowledgeBases,
     availableModels,
@@ -1998,6 +2000,12 @@ function ChatPageInner() {
               }
               onKnowledgeBaseIdsChange={
                 isTeamChat ? undefined : handleKnowledgeBaseIdsChange
+              }
+              knowledgeBaseModes={
+                isTeamChat ? undefined : selectedKnowledgeBaseModes
+              }
+              onKnowledgeBaseModeChange={
+                isTeamChat ? undefined : handleKnowledgeBaseModeChange
               }
               availableSkills={isTeamChat ? undefined : chatSkills}
               availableAgents={chatAgentOptions}

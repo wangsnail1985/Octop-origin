@@ -66,3 +66,43 @@ export function saveKnowledgeBaseIds(agentId: string, ids: string[]): void {
     /* ignore */
   }
 }
+
+export type KnowledgeBaseRetrievalModes = Record<string, "basic" | "advanced">;
+
+export const KB_MODES_STORAGE_PREFIX = "octop:chat-kb-modes:";
+
+export function loadSavedKnowledgeBaseModes(
+  agentId: string,
+): KnowledgeBaseRetrievalModes {
+  try {
+    const raw = localStorage.getItem(`${KB_MODES_STORAGE_PREFIX}${agentId}`);
+    if (!raw) return {};
+    const parsed = JSON.parse(raw) as unknown;
+    if (!parsed || typeof parsed !== "object" || Array.isArray(parsed)) {
+      return {};
+    }
+    const modes: KnowledgeBaseRetrievalModes = {};
+    for (const [key, value] of Object.entries(parsed)) {
+      if (key && (value === "basic" || value === "advanced")) {
+        modes[key] = value;
+      }
+    }
+    return modes;
+  } catch {
+    return {};
+  }
+}
+
+export function saveKnowledgeBaseModes(
+  agentId: string,
+  modes: KnowledgeBaseRetrievalModes,
+): void {
+  try {
+    localStorage.setItem(
+      `${KB_MODES_STORAGE_PREFIX}${agentId}`,
+      JSON.stringify(modes),
+    );
+  } catch {
+    /* ignore */
+  }
+}

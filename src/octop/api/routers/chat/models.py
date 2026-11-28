@@ -12,6 +12,20 @@ _DECISION_TYPES: frozenset[str] = frozenset({"approve", "edit", "reject", "respo
 _MAX_DECISIONS = 16
 _MAX_DECISION_MESSAGE_CHARS = 8000
 
+_RETRIEVAL_MODES = frozenset({"basic", "advanced"})
+
+
+def _clean_kb_modes(raw: Any) -> dict[str, str] | None:
+    """Keep only ``{kb_id: basic|advanced}`` entries; anything else is dropped."""
+    if not isinstance(raw, dict):
+        return None
+    cleaned = {
+        str(key).strip(): str(value).strip().lower()
+        for key, value in raw.items()
+        if str(key).strip() and str(value).strip().lower() in _RETRIEVAL_MODES
+    }
+    return cleaned or None
+
 
 class HitlSessionPolicyBody(BaseModel):
     """Dashboard chat bypass for tool approval (does not change global HITL)."""
@@ -42,6 +56,13 @@ class ChatTurnBody(BaseModel):
     knowledge_base_ids: list[str] | None = Field(
         default=None,
         description="Knowledge base ids to retrieve for this request (empty disables defaults).",
+    )
+    knowledge_base_modes: dict[str, str] | None = Field(
+        default=None,
+        description=(
+            "Per-turn retrieval mode per knowledge base id "
+            "(`basic` or `advanced`); bases without an entry run basic."
+        ),
     )
     skills: list[str] | None = Field(
         default=None,
@@ -106,6 +127,7 @@ class ChatTurnBody(BaseModel):
             knowledge_base_ids=payload.get("knowledge_base_ids")
             if isinstance(payload.get("knowledge_base_ids"), list)
             else None,
+            knowledge_base_modes=_clean_kb_modes(payload.get("knowledge_base_modes")),
             skills=payload.get("skills")
             if isinstance(payload.get("skills"), list)
             else payload.get("skills"),

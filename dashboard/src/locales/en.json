@@ -743,7 +743,10 @@
     "enable": "Enable",
     "featureEnabled": "Knowledge bases enabled",
     "featureDisabled": "Knowledge bases disabled",
-    "featureSaveFailed": "Failed to update knowledge base feature"
+    "featureSaveFailed": "Failed to update knowledge base feature",
+    "retrievalModeBasicShort": "Basic",
+    "retrievalModeAdvancedShort": "Adv",
+    "retrievalModePickerHint": "Retrieval mode for this conversation: Basic = vector + keyword, zero model calls; Advanced = small-model node picking and graph entity linking — more precise, slower. Applies to attached bases only."
   },
   "setupWizard": {
     "title": "Setup Wizard",

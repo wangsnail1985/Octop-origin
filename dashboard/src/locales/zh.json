@@ -743,7 +743,10 @@
     "enable": "启用",
     "featureEnabled": "知识库已启用",
     "featureDisabled": "知识库已停用",
-    "featureSaveFailed": "更新知识库功能失败"
+    "featureSaveFailed": "更新知识库功能失败",
+    "retrievalModeBasicShort": "一般",
+    "retrievalModeAdvancedShort": "高级",
+    "retrievalModePickerHint": "本库本对话的检索方式:一般 = 向量 + 关键词,检索过程不调用模型;高级 = 小模型智能选节与图谱语义链接,更准但更慢。仅对已勾选的知识库生效。"
   },
   "setupWizard": {
     "title": "设置向导",

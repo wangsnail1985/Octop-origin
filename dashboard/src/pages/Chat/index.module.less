@@ -469,3 +469,34 @@
   line-height: 1.6;
   color: var(--fn-text-secondary);
 }
+
+.kbModeToggle {
+  display: inline-flex;
+  align-items: center;
+  flex-shrink: 0;
+  margin-right: 8px;
+  border: 1px solid var(--fn-border, #d9d9d9);
+  border-radius: 8px;
+  overflow: hidden;
+}
+
+.kbModeToggleBtn {
+  border: none;
+  margin: 0;
+  padding: 2px 8px;
+  font-size: 12px;
+  line-height: 18px;
+  background: transparent;
+  color: var(--fn-text-secondary);
+  cursor: pointer;
+  white-space: nowrap;
+
+  & + .kbModeToggleBtn {
+    border-left: 1px solid var(--fn-border, #d9d9d9);
+  }
+
+  &[aria-pressed="true"] {
+    background: #2563eb;
+    color: #fff;
+  }
+}

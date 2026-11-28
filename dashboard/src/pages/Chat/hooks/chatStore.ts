@@ -12,6 +12,7 @@ import { getAuthToken } from "../../../api/request";
 import type { TokenUsage } from "../../../api/types";
 import { octopThreadsApi } from "../../../api/modules/octopThreads";
 import { buildDashboardChatWsUrl } from "../../../api/modules/wsChat";
+import { loadSavedKnowledgeBaseModes } from "../utils/chatStorage";
 import { rewritePeerSpeakerId } from "../../../utils/remoteExpert";
 import { generateId } from "../../../utils/messageParser";
 import {
@@ -3263,6 +3264,11 @@ async function sendTurnWebSocket(
       // opt-out of default_open knowledge bases for this turn.
       if (knowledgeBaseIds !== undefined && knowledgeBaseIds !== null) {
         payload.knowledge_base_ids = knowledgeBaseIds;
+      }
+      // Use-time retrieval cost level per knowledge base (picker toggle).
+      const kbModes = loadSavedKnowledgeBaseModes(agentId);
+      if (Object.keys(kbModes).length > 0) {
+        payload.knowledge_base_modes = kbModes;
       }
       if (targetAgentIds && targetAgentIds.length > 0) {
         payload.target_agent_ids = targetAgentIds;

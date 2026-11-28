@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import asyncio
 import logging
-from collections.abc import Sequence
+from collections.abc import Mapping, Sequence
 from typing import Any, cast
 
 from octop.i18n import tr
@@ -44,12 +44,18 @@ async def retrieve_context(
     is_admin: bool,
     query: str | None,
     knowledge_base_ids: Sequence[str],
+    knowledge_base_modes: Mapping[str, str] | None = None,
     k: int = DEFAULT_RETRIEVAL_K,
     char_budget: int = DEFAULT_CONTEXT_CHAR_BUDGET,
     locale: str = "en",
     visible_bases: Sequence[Any] | None = None,
 ) -> str:
-    """Return formatted readable context, skipping unavailable or failed retrieval."""
+    """Return formatted readable context, skipping unavailable or failed retrieval.
+
+    ``knowledge_base_modes`` is the use-time cost level per knowledge-base id
+    chosen in the chat picker (`advanced` enables the LLM paths); absent or
+    `basic` entries run the zero-LLM basic pipeline.
+    """
     if not (query or "").strip() or not knowledge_base_ids or k <= 0 or char_budget <= 0:
         return ""
     loop = asyncio.get_running_loop()
@@ -62,6 +68,7 @@ async def retrieve_context(
                 is_admin=is_admin,
                 query=query,
                 knowledge_base_ids=knowledge_base_ids,
+                knowledge_base_modes=knowledge_base_modes,
                 k=k,
                 char_budget=char_budget,
                 locale=locale,
@@ -80,6 +87,7 @@ def _retrieve_context_sync(
     is_admin: bool,
     query: str | None,
     knowledge_base_ids: Sequence[str],
+    knowledge_base_modes: Mapping[str, str] | None,
     k: int,
     char_budget: int,
     locale: str,
@@ -106,9 +114,12 @@ def _retrieve_context_sync(
     fetch_k = candidate_count(k) if rerank else k
 
     use_graph = graph_enabled(services)
-    selected_set = set(selected_ids)
+    modes = {
+        str(key).strip(): str(value).strip().lower()
+        for key, value in (knowledge_base_modes or {}).items()
+    }
     any_advanced = any(
-        _kb_advanced(base) for base in visible_by_id.values() if base.id in selected_set
+        modes.get(kb_id) == "advanced" for kb_id in selected_ids if kb_id in visible_by_id
     )
     tree_model: Any = None
     if any_advanced:
@@ -145,7 +156,7 @@ def _retrieve_context_sync(
             logger.warning("knowledge lexicon search skipped for %s", kb_id, exc_info=True)
         try:
             page_index = open_page_index(services, kb_id)
-            model = tree_model if _kb_advanced(base) else None
+            model = tree_model if modes.get(kb_id) == "advanced" else None
             for node in _search_tree(
                 page_index, (query or "").strip(), k=fetch_k, chat_model=model
             ):
@@ -159,7 +170,7 @@ def _retrieve_context_sync(
                 services,
                 kb_id,
                 query or "",
-                chat_model=tree_model if _kb_advanced(base) else None,
+                chat_model=tree_model if modes.get(kb_id) == "advanced" else None,
             )
             facts.extend(expansion.facts)
             chunk_texts: dict[str, dict[int, str]] = {}
@@ -194,11 +205,6 @@ def _retrieve_context_sync(
     return _format_context(
         ranked[:k], char_budget=char_budget, locale=locale, facts=facts[:MAX_FACTS]
     )
-
-
-def _kb_advanced(base: Any) -> bool:
-    """Whether this knowledge base opts into the highest-cost retrieval modes."""
-    return str(getattr(base, "retrieval_mode", "") or "").strip().lower() == "advanced"
 
 
 def _graph_entry(

@@ -1735,6 +1735,9 @@ class GlobalProcessor:
             explicit_ids=meta.get("knowledge_base_ids")
             if isinstance(meta.get("knowledge_base_ids"), list)
             else None,
+            modes=meta.get("knowledge_base_modes")
+            if isinstance(meta.get("knowledge_base_modes"), dict)
+            else None,
             locale=locale,
             agent_id=agent_id,
         )
@@ -1924,6 +1927,7 @@ class GlobalProcessor:
         explicit_ids: list[str] | None,
         locale: str,
         agent_id: str | None = None,
+        modes: dict[str, str] | None = None,
     ) -> list[str]:
         """Expose selected knowledge-base ids for the search_knowledge tool."""
         if self._knowledge_services is None:
@@ -1936,6 +1940,7 @@ class GlobalProcessor:
             is_admin=is_admin,
             explicit_ids=explicit_ids,
             extra_ids=extra_ids,
+            modes=modes,
             locale=locale,
         )
 
