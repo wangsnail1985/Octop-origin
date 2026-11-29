@@ -4,8 +4,8 @@
 > 分支:`octop-qingshan-kb`(自 `octop-qingai` @ `87999e0c` 切出,已推送 origin)
 > 依据:`kb-1127.md`(锚点体系与多路融合检索设计)+ 追加需求(一般/高级双模式、扫描件 PDF
 > 逐页 OCR 接入 Qwen、检索模式使用时选择、界面去上游化、全选择器部门共享)
-> 配套补丁:`kb-modify.patch`(基线 `87999e0c` → `639ab117`,123 个文件,+12810/-1747,
-> `--binary` 生成、含登录背景与吉祥物等图片资产)
+> 配套补丁:`kb-modify.patch`(基线 `87999e0c` → `0ebda2aa`,124 个文件,+82122/-1768,
+> `--binary` 生成、含登录背景与吉祥物等图片资产;含 kb-modify 文档自身,与上期口径一致)
 
 ---
 
@@ -43,6 +43,7 @@
 | `6e374093` | 登录页精简重设计 + 背景图与吉祥物图瘦身 |
 | `b75b3422` | 存储后端可见性补齐「本部门/仅所有者」 |
 | `639ab117` | 聊天页界测定制:千问风对话框、移除快速开始、折叠双箭头化 |
+| `0ebda2aa` | UI:输入框加号菜单千问化(去双框、卡片对齐千问、错峰入场) |
 
 ---
 
@@ -333,6 +334,32 @@ c08f0d60 漏交的 Python 端:存储后端创建/更新入口的 `visibility` �
   面板侧镜像;含品牌行 navFold、技能文件树收起/展开一对);hover 阴影沿用原
   边缘按钮的 `0 2px 8px` 12% 效果。
 
+### 12.7 输入框加号菜单千问化(`0ebda2aa`)
+
+聊天输入框「+」弹层对齐千问办公桌面端(样式取自 qwenwork.cn 真实 CSS:容器 240px/20px
+圆角/白底 `qw-bg-popover-normal`、文字 `#000000eb`、悬停 `#0000000f`、打开时触发按钮
+加号旋转 45° 呈 ×)。涉及 `ChatInputActionsRow.tsx`、`chatInputPickers.partial.less`、
+`chatThemeOverrides.partial.less` 三个文件:
+
+- **去双框(关键修复)**:`App.tsx` 全局 `prefixCls="octop"`,弹层外壳类名是
+  `.octop-popover-*`,而 `.plusMenuPopover` 里旧 `.ant-popover-*` 规则从未匹配——外壳
+  一直保留 antd 默认白底与 12px 内边距,与内部菜单卡套成「两个框」。按
+  `contextUsagePopover` 惯例补齐 `.octop-*`/`.ant-*` 双选择器(外壳 padding 0、背景
+  透明、无阴影)后,弹层只渲染一张菜单卡片;
+- **容器对齐千问**:弹层容器(菜单卡与二级面板卡)圆角 12→20px、阴影加深;
+  `plusFlyoutMenu` 固定 240px 宽(千问 `!w-60`);
+- **菜单项中性化**:40px→36px 高、内边距改 10px、圆角 10px 悬停浅灰;文字 13px 灰调
+  改 14px 主色(`#000000eb` 同调);悬停/选中弃品牌蓝改中性灰(选中 6% 主色叠加 +
+  500 字重);meta(当前值/箭头)降为三号色;
+- **错峰入场动画**:菜单项按 `qwenPlusItemIn` 淡入上移,25ms 起每项递进 22ms(对齐
+  千问 `qw-menu-item-enter`);Popover 加 `destroyTooltipOnHide` 使每次打开重放;
+- **打开态触发按钮**:新增 `secondaryBtnPlusOpen`——弹层打开时「+」图标旋转 45° 变
+  ×、ink 加深(0.18s 过渡),对齐千问 `reference-attachment-trigger[data-state=open]`。
+
+保留原有交互:点菜单项后主菜单保留、二级面板(专家/模型等)从右侧滑出;移动端仍是
+原地面板 + 「‹ 返回」。验证:`npx tsc -b`、组件测试 19 例全绿,生产构建 + 浏览器
+实测(菜单/面板渲染、外框消除、动画与打开态)。
+
 ## 13. 已知限制与后续方向
 
 - 覆盖率拒识阈值(0.30)、RRF k(60)、树打分权重等参数沿用 kb-test 初值,建议用自有语料重调;
@@ -345,7 +372,7 @@ c08f0d60 漏交的 Python 端:存储后端创建/更新入口的 `visibility` �
 ## 14. Patch 使用
 
 ```bash
-# 全量补丁(基线 87999e0c → 639ab117;--binary 生成,含图片资产)
+# 全量补丁(基线 87999e0c → 0ebda2aa;--binary 生成,含图片资产)
 git apply kb-modify.patch
 
 # 或按提交逐个应用
