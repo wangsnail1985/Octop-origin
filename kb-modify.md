@@ -1,0 +1,325 @@
+# Octop 知识库检索改造说明(kb-modify)
+
+> 日期:2026-11-28(更新:2026-11-29)
+> 分支:`octop-qingshan-kb`(自 `octop-qingai` @ `87999e0c` 切出,已推送 origin)
+> 依据:`kb-1127.md`(锚点体系与多路融合检索设计)+ 追加需求(一般/高级双模式、扫描件 PDF
+> 逐页 OCR 接入 Qwen、检索模式使用时选择、界面去上游化、全选择器部门共享)
+> 配套补丁:`kb-modify.patch`(基线 `87999e0c` → `c08f0d60`,93 个文件,+4191/-421,纯文本)
+
+---
+
+## 1. 总览
+
+本次改造将知识库检索从「单路向量 + 字符分块」升级为「**锚点地基上的四路融合检索**」,
+并新增「**一般 / 高级检索**」双模式与「**扫描件 PDF 逐页 OCR**」能力:
+
+| 能力 | 改造前 | 改造后 |
+|------|--------|--------|
+| 解析产物 | 扁平字符串 | `Page[]` 带页码/章节锚点 |
+| 引用格式 | `片段:{ordinal}` | `第N页` / `§2.1 报销流程` / 存量兜底 `第N段` |
+| 检索路 | 仅向量余弦 | 向量 + 词面 + 页索引树 + 图谱,RRF 名次融合 |
+| 扫描件 PDF | 整本 OCR 成一个无锚点大块 | 逐页 OCR,保留页码,引用可定位 |
+| 查询期 LLM | 无开关概念 | 一般模式零 LLM;高级模式可选小模型(选节点/实体链接) |
+| 图谱抽取 | 逐 chunk(调用多) | 按页索引树节点(调用降一个量级) |
+| 计数类问题 | 模型数检索片段(易错) | `count_occurrences` 工具本地逐字精确计数 |
+
+### 提交列表
+
+| Commit | 内容 |
+|--------|------|
+| `26f8d0ac` | 阶段1 锚点地基——解析产物带页码/章节锚点 |
+| `108b0f81` | 阶段2 词面检索路 + 双路 RRF 融合 |
+| `eedb4f44` | 阶段3 页索引树——标题层级树作为第三条检索路 |
+| `5a4dbaa0` | 阶段4 图谱节点级抽取、图路第四路与全文计数工具 |
+| `dafc4f98` | 一般/高级检索双模式(迁移 027 + API + 前端选择器) |
+| `fe385246` | fix: csv/tsv 锚点使用上传文件名而非内部 ULID |
+| `3c9c1c71` | 扫描件 PDF 逐页 OCR,接入 Qwen OCR 类视觉模型 |
+| `da904a82` | UI:头像下拉菜单移除「帮助与反馈」「项目地址」(去上游化) |
+| `2c4c48e9` | 检索模式改为对话中使用时选择(选择器每库 一般/高级 切换) |
+| `f5057df6` | 技能包「谁可以使用」增加「本部门」选项 |
+| `c08f0d60` | 全部「谁可以使用」选择器统一支持「本部门」 |
+
+---
+
+## 2. 阶段 1:锚点地基(`26f8d0ac`)
+
+**新增模块/类型**
+
+- `parse.py`:`Page(no, anchor, text)` 数据类、`parse_document_pages()`、`pages_to_text()`。
+  各格式锚点规则:
+  - PDF:逐页,`no=页码`;整本无文字层且未开 OCR → 原样返回空页(由上层兜底);
+  - PPTX:逐幻灯片,`no=幻灯片号`,备注并入正文;
+  - Markdown/HTML:按标题切,`§x.y 标题`(无阿拉伯编号降级 `§ 标题文本`);首个标题之前的
+    前言为 `¶0`(避免与标题编号撞号);
+  - docx:按标题样式(Heading N/标题 N)切,TOC 样式条目跳过;
+  - csv/tsv/xlsx/xls:按工作表 × ~350 字符行块,锚点 `§工作表 第x-y行`;
+    csv/tsv 的 sheet 名取上传文件名 stem(不暴露内部 ULID,见 `fe385246`);
+  - json:按顶层键拆块;txt/rst:空行分段 `¶N`;图片:整图 `¶1`。
+  - `parse_document()`(预览路径)**保留原始实现**,文本零变化。
+- `chunk.py`:`ChunkSlice(text, page, anchor)` + `chunk_pages()`——块继承单元锚点且**绝不跨锚点**,
+  超长单元切窗共享同一锚点;`chunk_text()` 保留兼容。
+
+**索引存储(sidecar 自管,不走控制面迁移)**
+
+- SQLite `index.sqlite` 与 PG `knowledge_chunks` 的 chunks 表新增 `page INTEGER`、`anchor TEXT`,
+  各自在建表逻辑内**幂等 ALTER**(`_ensure_anchor_columns`),旧库零手工迁移;
+- `Hit` 增加 `page`/`anchor`;跨库移动文档时锚点随 chunks 复制保留。
+
+**引用与 i18n**
+
+- `knowledge.retrieval.citation` 拆为三分支(zh/en 同步,过 parity 测试):
+  `citation_page`(第N页 / p.N)、`citation_anchor`(§x.y)、`citation_chunk`(存量兜底);
+- `KnowledgeCitation` payload 增加可选 `page`/`anchor` 字段,随 citations marker 附给前端。
+
+存量库**不重建时行为零变化**(无锚点 → 走 `citation_chunk` 兜底)。
+
+---
+
+## 3. 阶段 2:词面检索路 + RRF 融合(`108b0f81`)
+
+**新模块 `lexicon.py`**(纯函数,零查询期 LLM)
+
+- `terms()`:中文 2-gram + 英文/数字词(小写化,≤8 个);
+- `coverage()`:词项覆盖率;
+- `rank_rows()`:LIKE/ILIKE 粗筛后的精排——覆盖率打分,**锚点命中 2 倍强信号**并豁免拒识,
+  覆盖率 < 0.30 且无锚点命中的行丢弃(kb-test 实测阈值,防域外误命中);
+- 双驱动索引新增 `lexicon_search()`(SQLite `LIKE` / PG `ILIKE`,通配符参数化转义)。
+
+**新模块 `fuse.py`**
+
+- `rrf_fuse()`:RRF 名次融合(k=60);去重键 `(doc_id, page|anchor|chunk_id)`;
+  **每键只计跨引擎最佳名次**——kb-test v4.4 教训:按块累加票数会让语义路"弱而多的块"
+  压过词面路强命中;同分按引擎传入顺序稳定排序(vector 优先)。
+
+**检索管线(`retrieve.py`)**:向量 + 词面两路并行召回(同一 executor 块内顺序执行)→ RRF 融合
+→ rerank(作用于融合后列表)→ 图谱占槽(阶段 4 改)→ 组装;词面路异常仅降级该路并记 warning。
+
+---
+
+## 4. 阶段 3:页索引树——第三条检索路(`eedb4f44`)
+
+**新模块 `tree.py`**:从锚点产物零 LLM 建树——`§2.1` 编号路径直接推层级与父子;
+无编号标题/`¶N` 段落/页锚平铺为叶子;空正文父节点聚合后代正文(≤1500 字符);
+文首标题取正文首行截断作节点标题。
+
+**新模块 `page_index.py`**(存储 + 检索,双驱动)
+
+- 存储:SQLite 复用 `index.sqlite` 新表 `page_nodes`(与 chunks 同库同事务);PG 新表
+  `public.knowledge_page_nodes`;`replace_doc_nodes` 单事务 DELETE+INSERT,失败保留旧树;
+- `search_keyword()`:节点级打分(标题/锚点 3 倍权重 + 正文覆盖率 + 0.30 拒识);
+- `search_llm()`:可选——节点目录交小模型选节点(JSON 数组输出),不可解析/模型故障自动降级 keyword;
+- 实例级小模型设置:`knowledge_pageindex_llm_provider_id` / `knowledge_pageindex_llm_model`
+  (建议便宜小参数对话模型),`get/set_pageindex_llm_settings` 校验就绪;
+- `node_at(doc_id, position)`:供图谱节点级引用反查(阶段 4)。
+
+**管线接入**
+
+- `jobs.py`:索引成功后同顺序写树;树失败**不阻断文档**(记 warning,该文档树路为空);
+- `retrieve.py`:三路 RRF(向量/词面/树);
+- **事实类置顶**(`factroute.py`):双语正则(`第N页/章/条`、`第几页`、`Page N`、`how many times` 等)
+  命中且树路有结果时,树路结果置顶 ≤2;开关 `knowledge_fact_boost`(默认开);
+- 选节点 prompt 双语:`knowledge.pageindex.llm_prompt`。
+
+---
+
+## 5. 阶段 4:图谱节点级抽取 + 第四路 + 计数工具(`5a4dbaa0`)
+
+**图谱改造**
+
+- 抽取单位从 chunk 改为**页索引树节点**(标题 + 正文前缀 ≤300 字符)——节点数远小于 chunk 数,
+  LLM 抽取调用降一个量级;无树文档回退 chunk 粒度;
+- `graph_store` 文档状态表新增 `extract_unit` 列(chunk/node,幂等加列);启动恢复时对
+  「已有树但图谱还是 chunk 粒度」的文档**自动重抽收敛**,无树文档保持旧图谱继续服务;
+- 图路从「占槽补位」改为 **RRF 第四路**(配额 `k/2`);`GraphExpansion.node_docs` 区分
+  节点/块两种引用语义,引用文本按对应来源拉取;facts 关系摘要块保留;
+- **LLM 实体链接**(高级模式):`llm_query_entities()` 先经小模型从问题抽实体名(带 LRU 缓存),
+  再进子串链接——缓解「换个说法图不触发」;失败回退原始子串匹配;prompt 双语
+  `knowledge.graph.llm_link_prompt`。
+
+**新工具 `count_occurrences`(`tools.py`)**
+
+- 全文精确计数:树节点无重叠覆盖文档,`str.count` 逐节点精确统计,返回
+  `{term, total, documents[{filename, total, sections[{anchor, title, count, excerpt}]}]}`;
+  计数由代码完成,**总数不可能被模型虚构**;
+- 无树文档按 chunk 近似计数并在 payload 标记 `approximate: true`;
+- 工具名双语(`tools.count_occurrences`,dashboard 镜像同步);hint 中间件在未挂载
+  知识库时同时隐藏 `search_knowledge` 与 `count_occurrences`。
+
+---
+
+## 6. 一般 / 高级检索双模式(`dafc4f98`)
+
+> **修订(2026-11-28 晚)**:应用户要求,检索模式已从「库级设置」改为「**使用时选择**」——
+> 模式不再在知识库编辑表单中设置(前端表单字段已删),而是在聊天输入框的知识库选择器中,
+> 每个候选知识库一个「一般 / 高级」切换,随对话轮次生效。数据流:选择器 →
+> 轮次 payload `knowledge_base_modes`(per-KB)→ turn meta → `configurable` →
+> `search_knowledge` 工具 → `retrieve_context(knowledge_base_modes=…)`;
+> 检索管线按轮次内的模式判定,**不再读取** `knowledge_bases.retrieval_mode` 列
+> (列与 API 字段保留仅作兼容,已成为无效字段)。选择器偏好按专家存 localStorage
+> (`octop:chat-kb-modes:<agentId>`);cron/团队/内部 MCP 等无模式入口一律按 basic 执行。
+
+**存储**:迁移 `027_kb_retrieval_mode`(sqlite/pg 成对)——`knowledge_bases.retrieval_mode
+TEXT NOT NULL DEFAULT 'basic'`;SQLite 侧经 `migrate.py::_ensure_knowledge_retrieval_mode_schema`
+幂等加列;schema 版本断言更新为 27。
+
+| 模式 | 检索路 | 查询期模型 | 适用 |
+|------|--------|-----------|------|
+| **basic 一般**(默认) | 向量 + 词面 + 关键词树 | 零调用 | 日常问答,消耗最低 |
+| **advanced 高级** | 同上 + 图谱第四路 | 小模型选节点 + 图谱实体链接 | 定位精度优先,接受更高消耗 |
+
+- 高级模式依赖实例配置的小模型(`knowledge_pageindex_llm_*`,经 `PUT /knowledge-bases/feature`
+  的 `pageindex_llm_provider_id/model` 写入,capability 返回 `pageindex_llm` 状态);
+  **未配置小模型时高级模式自动退化为一般检索**,不会报错;
+- 模式是**库级属性**:`POST /knowledge-bases` 与 `PATCH /{kb_id}` 接受
+  `retrieval_mode: Literal["basic","advanced"]`;检索时按库分别生效(混合选择时逐库判断);
+- 前端:知识库创建/编辑抽屉新增「检索模式」Select(双语 tooltip 说明能力与消耗差异);
+  实例设置抽屉新增「高级检索小模型」配置区(复用 graph-options 的 provider/model 数据);
+- `KnowledgeBaseRow` 增加 `retrieval_mode` 字段(旧库缺列回退 basic)。
+
+---
+
+## 7. 扫描件 PDF 逐页 OCR + Qwen 接入(`3c9c1c71`)
+
+**逐页 API 重构(`ocr.py`)**
+
+- `_image_inputs` 产出 `(页码, 图像字节, media_type)`:PDF 经 pymupdf 逐页栅格化(1 起),
+  图片文件页码为 `None`;新增 `OcrPageText`/`OcrPagesExtractor` 协议与
+  `optional_ocr_page_extractor()`,本地(RapidOCR)/远程(视觉模型)两后端各实现
+  `extract_pages`;原整文件接口保留为逐页结果的拼接(**预览路径行为不变**)。
+
+**扫描件逐页回退(`parse.py::_pdf_pages`)**
+
+- PDF 所有页都无文字层 → 逐页 OCR,产出 `Page(no=N, anchor=None)`;空页/拒答页跳过;
+  引用可定位「第N页」;有文字层的 PDF **不触发** OCR;
+- OCR 关闭时扫描件明确失败("no extractable text"),不再静默产出空文档。
+
+**Qwen OCR 类模型接入**
+
+- `is_vision_model` 增加 `ocr` 命名提示:`qwen-vl-ocr(-latest)`、`qwen*-ocr` 系列自动被识别
+  为视觉模型,出现在「远程 OCR」后端选择(provider 体系,DashScope/OpenAI 兼容端点均可);
+- **OCR 专用模型(model id 含 `ocr`)发送图像-only 消息**——qwen-vl-ocr 不支持自定义转录提示;
+  通用视觉模型(qwen-vl-max、gpt-4o 等)仍带转录提示;
+- 逐页拒答过滤(中英文"未收到图片/No image attached"类回复不入库)按页生效,部分可读的
+  文档保留好页。
+
+OCR 设置项不变:`knowledge_ocr_enabled / backend(onnx|remote) / model / provider_id`
+(远程后端经 `PUT /feature` 的 `ocr_*` 字段配置)。
+
+---
+
+## 8. 文件清单
+
+**新增(源码)**
+
+| 文件 | 职责 |
+|------|------|
+| `infra/knowledge/lexicon.py` | 词面检索:取词/覆盖率/拒识/打分 |
+| `infra/knowledge/fuse.py` | RRF 融合(每键最佳名次) |
+| `infra/knowledge/tree.py` | 锚点建树(零 LLM) |
+| `infra/knowledge/page_index.py` | 树存储双驱动 + keyword/LLM 检索 + 小模型设置 |
+| `infra/knowledge/factroute.py` | 事实型查询识别(双语正则)+ 置顶开关 |
+| `infra/db/migrations/027_kb_retrieval_mode.{sql,pg.sql}` | retrieval_mode 迁移 |
+
+**新增(测试)**:`tests/unit/knowledge/{test_lexicon,test_fuse,test_tree,test_page_index,test_factroute}.py`
+
+**修改(核心)**:`parse.py`、`chunk.py`、`index.py`、`pg_index.py`、`plane.py`、`jobs.py`、
+`retrieve.py`、`citations.py`、`graph.py`、`graph_store.py`、`tools.py`、`hint.py`、`ocr.py`、
+`service.py`、`model_flags.py`(vision 提示)、`db/repos/knowledge.py`、`db/migrate.py`、
+`api/routers/knowledge_bases.py`、`i18n/{zh,en}.json`、`i18n/domains/tools.py`、
+`dashboard/src/api/modules/knowledgeBases.ts`、`dashboard/src/pages/KnowledgeBases/index.tsx`、
+`dashboard/src/locales/{zh,en}.json`。
+
+---
+
+## 9. 设置项速查(全部为实例级 settings 键)
+
+| 键 | 说明 | 默认 |
+|----|------|------|
+| `knowledge_fact_boost` | 事实型查询置顶树路结果 | 开 |
+| `knowledge_pageindex_llm_provider_id` / `_model` | 高级检索小模型(选节点/实体链接) | 空(高级退化 basic) |
+| `knowledge_graph_llm_link`(未引入独立键) | 实体链接是否用 LLM 由「该库为 advanced + 小模型已配置」决定 | — |
+| `knowledge_ocr_enabled / _backend / _model / _provider_id` | OCR 开关与后端(remote 选 qwen-vl-ocr 等) | 关 / onnx |
+
+## 10. 测试与验证
+
+- **单元/集成**:`tests/unit/knowledge` 全量 + i18n parity + db 迁移 + API + gateway +
+  agent_manager + `tests/integration/test_knowledge_bases_api.py` → **577 passed, 2 skipped**
+  (PG 专属用例本机跳过);新增约 90 个用例;
+- **类型与风格**:`mypy --strict src/octop` 无错误;`ruff check/format` 全绿;
+- **前端**:`npx tsc -b` 无错误;生产构建成功(PWA 产物正常);
+- **端到端 mock**(`kb_mock_e2e.py`,仓库根目录,未提交,`uv run python kb_mock_e2e.py` 可复跑):
+  **33 项断言全过**——mock 嵌入(确定性哈希向量)+ mock 图谱抽取器 + mock qwen-vl-ocr,
+  走真实解析/分块/索引/树/融合/计数管线:
+  1. 锚点与树产物(md/docx/pptx/csv 各格式);
+  2. 图谱节点级抽取与引用;
+  3. 检索五场景:语义+词面锚点引用、精确编号(纯词面)、PPTX 页码事实置顶、docx 标题树路、
+     图谱第四路关系块;
+  4. `count_occurrences` 精确计数(total=4 按锚点分布、术语不存在返回 0);
+  5. 扫描件 PDF + Qwen:图像-only 消息、逐页调用、拒答页丢弃、第1/3页锚点落库、
+     「第1页」引用、OCR 关闭时明确失败。
+
+分支上另有 **12 个存量失败测试**(`tests/unit/db`、`test_system_archive`、`test_logging`、
+`test_group_access` 等,多为 schema 版本断言滞后于 026),**与本次改动无关**——已用
+`git stash` 对照验证;知识库相关测试不含它们。
+
+## 11. 升级指引(存量实例)
+
+1. **schema**:启动自动迁移到 v27(knowledge_bases.retrieval_mode,默认 basic),无手工步骤;
+2. **锚点与树**:存量 chunks 无锚点,行为零变化;在知识库设置执行一次**「重建全部索引」**
+   即可产生锚点并写树;
+3. **图谱**:重建索引后,下次启动服务会自动把「已有树」文档的 chunk 粒度图谱按节点级重抽
+   (无树文档保持旧图谱);也可手动重建;
+4. **高级检索**:在知识库设置里先配置「高级检索小模型」(建议便宜小参数模型),然后在聊天
+   输入框的知识库选择器里把对应库切到「高级」(见 §6 修订);
+5. **扫描件**:确保 OCR 已启用(remote 后端选 Qwen OCR 类模型,如 `qwen-vl-ocr`;本地后端
+   需安装 `knowledge-ocr` extra 提供 rapidocr/pymupdf),重新索引对应文档。
+
+## 12. 后续追加改动(2026-11-28/29)
+
+### 12.1 头像下拉菜单去上游化(`da904a82`)
+
+移除「帮助与反馈」(octop.cloud)与「项目地址」(github.com/TencentCloud/Octop)两个
+菜单项及其孤儿图标导入与双语文案;其余菜单项不变。
+
+### 12.2 检索模式改为使用时选择(`2c4c48e9`)
+
+见 §6 顶部修订注记。要点:聊天知识库选择器每个候选库一个「一般/高级」切换,偏好按专家存
+localStorage(`octop:chat-kb-modes:<agentId>`),随轮次 payload `knowledge_base_modes`
+透传至 `retrieve_context`;检索管线不再读取库级 `retrieval_mode` 列;KB 表单字段已删;
+cron/团队/内部 MCP 等无模式入口一律按 basic。
+
+### 12.3 「谁可以使用」全部支持「本部门」(`f5057df6`、`c08f0d60`)
+
+与知识库同规则的部门共享覆盖全部 10 处选择器:知识库、技能包、连接器、桥接(创建/编辑)、
+专家(编辑/托管/从专家创建/从 SkillHub 安装)、模型、存储后端(管理端)、插件(管理端)。
+
+- 公共 helper `api/common/visibility.py::resolve_department_visibility`:
+  department → 资源所有者(管理端资源为操作管理员)的角色同步组,按 groups 持久化;
+  知识库/技能包路由的原有拷贝收敛为引用;
+- 前端:各页 Gate/Fields/FormItem/Collapse 开启 `allowDepartment`;编辑回显把
+  「指定分组且恰为本人角色同步组」显示为本部门;`SharedVisibilityMode`/`isSharedVisibility`
+  过滤移除,相关 API 类型放宽;department 显示条件不再要求 allowOwner(支持无 owner
+  的管理端资源);
+- 「本部门」仅对有角色同步组(部门)的账号显示;权限判定复用现有 groups 机制。
+
+## 13. 已知限制与后续方向
+
+- 覆盖率拒识阈值(0.30)、RRF k(60)、树打分权重等参数沿用 kb-test 初值,建议用自有语料重调;
+- 词面路 V1 为 LIKE 全表粗筛,单库 chunk 超数万且 p95 超预算时应启用 2-gram 倒排表(设计已预留);
+- 本地 OCR/PDF 渲染依赖 `knowledge-ocr` extra(rapidocr/pymupdf);远程 OCR 仍需 pymupdf
+  做 PDF 栅格化;
+- kb_mock_e2e.py 为根目录测试脚本(未提交,不在 `make lint` 的 src/tests 范围);
+- 树浏览 UI、向量片段反查整页上下文等增强见 kb-1127.md §5.6/§6.6,本期未做。
+
+## 14. Patch 使用
+
+```bash
+# 全量补丁(基线 87999e0c → 3c9c1c71)
+git apply kb-modify.patch
+
+# 或按提交逐个应用
+git am *.patch   # 如使用 git format-patch 生成的系列补丁
+```
+
+补丁含源码与测试,不含 dashboard 构建产物;应用后请按 §10 自行跑 `make all` 与
+`cd dashboard && npx tsc -b` 验证。
