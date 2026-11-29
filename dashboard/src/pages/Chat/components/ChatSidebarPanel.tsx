@@ -1,4 +1,4 @@
-import { useCallback, type RefObject } from "react";
+import type { RefObject } from "react";
 import { useTranslation } from "react-i18next";
 import cx from "classnames";
 import SessionList from "./SessionList";
@@ -6,12 +6,6 @@ import MinimalAgentSessionNav from "./MinimalAgentSessionNav";
 import type { Session } from "../hooks/useSessions";
 import type { OctopAgent } from "../../../context/AgentContext";
 import RailEdgeControl from "../../../components/RailEdgeControl";
-import { EXPAND_CHAT_RAIL_EVENT } from "../chatRailEvents";
-import {
-  isMacPlatform,
-  railShortcutAria,
-  railShortcutLabel,
-} from "../../../utils/railShortcuts";
 import styles from "../index.module.less";
 
 interface ChatSidebarPanelProps {
@@ -84,25 +78,6 @@ export default function ChatSidebarPanel({
   navEmbedded = false,
 }: ChatSidebarPanelProps) {
   const { t } = useTranslation();
-
-  const handleRailToggle = useCallback(() => {
-    if (sidebarOpen) {
-      onSidebarOpenChange(false);
-      return;
-    }
-    // MainLayout may also expand the nav when both rails were collapsed.
-    window.dispatchEvent(new Event(EXPAND_CHAT_RAIL_EVENT));
-    onSidebarOpenChange(true);
-  }, [onSidebarOpenChange, sidebarOpen]);
-
-  const historyLabel = t(
-    sidebarOpen ? "chat.collapseHistorySidebar" : "chat.expandHistorySidebar",
-    sidebarOpen ? "收起对话历史" : "展开对话历史",
-  );
-  const historyHint = `${historyLabel} (${railShortcutLabel(
-    "toggle-history",
-    isMacPlatform(),
-  )})`;
 
   const sessionList = navEmbedded ? (
     <MinimalAgentSessionNav
@@ -185,14 +160,11 @@ export default function ChatSidebarPanel({
       {!isMobile && sidebarOpen && (
         <RailEdgeControl
           expanded
-          onToggle={handleRailToggle}
           side="end"
           showLine
+          showToggle={false}
           placement="center"
           className={styles.chatRailEdgeOpen}
-          label={historyLabel}
-          hint={historyHint}
-          shortcut={railShortcutAria("toggle-history")}
           onResizeStart={onSidebarResizeStart}
           resizeLabel={t("chat.resizeSidebar", "调整侧栏宽度")}
         />

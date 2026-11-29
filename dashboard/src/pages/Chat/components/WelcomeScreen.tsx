@@ -1,7 +1,5 @@
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
-import { useWelcomeQuickCardsLayout } from "../hooks/useWelcomeQuickCardsLayout";
-import WelcomeQuickCards, { WelcomeQuickCardProbe } from "./WelcomeQuickCards";
 import styles from "../index.module.less";
 
 // Animated WebP keeps alpha on Safari; VP9 WebM alpha is unreliable there.
@@ -19,57 +17,32 @@ function getRandomMascot(current?: string): string {
   return next as string;
 }
 
-export interface WelcomeQuickCard {
-  title: string;
-  description: string;
-  prompt: string;
-  color: string;
-  icon_name?: string | null;
-  icon_url?: string | null;
-  expertName?: string;
-}
-
 interface WelcomeScreenProps {
-  onPromptClick: (text: string, options?: { prefill?: boolean }) => void;
   agentName?: string | null;
   welcomeSuffix?: string | null;
-  quickCards: WelcomeQuickCard[];
   hideMascot?: boolean;
   isTeam?: boolean;
 }
 
 export default function WelcomeScreen({
-  onPromptClick,
   agentName,
   welcomeSuffix,
-  quickCards,
   hideMascot = false,
   isTeam = false,
 }: WelcomeScreenProps) {
   const { t } = useTranslation();
   const [mascotSrc, setMascotSrc] = useState(MASCOT_PEEK);
-  const {
-    welcomeRef,
-    headingRef,
-    sectionTitleRef,
-    probeRef,
-    expanded,
-    setExpanded,
-    cards,
-    showToggle,
-    autoHideMascot,
-  } = useWelcomeQuickCardsLayout(quickCards);
 
   const handleMascotClick = () => {
     setMascotSrc((prev) => getRandomMascot(prev));
   };
 
-  const showMascot = !hideMascot && !autoHideMascot;
+  const showMascot = !hideMascot;
 
   return (
-    <div className={styles.welcome} ref={welcomeRef}>
+    <div className={styles.welcome}>
       <div className={styles.welcomeInner}>
-        <div className={styles.welcomeHeading} ref={headingRef}>
+        <div className={styles.welcomeHeading}>
           {showMascot && (
             <img
               className={styles.welcomeMascot}
@@ -119,20 +92,7 @@ export default function WelcomeScreen({
             )}
           </p>
         </div>
-
-        {quickCards.length > 0 && (
-          <WelcomeQuickCards
-            cards={cards}
-            showToggle={showToggle}
-            expanded={expanded}
-            onToggle={() => setExpanded((prev) => !prev)}
-            onPromptClick={onPromptClick}
-            sectionTitleRef={sectionTitleRef}
-          />
-        )}
       </div>
-
-      {quickCards.length > 0 && <WelcomeQuickCardProbe probeRef={probeRef} />}
     </div>
   );
 }

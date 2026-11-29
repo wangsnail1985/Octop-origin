@@ -2,7 +2,7 @@ import { useCallback, useEffect, useState } from "react";
 import { Drawer, Form, Input, Button, Segmented, Tooltip } from "antd";
 import { message } from "@/utils/antdMessage";
 
-import { MinusCircle, PanelLeftOpen, Plus, Upload } from "lucide-react";
+import { ChevronsRight, MinusCircle, Plus, Upload } from "lucide-react";
 import { useTranslation } from "react-i18next";
 import type { FormInstance } from "antd";
 import cx from "classnames";
@@ -1045,7 +1045,7 @@ export function SkillDrawer({
                   onClick={toggleFileTreeCollapsed}
                   aria-label={t("skills.fileTreeShow")}
                 >
-                  <PanelLeftOpen size={16} strokeWidth={1.8} />
+                  <ChevronsRight size={16} strokeWidth={1.8} />
                 </button>
               </Tooltip>
             ) : null}

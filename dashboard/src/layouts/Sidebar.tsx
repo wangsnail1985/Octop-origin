@@ -3,7 +3,7 @@ import { useLocation, useNavigate } from "react-router-dom";
 import { useTranslation } from "react-i18next";
 import type { TFunction } from "i18next";
 import AvatarDropdown from "../components/AvatarDropdown";
-import { ArrowLeftRight, ChevronDown, PanelLeftClose, X } from "lucide-react";
+import { ArrowLeftRight, ChevronDown, ChevronsLeft, X } from "lucide-react";
 import cx from "classnames";
 import { useTheme } from "../context/ThemeContext";
 import { useLayoutMode } from "../context/LayoutModeContext";
@@ -848,7 +848,8 @@ export default function Sidebar({
       aria-keyshortcuts={railShortcutAria("toggle-nav")}
       title={navFoldHint}
     >
-      <PanelLeftClose size={16} strokeWidth={1.8} aria-hidden />
+      {/* Expanded rail collapses leftward — same chevrons as the edge control. */}
+      <ChevronsLeft size={16} strokeWidth={1.8} aria-hidden />
     </button>
   ) : null;
 

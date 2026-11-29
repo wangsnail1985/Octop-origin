@@ -871,10 +871,8 @@
 }
 
 .inputWrapper:focus-within {
-  border-color: color-mix(in srgb, var(--fn-color-brand) 30%, transparent);
-  box-shadow:
-    0 0 0 4px var(--fn-color-brand-glow),
-    0 22px 46px var(--fn-color-brand-shadow);
+  border-color: color-mix(in srgb, var(--fn-color-brand) 35%, transparent);
+  box-shadow: 0 4px 14px rgba(15, 23, 42, 0.08);
 }
 
 .textarea {
@@ -889,12 +887,11 @@
 
 .actionsRow {
   margin-top: 8px;
-  padding-top: 8px;
-  border-top: 1px solid var(--fn-color-brand-glow);
+  padding-top: 0;
 
   @media (max-width: 767px) {
     margin-top: 4px;
-    padding-top: 4px;
+    padding-top: 0;
   }
 }
 
@@ -902,8 +899,8 @@
 .newChatBtn {
   width: 36px;
   height: 36px;
-  border: 1px solid var(--fn-color-brand-glow);
-  background: var(--fn-bg-secondary);
+  border: none;
+  background: transparent;
 }
 
 .secondaryBtn:hover,
@@ -914,8 +911,7 @@
 .sendBtn {
   width: 38px;
   height: 38px;
-  border-radius: 12px;
-  box-shadow: var(--fn-shadow-brand);
+  border-radius: 50%;
 }
 
 .shortcutPopover {

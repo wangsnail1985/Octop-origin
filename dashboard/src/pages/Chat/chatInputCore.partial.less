@@ -118,7 +118,6 @@
   align-items: center;
   justify-content: flex-start;
   padding-top: 6px;
-  border-top: 1px solid var(--fn-border-secondary);
   margin-top: 4px;
   overflow: visible;
 }
@@ -278,7 +277,6 @@
 .secondaryBtnActive {
   color: #2563eb !important;
   background: rgba(37, 99, 235, 0.12) !important;
-  box-shadow: inset 0 0 0 1.5px rgba(37, 99, 235, 0.35);
 
   &:hover {
     color: #1d4ed8 !important;
@@ -289,7 +287,6 @@
 .secondaryBtnSkillActive {
   color: #7c3aed !important;
   background: rgba(124, 58, 237, 0.12) !important;
-  box-shadow: inset 0 0 0 1.5px rgba(124, 58, 237, 0.35);
 
   &:hover {
     color: #6d28d9 !important;
@@ -300,8 +297,6 @@
 .secondaryBtnModelActive {
   color: var(--fn-color-brand) !important;
   background: var(--fn-color-brand-bg) !important;
-  box-shadow: inset 0 0 0 1.5px
-    color-mix(in srgb, var(--fn-color-brand) 35%, transparent);
 
   &:hover {
     color: var(--fn-color-brand-hover) !important;
@@ -312,7 +307,6 @@
 .secondaryBtnRecording {
   color: #dc2626 !important;
   background: rgba(220, 38, 38, 0.12) !important;
-  box-shadow: inset 0 0 0 1.5px rgba(220, 38, 38, 0.35);
 
   &:hover {
     color: #b91c1c !important;
@@ -345,7 +339,6 @@
 .secondaryBtnExpertActive {
   color: #b45309 !important;
   background: rgba(245, 158, 11, 0.14) !important;
-  box-shadow: inset 0 0 0 1.5px rgba(245, 158, 11, 0.4);
 
   &:hover {
     color: #92400e !important;
@@ -360,7 +353,6 @@
 .secondaryBtnSubagentActive {
   color: #0f766e !important;
   background: rgba(13, 148, 136, 0.14) !important;
-  box-shadow: inset 0 0 0 1.5px rgba(13, 148, 136, 0.4);
 
   &:hover {
     color: #115e59 !important;
@@ -570,33 +562,34 @@
   justify-content: center;
   width: 32px;
   height: 32px;
-  border-radius: 10px;
+  border-radius: var(--fn-radius-full);
   border: none;
-  background: linear-gradient(
-    135deg,
-    var(--fn-color-brand),
-    var(--fn-color-brand-soft)
-  );
-  color: #fff;
+  /* Qwen-style send button: idle = pale ink-blue, active = solid ink-blue. */
+  background: color-mix(in srgb, #1e3a8a 10%, transparent);
+  color: color-mix(in srgb, #1e3a8a 50%, transparent);
   cursor: pointer;
   transition: all 0.2s ease;
 
-  &:hover:not(:disabled) {
-    transform: scale(1.05);
-    box-shadow: var(--fn-shadow-brand-lg);
-  }
+  &:enabled {
+    background: #1e3a8a;
+    color: #fff;
 
-  &:active:not(:disabled) {
-    transform: scale(0.97);
+    &:hover {
+      background: #172554;
+      transform: scale(1.05);
+    }
+
+    &:active {
+      transform: scale(0.97);
+    }
   }
 
   &:disabled {
-    opacity: 0.35;
     cursor: not-allowed;
   }
 
   &:focus-visible {
-    outline: 2px solid var(--fn-color-brand);
+    outline: 2px solid #1e3a8a;
     outline-offset: 2px;
   }
 }

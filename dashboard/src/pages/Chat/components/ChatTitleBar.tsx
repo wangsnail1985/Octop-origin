@@ -4,9 +4,9 @@ import { Dropdown, Switch } from "antd";
 import type { MenuProps } from "antd";
 import { useTranslation } from "react-i18next";
 import {
+  ChevronsLeft,
+  ChevronsRight,
   MoreVertical,
-  PanelRightClose,
-  PanelRightOpen,
   Pin,
   PinOff,
   Pencil,
@@ -43,6 +43,8 @@ interface ChatTitleBarProps {
   } | null;
   /** Top-right control, usually the side-panel toggle. */
   sideSlot?: ReactNode;
+  /** Top-left control, usually the history-rail fold button. */
+  leadingSlot?: ReactNode;
 }
 
 export function ChatSidePanelToggle({
@@ -74,10 +76,11 @@ export function ChatSidePanelToggle({
         aria-label={label}
         aria-expanded={open}
       >
+        {/* Right-side panel: open → collapses right (»), closed → expands left («). */}
         {open ? (
-          <PanelRightClose size={16} strokeWidth={1.8} aria-hidden />
+          <ChevronsRight size={16} strokeWidth={1.8} aria-hidden />
         ) : (
-          <PanelRightOpen size={16} strokeWidth={1.8} aria-hidden />
+          <ChevronsLeft size={16} strokeWidth={1.8} aria-hidden />
         )}
       </button>
     </span>
@@ -96,6 +99,7 @@ export default function ChatTitleBar({
   isTeam = false,
   agent = null,
   sideSlot = null,
+  leadingSlot = null,
 }: ChatTitleBarProps) {
   const { t } = useTranslation();
   const [collapseThinking, setCollapseThinking] = useCollapseThinking(isTeam);
@@ -186,6 +190,7 @@ export default function ChatTitleBar({
 
   return (
     <div className={styles.chatTitleBar}>
+      {leadingSlot}
       <div className={styles.chatTitleLeft}>
         <SessionChannelIcon
           channelType={session.channelType}

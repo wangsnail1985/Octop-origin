@@ -16,7 +16,7 @@ describe("RailEdgeControl", () => {
     const button = screen.getByRole("button", { name: "收起导航栏" });
     expect(button).toHaveAttribute("aria-expanded", "true");
     expect(button.querySelector("svg")?.getAttribute("class")).toContain(
-      "chevron-left",
+      "chevrons-left",
     );
     expect(button.closest(`.${styles.edge}`)).toHaveClass(styles.edgeEnd);
   });

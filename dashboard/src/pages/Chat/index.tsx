@@ -3,6 +3,8 @@ import { createPortal } from "react-dom";
 import { useTranslation } from "react-i18next";
 import { useNavigate, useParams, useLocation } from "react-router-dom";
 import {
+  ChevronsLeft,
+  ChevronsRight,
   PanelLeftOpen,
   GraduationCap,
   Users,
@@ -111,8 +113,9 @@ import { useHistoryMigration } from "./hooks/useHistoryMigration";
 import HistoryMigrationBanner from "./components/HistoryMigrationBanner";
 import { apiErrorMessage } from "../../utils/apiError";
 import PwaInstallPrompt from "../../components/PwaInstallPrompt";
-import { promptNeedsUserInput } from "../../utils/quickInputPrefill";
 import { OPEN_NAV_RECORDS_EVENT } from "../../layouts/chatHistoryRail";
+import { EXPAND_CHAT_RAIL_EVENT } from "./chatRailEvents";
+import { isMacPlatform, railShortcutLabel } from "../../utils/railShortcuts";
 import {
   usePluginToolUis,
   setPluginUiDockHandlers,
@@ -278,8 +281,7 @@ function ChatPageInner() {
     void refreshAgents({ silent: true });
   }, [refreshAgents]);
 
-  const { quickCards: expertQuickCards, welcomeSuffix } =
-    useExpertChatWelcome(activeAgent);
+  const { welcomeSuffix } = useExpertChatWelcome(activeAgent);
   const { skills: chatSkills } = useSkills(
     chatSkillCatalogAgentId(resolvedAgentId, agentChatReady, agentsLoading),
   );
@@ -1021,20 +1023,6 @@ function ChatPageInner() {
     });
   }, [navigateToAgent, handleConversationModeChange]);
 
-  const handlePromptClick = useCallback(
-    (text: string, options?: { prefill?: boolean }) => {
-      const trimmed = text.trim();
-      if (!trimmed) return;
-      if (options?.prefill || promptNeedsUserInput(text)) {
-        prefillInputRef.current = trimmed;
-        chatInputRef.current?.setPrefillText(trimmed);
-        return;
-      }
-      wrappedHandleSend(trimmed);
-    },
-    [wrappedHandleSend],
-  );
-
   const handleAcpPermissionSelect = useCallback(
     (permissionMessage: string) => {
       wrappedHandleSend(permissionMessage);
@@ -1444,6 +1432,40 @@ function ChatPageInner() {
     />
   ) : null;
 
+  // History-rail fold button, docked to the title-bar's top-left corner
+  // (aligned with the top-right side-panel toggle).
+  const historyRailLabel = sidebarOpen
+    ? t("chat.collapseHistorySidebar", "收起对话历史")
+    : t("chat.expandHistorySidebar", "展开对话历史");
+  const historyRailFold =
+    !isMobile && !isMinimalLayout && !sharedExpertViewer ? (
+      <button
+        type="button"
+        className={styles.chatRailFoldBtn}
+        onClick={() => {
+          if (sidebarOpen) {
+            setSidebarOpen(false);
+            return;
+          }
+          // MainLayout may also expand the nav when both rails were collapsed.
+          window.dispatchEvent(new Event(EXPAND_CHAT_RAIL_EVENT));
+          setSidebarOpen(true);
+        }}
+        aria-label={historyRailLabel}
+        aria-expanded={sidebarOpen}
+        title={`${historyRailLabel} (${railShortcutLabel(
+          "toggle-history",
+          isMacPlatform(),
+        )})`}
+      >
+        {sidebarOpen ? (
+          <ChevronsLeft size={16} strokeWidth={1.8} aria-hidden />
+        ) : (
+          <ChevronsRight size={16} strokeWidth={1.8} aria-hidden />
+        )}
+      </button>
+    ) : null;
+
   return (
     <ChatFilePreviewProvider
       openFilePreview={openFileAt}
@@ -1575,12 +1597,14 @@ function ChatPageInner() {
                   forkDisabledHint={sessionForkDisabledHint}
                   isTeam={isTeamChat}
                   agent={activeAgent}
+                  leadingSlot={historyRailFold}
                   sideSlot={sidePanelToggle}
                 />
               ) : (
                 /* Empty chat: same row, same bounds — the composer must not
                    jump up before the first message exists. */
                 <div className={styles.chatTitleBarEmpty}>
+                  {historyRailFold}
                   {sidePanelToggle}
                 </div>
               ))}
@@ -1634,8 +1658,6 @@ function ChatPageInner() {
                 <WelcomeScreen
                   agentName={activeAgent?.name ?? null}
                   welcomeSuffix={welcomeSuffix}
-                  quickCards={expertQuickCards}
-                  onPromptClick={handlePromptClick}
                   hideMascot={isStreaming || liveSpeakers.length > 0}
                   isTeam={isTeamChat}
                 />

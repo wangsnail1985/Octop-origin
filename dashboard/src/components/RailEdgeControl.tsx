@@ -1,12 +1,13 @@
 import type { PointerEvent } from "react";
-import { ChevronLeft, ChevronRight } from "lucide-react";
+import { ChevronsLeft, ChevronsRight } from "lucide-react";
 import { useTranslation } from "react-i18next";
 import styles from "./RailEdgeControl.module.less";
 
 interface RailEdgeControlProps {
   /** Whether the panel this edge belongs to is currently expanded. */
   expanded: boolean;
-  onToggle: () => void;
+  /** Optional when ``showToggle`` is false (divider / resize-only edge). */
+  onToggle?: () => void;
   /**
    * ``end`` — edge sits on the right of an expanded panel (collapse btn to the left).
    * ``start`` — edge sits where a collapsed panel was (expand btn to the right).
@@ -102,10 +103,12 @@ export default function RailEdgeControl({
           aria-keyshortcuts={shortcut}
           title={hint ?? ariaLabel}
         >
-          {expanded ? (
-            <ChevronLeft size={14} strokeWidth={1.6} aria-hidden />
+          {/* Arrow points where the panel will go: an end edge (panel on the
+             left) collapses left / expands right; a start edge mirrors. */}
+          {(side === "end" ? expanded : !expanded) ? (
+            <ChevronsLeft size={14} strokeWidth={1.6} aria-hidden />
           ) : (
-            <ChevronRight size={14} strokeWidth={1.6} aria-hidden />
+            <ChevronsRight size={14} strokeWidth={1.6} aria-hidden />
           )}
         </button>
       ) : null}
