@@ -1,4 +1,4 @@
-import { act, render, screen, waitFor } from "@testing-library/react";
+import { act, render, screen } from "@testing-library/react";
 import { MemoryRouter } from "react-router-dom";
 import { describe, expect, it, vi } from "vitest";
 
@@ -41,8 +41,8 @@ function renderLogin() {
   );
 }
 
-describe("Login passkey button", () => {
-  it("stays hidden until passwordless login is enabled", async () => {
+describe("Login passkey entry", () => {
+  it("stays hidden when passwordless login is disabled", async () => {
     passkeyStatus.passwordless_login = false;
     renderLogin();
     await act(async () => {
@@ -52,13 +52,16 @@ describe("Login passkey button", () => {
     expect(screen.queryByText(httpsHint)).not.toBeInTheDocument();
   });
 
-  it("offers passkey sign-in after the setting is turned on", async () => {
+  // The redesigned login screen only offers account + password; standalone
+  // passkey sign-in is not exposed here (passkeys remain available inside the
+  // two-step verification step).
+  it("is not offered on the login screen even when the setting is on", async () => {
     passkeyStatus.passwordless_login = true;
     renderLogin();
-    await waitFor(() => {
-      const visible =
-        screen.queryByText(signIn) ?? screen.queryByText(httpsHint);
-      expect(visible).not.toBeNull();
+    await act(async () => {
+      await new Promise((resolve) => setTimeout(resolve, 0));
     });
+    expect(screen.queryByText(signIn)).not.toBeInTheDocument();
+    expect(screen.queryByText(httpsHint)).not.toBeInTheDocument();
   });
 });

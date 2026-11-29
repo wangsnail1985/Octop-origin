@@ -1,0 +1,402 @@
+/* ===================================================================
+   登录页 — 桌面网页端
+   参考图：左侧白色表单 + 右侧蓝色等距插画，中间为有机波浪分界。
+   仅保留账号密码登录，不展示第三方 / 通行密钥入口。
+   画布按笔记本浏览器视口 1440 × 900。
+
+   注意：本项目 antd 的 ConfigProvider 使用 prefixCls="octop"，
+   组件类名是 .octop-*（不是 .ant-*）。antd v5 的 CSS-in-JS 在运行时
+   注入 <head>，权重高于同权重的静态样式，所以下面针对 antd 组件的
+   覆盖统一加 !important。
+   =================================================================== */
+
+.stage {
+  /* 蓝色阶（与右侧插画同源） */
+  --lg-blue-950: #081252;
+  --lg-blue-900: #0e1f7e;
+  --lg-blue-800: #142a9c;
+  --lg-blue-700: #1d3ac9;
+  --lg-blue-600: #2b5be0;
+  --lg-blue-500: #3f76f2;
+  --lg-blue-400: #4a9bf8;
+  --lg-blue-300: #7fb2ff;
+  --lg-blue-200: #b9d2ff;
+  --lg-blue-100: #dbe7ff;
+  --lg-blue-050: #eef4ff;
+
+  /* 中性 */
+  --lg-ink-900: #1a2333;
+  --lg-ink-700: #3c4759;
+  --lg-ink-500: #6b7785;
+  --lg-ink-400: #98a3b1;
+  --lg-ink-300: #b6bec9;
+
+  --lg-line: rgba(26, 35, 51, 0.09);
+  --lg-shadow-field: 0 2px 12px rgba(26, 35, 51, 0.05);
+  --lg-shadow-card: 0 24px 60px -24px rgba(26, 35, 51, 0.28);
+
+  --lg-ease: cubic-bezier(0.22, 1, 0.36, 1);
+  --lg-ease-out: cubic-bezier(0.16, 1, 0.3, 1);
+
+  position: relative;
+  min-height: 100dvh;
+  box-sizing: border-box;
+  overflow: hidden;
+  background: linear-gradient(
+    160deg,
+    var(--lg-blue-800) 0%,
+    var(--lg-blue-900) 52%,
+    var(--lg-blue-950) 100%
+  );
+}
+
+/* ---------------- 右侧插画 ---------------- */
+
+.art {
+  position: absolute;
+  inset: 0;
+  /* background-image 由 JSX 用 publicUrl() 注入，兼容子路径部署 */
+  background-size: cover;
+  background-position: center center;
+  background-repeat: no-repeat;
+}
+
+/* 有机波浪分界 */
+/* ---------------- 表单 ---------------- */
+
+/* 让 .inner 直接相对 .stage 定位（对齐参考图坐标） */
+.login {
+  display: contents;
+}
+
+/* 表单列按参考图定位：左侧 16.7%、距顶 26.8% */
+.inner {
+  position: absolute;
+  left: 16.7%;
+  top: max(112px, 21%);
+  width: min(306px, 62%);
+  z-index: 2;
+  animation: lgRise 760ms var(--lg-ease-out) both;
+}
+
+/* 品牌标志：放大 150%，置于左上角 */
+.logo {
+  position: absolute;
+  left: 56px;
+  top: 48px;
+  z-index: 3;
+  display: block;
+  height: 51px;
+  width: auto;
+  max-width: 250px;
+  object-fit: contain;
+}
+
+.form {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+/* ---------------- 胶囊输入 ---------------- */
+
+.stage .form :global(.octop-input-affix-wrapper) {
+  position: relative !important;
+  height: 44px !important;
+  padding: 0 16px 0 12px !important;
+  border-radius: 10px !important;
+  background: #fff !important;
+  border: 1px solid #e9ebef !important;
+  /* 参考图里的左侧竖向色条：靛紫左描边 */
+  border-left: 3px solid #4f49db !important;
+  box-shadow: 0 2px 8px rgba(26, 35, 51, 0.04) !important;
+  transition:
+    border-color 220ms var(--lg-ease),
+    box-shadow 220ms var(--lg-ease),
+    transform 220ms var(--lg-ease);
+}
+
+.stage .form :global(.octop-input-affix-wrapper:hover) {
+  border-color: rgba(43, 91, 224, 0.28) !important;
+}
+
+.stage .form :global(.octop-input-affix-wrapper-focused),
+.stage .form :global(.octop-input-affix-wrapper:focus-within) {
+  border-color: rgba(43, 91, 224, 0.42) !important;
+  box-shadow:
+    var(--lg-shadow-field),
+    0 0 0 3px rgba(43, 91, 224, 0.12) !important;
+}
+
+.stage .form :global(.octop-input-affix-wrapper .octop-input) {
+  color: var(--lg-ink-900) !important;
+  font-size: 14px !important;
+  background: transparent !important;
+}
+
+.stage .form :global(.octop-input-affix-wrapper .octop-input::placeholder) {
+  color: var(--lg-ink-400) !important;
+}
+
+.stage .form :global(.octop-input-prefix) {
+  margin-inline-end: 10px !important;
+  color: var(--lg-ink-300) !important;
+  transition: color 220ms var(--lg-ease);
+}
+
+.stage
+  .form
+  :global(.octop-input-affix-wrapper-focused)
+  :global(.octop-input-prefix),
+.stage
+  .form
+  :global(.octop-input-affix-wrapper:focus-within)
+  :global(.octop-input-prefix) {
+  color: var(--lg-blue-600) !important;
+}
+
+.stage .form :global(.octop-input-password-icon) {
+  color: var(--lg-ink-300) !important;
+}
+
+.stage .form :global(.octop-input-password-icon:hover) {
+  color: var(--lg-blue-600) !important;
+}
+
+/* ---------------- 记住登录状态 / 忘记密码 ---------------- */
+
+.row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px;
+  margin: 2px 0 4px;
+}
+
+.check {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  color: var(--lg-ink-500) !important;
+  font-size: 13px !important;
+  cursor: pointer;
+  user-select: none;
+}
+
+.stage .row .check :global(.octop-checkbox-inner) {
+  width: 15px !important;
+  height: 15px !important;
+  border-radius: 4px !important;
+  background: #fff !important;
+  border-color: var(--lg-ink-300) !important;
+  transition:
+    background 180ms var(--lg-ease),
+    border-color 180ms var(--lg-ease);
+}
+
+.stage .row .check :global(.octop-checkbox-checked .octop-checkbox-inner) {
+  background: var(--lg-blue-600) !important;
+  border-color: var(--lg-blue-600) !important;
+}
+
+.link {
+  padding: 0;
+  border: none;
+  background: transparent;
+  color: var(--lg-blue-600);
+  font-size: 13px;
+  cursor: pointer;
+  transition: color 200ms var(--lg-ease);
+}
+
+.link:hover {
+  color: var(--lg-blue-700);
+  text-decoration: underline;
+  text-underline-offset: 4px;
+}
+
+/* ---------------- 主按钮 ---------------- */
+
+.stage .form :global(.octop-btn-primary) {
+  height: 44px !important;
+  border-radius: 10px !important;
+  border: none !important;
+  color: #fff !important;
+  font-size: 15px !important;
+  font-weight: 500 !important;
+  letter-spacing: 0.18em !important;
+  text-indent: 0.18em !important;
+  background: linear-gradient(90deg, #4f49db 0%, #5a90f7 100%) !important;
+  box-shadow: 0 10px 22px -12px rgba(79, 73, 219, 0.75) !important;
+  transition:
+    transform 220ms var(--lg-ease),
+    box-shadow 260ms var(--lg-ease),
+    opacity 220ms var(--lg-ease);
+}
+
+.stage .form :global(.octop-btn-primary:not(:disabled):hover) {
+  transform: translateY(-2px);
+  background: linear-gradient(90deg, #4f49db 0%, #5a90f7 100%) !important;
+  box-shadow: 0 16px 28px -14px rgba(79, 73, 219, 0.85) !important;
+}
+
+.stage .form :global(.octop-btn-primary:not(:disabled):active) {
+  transform: translateY(0);
+}
+
+.stage .form :global(.octop-btn-primary:disabled) {
+  opacity: 0.45 !important;
+  box-shadow: none !important;
+}
+
+/* 本机账户：次要文字入口 */
+.localLink {
+  align-self: center;
+  margin-top: 2px;
+  padding: 0;
+  border: none;
+  background: transparent;
+  color: var(--lg-ink-500);
+  font-size: 13px;
+  cursor: pointer;
+  transition: color 200ms var(--lg-ease);
+}
+
+.localLink:hover {
+  color: var(--lg-blue-600);
+  text-decoration: underline;
+  text-underline-offset: 4px;
+}
+
+/* ---------------- 文字提示 ---------------- */
+
+.hint {
+  margin: 0;
+  width: 100%;
+  font-size: 12.5px;
+  line-height: 1.6;
+  color: var(--lg-ink-500);
+  text-align: center;
+}
+
+.linkStack {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+}
+
+.stage .form :global(.octop-btn-link) {
+  height: auto !important;
+  padding: 0 !important;
+  color: var(--lg-ink-500) !important;
+  font-size: 13px !important;
+}
+
+.stage .form :global(.octop-btn-link:hover) {
+  color: var(--lg-blue-600) !important;
+}
+
+/* ---------------- 滑块验证码 ---------------- */
+
+.captchaTrack {
+  position: relative;
+  width: 100%;
+  height: 44px;
+  border-radius: 10px;
+  background: #fff;
+  border: 1px solid #e9ebef;
+  box-shadow: 0 2px 8px rgba(26, 35, 51, 0.04);
+  overflow: hidden;
+  user-select: none;
+  touch-action: none;
+  transition:
+    border-color 220ms var(--lg-ease),
+    box-shadow 220ms var(--lg-ease);
+}
+
+.captchaTrack[data-verified="true"] {
+  border-color: rgba(16, 185, 129, 0.4);
+  box-shadow:
+    var(--lg-shadow-field),
+    0 0 0 3px rgba(16, 185, 129, 0.1);
+}
+
+.captchaHint {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0 48px;
+  font-size: 13px;
+  color: var(--lg-ink-400);
+  pointer-events: none;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.captchaTrack[data-verified="true"] .captchaHint {
+  color: #0f9d6e;
+}
+
+.captchaFill {
+  position: absolute;
+  left: 0;
+  top: 0;
+  bottom: 0;
+  background: rgba(16, 185, 129, 0.1);
+  pointer-events: none;
+  transition: width 120ms linear;
+}
+
+.captchaThumb {
+  position: absolute;
+  top: 50%;
+  width: 34px;
+  height: 34px;
+  margin-top: -17px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 7px;
+  background: var(--lg-blue-050);
+  color: var(--lg-blue-600);
+  cursor: grab;
+  transition:
+    left 120ms linear,
+    background 220ms var(--lg-ease),
+    color 220ms var(--lg-ease);
+}
+
+.captchaThumb[data-dragging="true"] {
+  cursor: grabbing;
+  background: var(--lg-blue-100);
+}
+
+.captchaTrack[data-verified="true"] .captchaThumb {
+  background: #10b981;
+  color: #fff;
+  cursor: default;
+}
+
+/* ---------------- 动效 ---------------- */
+
+@keyframes lgRise {
+  from {
+    opacity: 0;
+    transform: translateY(14px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .inner {
+    animation: none;
+  }
+}

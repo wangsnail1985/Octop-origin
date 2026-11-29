@@ -1,7 +1,9 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { Check, ChevronRight } from "lucide-react";
 
-const THUMB_SIZE = 40;
+import styles from "./Login.module.less";
+
+const THUMB_SIZE = 34;
 const COMPLETE_RATIO = 0.92;
 
 export type SlideCaptchaProps = {
@@ -139,7 +141,9 @@ export default function SlideCaptcha({
     <div
       ref={trackRef}
       data-testid="slide-captcha-track"
+      data-verified={verified}
       role="slider"
+      className={styles.captchaTrack}
       aria-valuemin={0}
       aria-valuemax={100}
       aria-valuenow={
@@ -147,57 +151,16 @@ export default function SlideCaptcha({
       }
       aria-valuetext={verified ? verifiedLabel : hint}
       aria-label={hint}
-      style={{
-        position: "relative",
-        width: "100%",
-        height: THUMB_SIZE,
-        borderRadius: 10,
-        background: verified
-          ? "var(--fn-success-bg, #e8f8ef)"
-          : "var(--fn-bg-layout)",
-        border: `1px solid ${
-          verified
-            ? "var(--fn-success-border, #86d3a9)"
-            : "var(--fn-border-primary)"
-        }`,
-        overflow: "hidden",
-        userSelect: "none",
-        touchAction: "none",
-      }}
     >
-      <div
-        aria-hidden
-        style={{
-          position: "absolute",
-          inset: 0,
-          display: "flex",
-          alignItems: "center",
-          justifyContent: "center",
-          paddingLeft: verified ? 8 : THUMB_SIZE,
-          paddingRight: verified ? THUMB_SIZE : 8,
-          fontSize: 13,
-          color: verified
-            ? "var(--fn-success, #16a34a)"
-            : "var(--fn-text-tertiary)",
-          pointerEvents: "none",
-          whiteSpace: "nowrap",
-        }}
-      >
+      <div aria-hidden className={styles.captchaHint}>
         {verified ? verifiedLabel : hint}
       </div>
 
       {!verified && (
         <div
           aria-hidden
-          style={{
-            position: "absolute",
-            left: 0,
-            top: 0,
-            bottom: 0,
-            width: offset + THUMB_SIZE / 2,
-            background: "var(--fn-primary-bg, rgba(22, 119, 255, 0.12))",
-            pointerEvents: "none",
-          }}
+          className={styles.captchaFill}
+          style={{ width: offset + THUMB_SIZE / 2 }}
         />
       )}
 
@@ -212,27 +175,12 @@ export default function SlideCaptcha({
           if (!t) return;
           beginDrag(t.clientX);
         }}
+        className={styles.captchaThumb}
+        data-dragging={dragging}
         style={{
-          position: "absolute",
           left: verified
             ? maxOffset || trackMaxOffset(trackRef.current)
             : offset,
-          top: 0,
-          width: THUMB_SIZE,
-          height: THUMB_SIZE,
-          borderRadius: 10,
-          display: "flex",
-          alignItems: "center",
-          justifyContent: "center",
-          background: verified
-            ? "var(--fn-success, #16a34a)"
-            : "var(--fn-bg-elevated)",
-          border: `1px solid ${
-            verified ? "transparent" : "var(--fn-border-primary)"
-          }`,
-          boxShadow: "0 1px 4px rgba(0,0,0,0.12)",
-          cursor: verified ? "default" : dragging ? "grabbing" : "grab",
-          color: verified ? "#fff" : "var(--fn-text-secondary)",
         }}
       >
         {verified ? (

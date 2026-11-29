@@ -28,6 +28,7 @@ export default function ForgotPasswordModal({ open, onClose }: Props) {
       open={open}
       title={t("login.forgotPasswordTitle", "Reset password")}
       onCancel={onClose}
+      className={styles.modal}
       footer={
         <Button type="primary" onClick={onClose}>
           {t("login.forgotPasswordOk", "Got it")}
