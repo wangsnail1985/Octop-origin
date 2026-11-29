@@ -124,3 +124,6 @@ scripts/lh_image_install_octop_tencentos.sh
 .tmp-mfa/
 .tmp-mfa-e2e/
 
+# Local OCTOP_HOME snapshot restored from qingshan-data (contains real keys — never commit)
+.octop-data/
+
