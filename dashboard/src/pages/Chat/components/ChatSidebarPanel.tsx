@@ -15,19 +15,13 @@ interface ChatSidebarPanelProps {
   isSidebarResizing?: boolean;
   sidebarElRef?: RefObject<HTMLDivElement>;
   agents: OctopAgent[];
-  /** Owned experts that cannot chat yet — see ``SessionList.unreadyExperts``. */
-  unreadyExperts?: number;
   sessions: Session[];
   activeThreadId: string | null;
   resolvedAgentId: string | null | undefined;
   sessionsHasMore: boolean;
   sessionsLoadingMore: boolean;
   onLoadMoreSessions: () => void;
-  onFetchAllSessions: () => void;
   onSelectSession: (sessionId: string, agentId: string) => void;
-  onAgentSelect: (agentId: string) => void;
-  /** Start a fresh chat from an expert row (classic + minimal). */
-  onNewChatWithAgent: (agentId: string) => void;
   onDeleteSession: (
     id: string,
     compact: boolean,
@@ -55,17 +49,13 @@ export default function ChatSidebarPanel({
   isSidebarResizing = false,
   sidebarElRef,
   agents,
-  unreadyExperts,
   sessions,
   activeThreadId,
   resolvedAgentId,
   sessionsHasMore,
   sessionsLoadingMore,
   onLoadMoreSessions,
-  onFetchAllSessions,
   onSelectSession,
-  onAgentSelect,
-  onNewChatWithAgent,
   onDeleteSession,
   onRenameSession,
   onPinSession,
@@ -86,8 +76,6 @@ export default function ChatSidebarPanel({
       activeAgentId={resolvedAgentId ?? null}
       activeSessions={sessions}
       onSelect={onSelectSession}
-      onAgentSelect={onAgentSelect}
-      onNewChat={onNewChatWithAgent}
       onDeleteActive={onDeleteSession}
       onRenameActive={onRenameSession}
       onPinActive={onPinSession}
@@ -98,17 +86,13 @@ export default function ChatSidebarPanel({
   ) : (
     <SessionList
       agents={agents}
-      unreadyExperts={unreadyExperts}
       sessions={sessions}
       activeId={activeThreadId}
       activeAgentId={resolvedAgentId ?? null}
       hasMore={sessionsHasMore}
       loadingMore={sessionsLoadingMore}
       onLoadMore={onLoadMoreSessions}
-      onFetchAllSessions={onFetchAllSessions}
       onSelect={onSelectSession}
-      onAgentSelect={onAgentSelect}
-      onNewChat={onNewChatWithAgent}
       onDelete={onDeleteSession}
       onRename={onRenameSession}
       onPin={onPinSession}

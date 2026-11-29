@@ -54,22 +54,6 @@ export default function MinimalRecordsHost() {
     [navigate, setActiveAgent],
   );
 
-  const handleAgentSelect = useCallback(
-    (agentId: string) => {
-      setActiveAgent(agentId);
-      navigate(`/chat/${agentId}`);
-    },
-    [navigate, setActiveAgent],
-  );
-
-  const handleNewChat = useCallback(
-    (agentId: string) => {
-      setActiveAgent(agentId);
-      navigate(`/chat/${agentId}`, { state: { newChat: true } });
-    },
-    [navigate, setActiveAgent],
-  );
-
   const handleDeleteActive = useCallback(
     async (sessionId: string, compact: boolean) => {
       if (!resolvedAgentId || !sessionId) return false;
@@ -135,8 +119,6 @@ export default function MinimalRecordsHost() {
       activeAgentId={resolvedAgentId}
       activeSessions={[]}
       onSelect={handleSelect}
-      onAgentSelect={handleAgentSelect}
-      onNewChat={handleNewChat}
       onDeleteActive={handleDeleteActive}
       onRenameActive={handleRenameActive}
       onPinActive={handlePinActive}

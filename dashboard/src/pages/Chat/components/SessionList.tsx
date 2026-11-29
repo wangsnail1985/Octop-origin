@@ -1,6 +1,6 @@
 import { memo, useCallback, useMemo, useState, useRef, useEffect } from "react";
 import { useTranslation } from "react-i18next";
-import { useNavigate } from "react-router-dom";
+import cx from "classnames";
 import { Dropdown } from "antd";
 import type { MenuProps } from "antd";
 import {
@@ -13,7 +13,6 @@ import {
   Share2,
   Trash2,
 } from "lucide-react";
-import cx from "classnames";
 import { type Session } from "../hooks/useSessions";
 import { saveSessionShared } from "../utils/shareSession";
 import type { OctopAgent } from "../../../context/AgentContext";
@@ -23,54 +22,27 @@ import {
   deleteConversation,
 } from "../utils/deleteConversation";
 import { isImeComposing } from "../../../utils/ime";
-import { ExpertIcon } from "../../Experts/components/iconForName";
-import {
-  ManagedAvatarMark,
-  managedRunnerId,
-} from "../../Experts/components/ManagedAvatarMark";
-import { useHiddenSharedExperts } from "../hooks/useHiddenSharedExperts";
-import HiddenExpertsToggle from "./HiddenExpertsToggle";
 import SessionChannelIcon from "./SessionChannelIcon";
 import SessionShareMark from "./SessionShareMark";
 import SessionWorkStatusIcon from "./SessionWorkStatusIcon";
-import SharedExpertHint, { ExpertOwnerShareFlag } from "./SharedExpertHint";
-import RemoteExpertHint from "./RemoteExpertHint";
-import TeamChatBadge from "./TeamChatBadge";
-import { isTeamAgent } from "../../../utils/teamAgent";
+import { isOwnedExpert } from "../../../utils/sharedExpert";
 import { useExpertSessionCatalog } from "../hooks/useExpertSessionCatalog";
-import { useExpertSort } from "../hooks/useExpertSort";
-import { usePinnedExperts } from "../hooks/usePinnedExperts";
 import { useSessionWorkIds } from "../hooks/useSessionWorkIds";
 import { octopThreadsApi } from "../../../api/modules/octopThreads";
 import { formatThreadTitle } from "../utils/threadTitle";
-import {
-  expertVisibleInNavSearch,
-  matchesNavQuery,
-} from "../utils/navSessionSearch";
-import { sortExpertsByPin } from "../utils/pinnedExpertsPrefs";
+import { matchesNavQuery } from "../utils/navSessionSearch";
 import {
   initialChatNavScope,
   matchesChatNavScope,
   type ChatNavScope,
 } from "../utils/chatNavScope";
-import ChatNavScopeTabs, {
-  ChatNavCreateButton,
-  ChatNavScopeEmpty,
-} from "./ChatNavScopeTabs";
+import ChatNavScopeTabs, { ChatNavCreateDropdown } from "./ChatNavScopeTabs";
 import { useChatNavDrawers } from "./ChatNavDrawers";
-import ExpertSortMenu from "./ExpertSortMenu";
-import AgentUnreadBadge from "./AgentUnreadBadge";
-import ExpertNameLabel from "./ExpertNameLabel";
-import ExpertNavActions, { ExpertPinMark } from "./ExpertNavActions";
-import ChatEditExpertDrawer, {
-  canEditExpertFromChat,
-} from "./ChatEditExpertDrawer";
 import {
   resolveSessionWorkStatus,
   type SessionWorkStatus,
 } from "../utils/sessionWorkStatus";
 import styles from "../index.module.less";
-import { openAgentUnread } from "../utils/openUnreadSession";
 
 interface SessionItemProps {
   session: Session;
@@ -282,312 +254,15 @@ const SessionItem = memo(function SessionItem({
   );
 });
 
-interface AgentCardProps {
-  agent: OctopAgent;
-  sessions: Session[];
-  activeId: string | null;
-  searchQuery: string;
-  hasMore: boolean;
-  loadingMore: boolean;
-  onLoadMore: () => void;
-  onFetchAllSessions: () => void;
-  onSelect: (sessionId: string, agentId: string) => void;
-  onNewChat: (agentId: string) => void;
-  onDelete: (
-    id: string,
-    compact: boolean,
-  ) => void | Promise<boolean | null | void>;
-  onRename: (id: string, name: string) => void;
-  onPin: (id: string, pinned: boolean) => void;
-  onFork: (id: string, agentId?: string | null) => void;
-  onContribute: (id: string, contributed: boolean) => void;
-  activeForkDisabled?: boolean;
-  activeForkDisabledHint?: string;
-  onHide?: () => void;
-  onUnhide?: () => void;
-  pinned?: boolean;
-  onTogglePin?: () => void;
-  onEdit?: () => void;
-  liveWorkingIds: ReadonlySet<string>;
-}
-
-function ActiveAgentCard({
-  agent,
-  sessions,
-  activeId,
-  searchQuery,
-  hasMore,
-  loadingMore,
-  onLoadMore,
-  onFetchAllSessions,
-  onSelect,
-  onNewChat,
-  onDelete,
-  onRename,
-  onPin,
-  onFork,
-  onContribute,
-  activeForkDisabled,
-  activeForkDisabledHint,
-  onHide,
-  onUnhide,
-  pinned = false,
-  onTogglePin,
-  onEdit,
-  liveWorkingIds,
-}: AgentCardProps) {
-  const { t } = useTranslation();
-  const accent = agent.color || "#6366f1";
-
-  const filteredSessions = useMemo(() => {
-    const q = searchQuery.trim().toLowerCase();
-    if (!q) return sessions;
-    return sessions.filter((s) => s.name.toLowerCase().includes(q));
-  }, [sessions, searchQuery]);
-
-  const fetchAllRequestedRef = useRef(false);
-  useEffect(() => {
-    const searching = Boolean(searchQuery.trim());
-    if (!searching) {
-      fetchAllRequestedRef.current = false;
-      return;
-    }
-    if (fetchAllRequestedRef.current) return;
-    fetchAllRequestedRef.current = true;
-    onFetchAllSessions();
-  }, [searchQuery, onFetchAllSessions]);
-
-  const showExpandMore = hasMore && !searchQuery.trim();
-  const sessionsEnabled = isAgentChatReady(agent.state);
-
-  return (
-    <div
-      className={styles.agentCardActive}
-      style={{
-        background: `${accent}08`,
-        borderColor: `${accent}18`,
-      }}
-    >
-      <div className={styles.agentCardProfile}>
-        <SharedExpertHint agent={agent}>
-          <ManagedAvatarMark runner={managedRunnerId(agent)}>
-            <div
-              className={styles.agentCardAvatar}
-              style={{
-                color: accent,
-                background: `${accent}14`,
-                boxShadow: `0 0 0 1px ${accent}22`,
-              }}
-            >
-              <ExpertIcon
-                iconUrl={agent.icon_url}
-                iconName={agent.icon_name}
-                size={agent.icon_url?.trim() ? 28 : 16}
-              />
-            </div>
-          </ManagedAvatarMark>
-        </SharedExpertHint>
-        <div className={styles.agentCardInfo}>
-          <div className={styles.agentCardNameRow}>
-            <div className={styles.agentNameCluster}>
-              <ExpertNameLabel
-                name={agent.name}
-                className={styles.agentCardName}
-              />
-              <ExpertOwnerShareFlag agent={agent} />
-              <ExpertPinMark pinned={pinned} />
-              <TeamChatBadge agent={agent} compact />
-              <RemoteExpertHint agent={agent} compact />
-            </div>
-            <AgentUnreadBadge
-              count={agent.unread_count ?? 0}
-              onOpen={() => {
-                void openAgentUnread(agent.agent_id, sessions, onSelect);
-              }}
-            />
-            {onTogglePin ? (
-              <ExpertNavActions
-                variant="classic"
-                pinned={pinned}
-                onTogglePin={onTogglePin}
-                onNewChat={() => onNewChat(agent.agent_id)}
-                onHide={onHide}
-                onUnhide={onUnhide}
-                onEdit={onEdit}
-                editingTeam={isTeamAgent(agent)}
-              />
-            ) : null}
-          </div>
-          {agent.description ? (
-            <div className={styles.agentCardDesc}>{agent.description}</div>
-          ) : (
-            <div className={styles.agentCardDescMuted}>
-              {t("chat.agentNoDescription", "暂无描述")}
-            </div>
-          )}
-        </div>
-      </div>
-
-      <div className={styles.agentCardSessions}>
-        {!sessionsEnabled ? (
-          <div className={styles.agentCardSessionsEmpty}>
-            {t("chat.agentNotRunningHint")}
-          </div>
-        ) : sessions.length === 0 ? (
-          <div className={styles.agentCardSessionsEmpty}>
-            {t("chat.noSessionsYet", "直接发消息即可开始对话")}
-          </div>
-        ) : filteredSessions.length === 0 ? (
-          <div className={styles.agentCardSessionsEmpty}>
-            {t("chat.noSearchResults", "没有匹配的会话")}
-          </div>
-        ) : (
-          <>
-            {filteredSessions.map((s) => (
-              <SessionItem
-                key={s.id}
-                session={s}
-                isActive={activeId === s.id}
-                workStatus={resolveSessionWorkStatus(s, liveWorkingIds)}
-                onSelect={(id) => onSelect(id, agent.agent_id)}
-                onDelete={onDelete}
-                onRename={onRename}
-                onPin={onPin}
-                onContribute={onContribute}
-                shareable={Boolean(agent.is_shared)}
-                onFork={(id) => onFork(id, agent.agent_id)}
-                forkDisabled={
-                  activeId === s.id ? activeForkDisabled : undefined
-                }
-                forkDisabledHint={
-                  activeId === s.id ? activeForkDisabledHint : undefined
-                }
-              />
-            ))}
-            {showExpandMore ? (
-              <button
-                type="button"
-                className={styles.sessionLoadMore}
-                onClick={onLoadMore}
-                disabled={loadingMore}
-              >
-                {loadingMore
-                  ? t("common.loading")
-                  : t("chat.expandMore", "展开更多")}
-              </button>
-            ) : null}
-          </>
-        )}
-      </div>
-    </div>
-  );
-}
-
-interface AgentRowProps {
-  agent: OctopAgent;
-  onSelect: () => void;
-  onNewChat?: () => void;
-  onHide?: () => void;
-  onUnhide?: () => void;
-  pinned?: boolean;
-  onTogglePin?: () => void;
-  onEdit?: () => void;
-  onOpenUnread: () => void;
-}
-
-function InactiveAgentRow({
-  agent,
-  onSelect,
-  onNewChat,
-  onHide,
-  onUnhide,
-  pinned = false,
-  onTogglePin,
-  onEdit,
-  onOpenUnread,
-}: AgentRowProps) {
-  const accent = agent.color || "#6366f1";
-
-  return (
-    <div
-      className={styles.agentRow}
-      onClick={onSelect}
-      role="button"
-      tabIndex={0}
-      onKeyDown={(e) => {
-        if (e.key === "Enter" || e.key === " ") {
-          e.preventDefault();
-          onSelect();
-        }
-      }}
-    >
-      <SharedExpertHint agent={agent}>
-        <ManagedAvatarMark runner={managedRunnerId(agent)}>
-          <div
-            className={styles.agentRowAvatar}
-            style={{ color: accent, background: `${accent}12` }}
-          >
-            <ExpertIcon
-              iconUrl={agent.icon_url}
-              iconName={agent.icon_name}
-              size={agent.icon_url?.trim() ? 26 : 14}
-            />
-          </div>
-        </ManagedAvatarMark>
-      </SharedExpertHint>
-      <div className={styles.agentRowInfo}>
-        <div className={styles.agentRowNameRow}>
-          <div className={styles.agentNameCluster}>
-            <ExpertNameLabel
-              name={agent.name}
-              className={styles.agentRowName}
-            />
-            <ExpertOwnerShareFlag agent={agent} />
-            <ExpertPinMark pinned={pinned} />
-            <TeamChatBadge agent={agent} compact />
-            <RemoteExpertHint agent={agent} compact />
-          </div>
-          <AgentUnreadBadge
-            count={agent.unread_count ?? 0}
-            onOpen={onOpenUnread}
-          />
-          {onNewChat && onTogglePin ? (
-            <ExpertNavActions
-              variant="classic"
-              pinned={pinned}
-              onTogglePin={onTogglePin}
-              onNewChat={onNewChat}
-              onHide={onHide}
-              onUnhide={onUnhide}
-              onEdit={onEdit}
-              editingTeam={isTeamAgent(agent)}
-            />
-          ) : null}
-        </div>
-        <div className={styles.agentRowDesc}>{agent.description || "—"}</div>
-      </div>
-    </div>
-  );
-}
-
 interface SessionListProps {
   agents: OctopAgent[];
-  /**
-   * Experts the user owns that are not chat-ready (stopped, failed, still
-   * starting). The rail lists only agents that can chat, so without this count
-   * "no agents here" cannot tell "you have none" from "none are running".
-   */
-  unreadyExperts?: number;
   sessions: Session[];
   activeId: string | null;
   activeAgentId: string | null;
   hasMore: boolean;
   loadingMore: boolean;
   onLoadMore: () => void;
-  onFetchAllSessions: () => void;
   onSelect: (sessionId: string, agentId: string) => void;
-  onAgentSelect: (agentId: string) => void;
-  onNewChat: (agentId: string) => void;
   onDelete: (
     id: string,
     compact: boolean,
@@ -601,17 +276,13 @@ interface SessionListProps {
 
 export default function SessionList({
   agents,
-  unreadyExperts = 0,
   sessions,
   activeId,
   activeAgentId,
   hasMore,
   loadingMore,
   onLoadMore,
-  onFetchAllSessions,
   onSelect,
-  onAgentSelect,
-  onNewChat,
   onDelete,
   onRename,
   onPin,
@@ -620,58 +291,61 @@ export default function SessionList({
   activeForkDisabledHint,
 }: SessionListProps) {
   const { t } = useTranslation();
-  const navigate = useNavigate();
   const liveWorkingIds = useSessionWorkIds();
   const [searchQuery, setSearchQuery] = useState("");
-  const [showingHidden, setShowingHidden] = useState(false);
-  const [editAgent, setEditAgent] = useState<OctopAgent | null>(null);
   const [navScope, setNavScope] = useState<ChatNavScope>(() =>
     initialChatNavScope(
       agents.find((agent) => agent.agent_id === activeAgentId),
     ),
   );
-  const { filterVisible, pickHidden, hide, unhide, canHide } =
-    useHiddenSharedExperts();
-  const { pinnedIds, isPinned, togglePin } = usePinnedExperts();
-  const { mode: sortMode, setMode: setSortMode } = useExpertSort();
   const navCreate = useChatNavDrawers();
 
-  const hiddenAgents = useMemo(
+  /** Experts/teams the user owns in the active scope — the selector lists
+      them, with 新建 as the last row. */
+  const ownedScopeAgents = useMemo(
     () =>
-      sortExpertsByPin(pickHidden(agents), pinnedIds, sortMode).filter(
-        (agent) => matchesChatNavScope(agent, navScope),
+      agents.filter(
+        (agent) => matchesChatNavScope(agent, navScope) && isOwnedExpert(agent),
       ),
-    [agents, pickHidden, pinnedIds, navScope, sortMode],
+    [agents, navScope],
+  );
+  const ownedScopeItems = useMemo(
+    () =>
+      ownedScopeAgents.map((agent) => ({
+        agentId: agent.agent_id,
+        name: agent.name,
+        iconUrl: agent.icon_url,
+        iconName: agent.icon_name,
+        color: agent.color,
+      })),
+    [ownedScopeAgents],
   );
 
-  const sortedAgents = useMemo(() => {
-    const visible = filterVisible(agents);
-    return sortExpertsByPin(visible, pinnedIds, sortMode).filter((agent) =>
-      matchesChatNavScope(agent, navScope),
-    );
-  }, [agents, filterVisible, pinnedIds, navScope, sortMode]);
+  /** Picked expert/team per scope. Until one is picked the rail shows no
+      list at all; after picking it shows only that agent's chat history. */
+  const [pickedByScope, setPickedByScope] = useState<
+    Partial<Record<ChatNavScope, string>>
+  >({});
+  const pickedAgentId = pickedByScope[navScope] ?? null;
+  const pickAgent = useCallback(
+    (id: string | null) =>
+      setPickedByScope((prev) => ({ ...prev, [navScope]: id })),
+    [navScope],
+  );
+  const pickedAgent = useMemo(
+    () =>
+      pickedAgentId
+        ? ownedScopeAgents.find((agent) => agent.agent_id === pickedAgentId) ??
+          null
+        : null,
+    [ownedScopeAgents, pickedAgentId],
+  );
 
-  const expandedAgentId = useMemo(() => {
-    const activeInScope = sortedAgents.some(
-      (agent) => agent.agent_id === activeAgentId,
-    );
-    if (activeInScope) return activeAgentId;
-    // Browsing another tab keeps the open chat; don't expand a stranger.
-    if (activeAgentId) return null;
-    return sortedAgents[0]?.agent_id ?? null;
-  }, [activeAgentId, sortedAgents]);
   const searching = searchQuery.trim().length > 0;
-  const fetchAllRequestedRef = useRef(false);
-  useEffect(() => {
-    if (!searching) {
-      fetchAllRequestedRef.current = false;
-      return;
-    }
-    if (fetchAllRequestedRef.current) return;
-    fetchAllRequestedRef.current = true;
-    onFetchAllSessions();
-  }, [onFetchAllSessions, searching]);
-  const catalog = useExpertSessionCatalog(sortedAgents, searching);
+  const catalog = useExpertSessionCatalog(
+    pickedAgent ? [pickedAgent] : [],
+    Boolean(pickedAgent),
+  );
   const sessionsFor = useCallback(
     (agentId: string): Session[] => {
       const catalogList = catalog.byAgent[agentId] ?? [];
@@ -686,25 +360,13 @@ export default function SessionList({
     },
     [activeAgentId, catalog.byAgent, sessions],
   );
-  const listedAgents = useMemo(() => {
-    if (!searching) return sortedAgents;
-    return sortedAgents.filter((agent) =>
-      expertVisibleInNavSearch(
-        agent.name,
-        sessionsFor(agent.agent_id).map((session) => session.name),
-        searchQuery,
-      ),
-    );
-  }, [searchQuery, searching, sessionsFor, sortedAgents]);
-  const listedHiddenAgents = useMemo(() => {
-    if (!showingHidden) return [];
-    const shown = new Set(listedAgents.map((agent) => agent.agent_id));
-    return hiddenAgents.filter((agent) => {
-      if (shown.has(agent.agent_id)) return false;
-      if (!searching) return true;
-      return matchesNavQuery(agent.name, searchQuery);
-    });
-  }, [hiddenAgents, listedAgents, searchQuery, searching, showingHidden]);
+
+  const pickedSessionList = useMemo(() => {
+    if (!pickedAgent) return [];
+    const list = sessionsFor(pickedAgent.agent_id);
+    if (!searching) return list;
+    return list.filter((session) => matchesNavQuery(session.name, searchQuery));
+  }, [pickedAgent, sessionsFor, searching, searchQuery]);
 
   const deleteOther = useCallback(
     async (agentId: string, id: string, compact: boolean) => {
@@ -760,106 +422,99 @@ export default function SessionList({
     [catalog, t],
   );
 
-  /**
-   * The rail only lists experts that can chat right now, so "no agents here"
-   * has two very different causes: the user has none, or the ones they have
-   * are stopped / waiting on a model. Only the first one should be answered
-   * with "create your first expert".
-   */
-  const renderAgentRow = (agent: OctopAgent, hiddenRow: boolean) => {
-    const isActive = agent.agent_id === activeAgentId;
-    const hits = searching
-      ? sessionsFor(agent.agent_id).filter((session) =>
-          matchesNavQuery(session.name, searchQuery),
-        )
-      : [];
-    const expanded = hiddenRow
-      ? isActive
-      : searching
-      ? hits.length > 0
-      : agent.agent_id === expandedAgentId;
-    if (expanded) {
-      return (
-        <ActiveAgentCard
-          key={agent.agent_id}
-          agent={agent}
-          sessions={isActive ? sessions : hits}
-          activeId={activeId}
-          searchQuery={isActive ? searchQuery : ""}
-          hasMore={isActive ? hasMore : false}
-          loadingMore={isActive ? loadingMore : false}
-          onLoadMore={isActive ? onLoadMore : () => undefined}
-          onFetchAllSessions={isActive ? onFetchAllSessions : () => undefined}
-          onSelect={onSelect}
-          onNewChat={onNewChat}
-          onDelete={
-            isActive
-              ? onDelete
-              : (id, compact) => deleteOther(agent.agent_id, id, compact)
-          }
-          onRename={
-            isActive
-              ? onRename
-              : (id, name) => renameOther(agent.agent_id, id, name)
-          }
-          onPin={
-            isActive
-              ? onPin
-              : (id, pinned) => pinOther(agent.agent_id, id, pinned)
-          }
-          onContribute={(id, contributed) =>
-            contributeSession(agent.agent_id, id, contributed)
-          }
-          onFork={onFork}
-          activeForkDisabled={activeForkDisabled}
-          activeForkDisabledHint={activeForkDisabledHint}
-          onHide={
-            !hiddenRow && canHide(agent)
-              ? () => hide(agent.agent_id)
-              : undefined
-          }
-          onUnhide={hiddenRow ? () => unhide(agent.agent_id) : undefined}
-          pinned={isPinned(agent.agent_id)}
-          onTogglePin={() => togglePin(agent.agent_id)}
-          onEdit={
-            canEditExpertFromChat(agent) ? () => setEditAgent(agent) : undefined
-          }
-          liveWorkingIds={liveWorkingIds}
-        />
-      );
-    }
-    return (
-      <InactiveAgentRow
-        key={agent.agent_id}
-        agent={agent}
-        onSelect={() => onAgentSelect(agent.agent_id)}
-        onNewChat={() => onNewChat(agent.agent_id)}
-        onHide={
-          !hiddenRow && canHide(agent) ? () => hide(agent.agent_id) : undefined
-        }
-        onUnhide={hiddenRow ? () => unhide(agent.agent_id) : undefined}
-        pinned={isPinned(agent.agent_id)}
-        onTogglePin={() => togglePin(agent.agent_id)}
-        onEdit={
-          canEditExpertFromChat(agent) ? () => setEditAgent(agent) : undefined
-        }
-        onOpenUnread={() => {
-          void openAgentUnread(
-            agent.agent_id,
-            sessionsFor(agent.agent_id),
-            onSelect,
-          );
-        }}
-      />
-    );
-  };
-
   return (
     <div className={styles.sessionList}>
-      <ChatEditExpertDrawer
-        agent={editAgent}
-        onClose={() => setEditAgent(null)}
-      />
+      <div className={styles.sessionScopeRow}>
+        <ChatNavScopeTabs value={navScope} onChange={setNavScope} />
+      </div>
+      <div className={styles.sessionCreateRow}>
+        <ChatNavCreateDropdown
+          scope={navScope}
+          items={ownedScopeItems}
+          value={pickedAgentId}
+          onSelectItem={pickAgent}
+          onCreate={() => navCreate.open(navScope)}
+        />
+      </div>
+      {navCreate.drawers}
+
+      <div className={styles.sessionItems}>
+        {pickedAgent ? (
+          pickedSessionList.length === 0 ? (
+            <div className={styles.agentCardSessionsEmpty}>
+              {searching
+                ? t("chat.noSearchResults", "没有匹配的会话")
+                : isAgentChatReady(pickedAgent.state)
+                ? t("chat.noSessionsYet", "直接发消息即可开始对话")
+                : t("chat.agentNotRunningHint")}
+            </div>
+          ) : (
+            <>
+              {pickedSessionList.map((session) => {
+                const isActiveAgent = pickedAgent.agent_id === activeAgentId;
+                return (
+                  <SessionItem
+                    key={session.id}
+                    session={session}
+                    isActive={activeId === session.id}
+                    workStatus={resolveSessionWorkStatus(
+                      session,
+                      liveWorkingIds,
+                    )}
+                    onSelect={(id) => onSelect(id, pickedAgent.agent_id)}
+                    onDelete={
+                      isActiveAgent
+                        ? onDelete
+                        : (id, compact) =>
+                            deleteOther(pickedAgent.agent_id, id, compact)
+                    }
+                    onRename={
+                      isActiveAgent
+                        ? onRename
+                        : (id, name) =>
+                            renameOther(pickedAgent.agent_id, id, name)
+                    }
+                    onPin={
+                      isActiveAgent
+                        ? onPin
+                        : (id, pinned) =>
+                            pinOther(pickedAgent.agent_id, id, pinned)
+                    }
+                    onContribute={(id, contributed) =>
+                      contributeSession(pickedAgent.agent_id, id, contributed)
+                    }
+                    shareable={Boolean(pickedAgent.is_shared)}
+                    onFork={(id) => onFork(id, pickedAgent.agent_id)}
+                    forkDisabled={
+                      activeId === session.id ? activeForkDisabled : undefined
+                    }
+                    forkDisabledHint={
+                      activeId === session.id
+                        ? activeForkDisabledHint
+                        : undefined
+                    }
+                  />
+                );
+              })}
+              {hasMore &&
+              !searching &&
+              pickedAgent.agent_id === activeAgentId ? (
+                <button
+                  type="button"
+                  className={styles.sessionLoadMore}
+                  onClick={onLoadMore}
+                  disabled={loadingMore}
+                >
+                  {loadingMore
+                    ? t("common.loading")
+                    : t("chat.expandMore", "展开更多")}
+                </button>
+              ) : null}
+            </>
+          )
+        ) : null}
+      </div>
+
       {agents.length > 0 ? (
         <div className={styles.sessionHeaderRow}>
           <div className={styles.sessionSearchWrap} data-octop-no-drag>
@@ -879,64 +534,6 @@ export default function SessionList({
           </div>
         </div>
       ) : null}
-
-      <div className={styles.sessionScopeRow}>
-        <ChatNavScopeTabs value={navScope} onChange={setNavScope} />
-      </div>
-      <div className={styles.sessionCreateRow}>
-        <ChatNavCreateButton
-          scope={navScope}
-          onCreate={() => navCreate.open(navScope)}
-        />
-        <ExpertSortMenu mode={sortMode} onChange={setSortMode} />
-      </div>
-      {navCreate.drawers}
-
-      <div className={styles.sessionItems}>
-        {listedAgents.length === 0 &&
-        (searching || catalog.loading || hiddenAgents.length === 0) ? (
-          searching || catalog.loading ? (
-            <div className={styles.agentCardSessionsEmpty}>
-              {catalog.loading
-                ? t("common.loading")
-                : t("chat.noSearchResults", "没有匹配的会话")}
-            </div>
-          ) : navScope === "experts" && unreadyExperts > 0 ? (
-            <div className={styles.sessionEmptyAgents}>
-              <p className={styles.sessionEmptyAgentsTitle}>
-                {t("chat.noAgentsTitle")}
-              </p>
-              <p className={styles.sessionEmptyAgentsText}>
-                {t("chat.noChattableAgentsHint")}
-              </p>
-              <button
-                type="button"
-                className={styles.sessionEmptyAgentsLink}
-                onClick={() => navigate("/experts")}
-              >
-                {t("chat.goToExperts")}
-              </button>
-            </div>
-          ) : (
-            <ChatNavScopeEmpty
-              scope={navScope}
-              onCreate={() => navCreate.open(navScope)}
-            />
-          )
-        ) : (
-          listedAgents.map((agent) => renderAgentRow(agent, false))
-        )}
-        {hiddenAgents.length > 0 ? (
-          <>
-            <HiddenExpertsToggle
-              expanded={showingHidden}
-              count={hiddenAgents.length}
-              onToggle={() => setShowingHidden((open) => !open)}
-            />
-            {listedHiddenAgents.map((agent) => renderAgentRow(agent, true))}
-          </>
-        ) : null}
-      </div>
     </div>
   );
 }

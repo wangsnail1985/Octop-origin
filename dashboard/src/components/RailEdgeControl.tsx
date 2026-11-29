@@ -5,7 +5,7 @@ import styles from "./RailEdgeControl.module.less";
 
 interface RailEdgeControlProps {
   /** Whether the panel this edge belongs to is currently expanded. */
-  expanded: boolean;
+  expanded?: boolean;
   /** Optional when ``showToggle`` is false (divider / resize-only edge). */
   onToggle?: () => void;
   /**
@@ -45,7 +45,7 @@ interface RailEdgeControlProps {
  * Matches the knowledge-base folder tree edge button.
  */
 export default function RailEdgeControl({
-  expanded,
+  expanded = true,
   onToggle,
   side = "end",
   label,

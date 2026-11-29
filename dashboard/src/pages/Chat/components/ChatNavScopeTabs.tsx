@@ -1,7 +1,10 @@
 import { useTranslation } from "react-i18next";
 import cx from "classnames";
-import { Plus } from "lucide-react";
+import { Dropdown } from "antd";
+import type { MenuProps } from "antd";
+import { ChevronDown, Plus } from "lucide-react";
 import { CHAT_NAV_SCOPES, type ChatNavScope } from "../utils/chatNavScope";
+import { ExpertIcon } from "../../Experts/components/iconForName";
 import styles from "../index.module.less";
 
 const NAV_SCOPE_LABELS: Record<
@@ -56,34 +59,136 @@ const NAV_SCOPE_CREATE: Record<
   },
 };
 
-const NAV_CREATE_BUTTON: Record<
-  ChatNavScope,
-  { key: string; fallback: string }
-> = {
-  experts: { key: "chat.navCreateExpert", fallback: "创建专家" },
-  teams: { key: "chat.navCreateTeam", fallback: "创建团队" },
-  cloud: { key: "chat.navCreateCloud", fallback: "添加云端" },
+const NAV_CREATE_NEW: Record<ChatNavScope, { key: string; fallback: string }> =
+  {
+    experts: { key: "chat.navNewExpert", fallback: "新建专家" },
+    teams: { key: "chat.navNewTeam", fallback: "新建团队" },
+    cloud: { key: "chat.navCreateCloud", fallback: "添加云端协同" },
+  };
+
+const NAV_SELECT: Record<ChatNavScope, { key: string; fallback: string }> = {
+  experts: { key: "chat.navSelectExpert", fallback: "请选择专家" },
+  teams: { key: "chat.navSelectTeam", fallback: "请选择团队" },
+  cloud: { key: "chat.navSelectExpert", fallback: "请选择专家" },
 };
 
-/** Create action under the scope tabs. Opens a right-hand drawer. */
-export function ChatNavCreateButton({
+export interface ChatNavAgentOption {
+  agentId: string;
+  name: string;
+  iconUrl?: string | null;
+  iconName?: string | null;
+  color?: string | null;
+}
+
+/** Names longer than five characters collapse to the first five + ellipsis. */
+export function truncateAgentName(name: string): string {
+  const chars = Array.from(name.trim());
+  return chars.length > 5 ? `${chars.slice(0, 5).join("")}…` : name.trim();
+}
+
+/** Expert/team selector under the scope tabs. Lists the agents the user
+    owns (avatar on the left), with the "new" action as the last row — the
+    only row when the list is empty. The trigger shows 请选择专家 until an
+    agent is picked, then the (5-char truncated) agent name. */
+export function ChatNavCreateDropdown({
   scope,
+  items,
+  value,
+  onSelectItem,
   onCreate,
 }: {
   scope: ChatNavScope;
+  items: ChatNavAgentOption[];
+  value: string | null;
+  onSelectItem: (agentId: string) => void;
   onCreate: () => void;
 }) {
   const { t } = useTranslation();
-  const action = NAV_CREATE_BUTTON[scope];
+  const newAction = NAV_CREATE_NEW[scope];
+  const selectAction = NAV_SELECT[scope];
+  const selected = value
+    ? items.find((item) => item.agentId === value) ?? null
+    : null;
+  const menuItems: NonNullable<MenuProps["items"]> = [
+    ...items.map((item) => ({
+      key: item.agentId,
+      icon: (
+        <span
+          className={styles.navCreateItemAvatar}
+          style={{
+            color: item.color || "#6366f1",
+            background: `${item.color || "#6366f1"}14`,
+          }}
+        >
+          <ExpertIcon
+            iconUrl={item.iconUrl ?? null}
+            iconName={item.iconName ?? null}
+            size={14}
+          />
+        </span>
+      ),
+      label: item.name,
+      onClick: () => onSelectItem(item.agentId),
+    })),
+    ...(items.length > 0 ? [{ type: "divider" as const }] : []),
+    {
+      key: "nav-create-new",
+      icon: <Plus size={14} strokeWidth={2} aria-hidden />,
+      label: t(newAction.key, newAction.fallback),
+      onClick: onCreate,
+    },
+  ];
   return (
-    <button
-      type="button"
-      className={styles.sessionScopeCreate}
-      onClick={onCreate}
+    <Dropdown
+      menu={{
+        items: menuItems,
+        selectedKeys: selected ? [selected.agentId] : [],
+      }}
+      trigger={["click"]}
+      placement="bottomLeft"
+      overlayClassName={styles.navCreateDropdown}
     >
-      <Plus size={14} strokeWidth={2} aria-hidden />
-      {t(action.key, action.fallback)}
-    </button>
+      <button
+        type="button"
+        className={cx(
+          styles.sessionScopeCreate,
+          selected && styles.sessionScopeCreatePicked,
+        )}
+        aria-haspopup="menu"
+        title={selected ? selected.name : undefined}
+      >
+        {selected ? (
+          <>
+            <span
+              className={styles.navCreateTriggerAvatar}
+              style={{
+                color: selected.color || "#6366f1",
+                background: `${selected.color || "#6366f1"}14`,
+              }}
+            >
+              <ExpertIcon
+                iconUrl={selected.iconUrl ?? null}
+                iconName={selected.iconName ?? null}
+                size={14}
+              />
+            </span>
+            <span className={styles.sessionScopeCreateLabel}>
+              {truncateAgentName(selected.name)}
+            </span>
+          </>
+        ) : (
+          <span className={styles.sessionScopeCreateLabel}>
+            {t(selectAction.key, selectAction.fallback)}
+          </span>
+        )}
+        <ChevronDown
+          size={14}
+          strokeWidth={2}
+          aria-hidden
+          className={styles.sessionScopeCreateCaret}
+        />
+      </button>
+    </Dropdown>
   );
 }
 

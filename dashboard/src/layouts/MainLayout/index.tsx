@@ -22,12 +22,6 @@ import { useChatSidebarOpen } from "../../pages/Chat/hooks/useChatSidebarState";
 import { EXPAND_CHAT_RAIL_EVENT } from "../../pages/Chat/chatRailEvents";
 import RailEdgeControl from "../../components/RailEdgeControl";
 import DesktopWindowDragBand from "../../components/DesktopWindowDragBand";
-import { useTranslation } from "react-i18next";
-import {
-  isMacPlatform,
-  railShortcutAria,
-  railShortcutLabel,
-} from "../../utils/railShortcuts";
 import { readNavCollapsed, writeNavCollapsed } from "../navCollapsed";
 import RequirePermission from "../../components/RequirePermission";
 import { routeNeedsPermission } from "../../utils/permissions";
@@ -57,7 +51,6 @@ function ChatWithKey() {
 export default function MainLayout() {
   const location = useLocation();
   const navigate = useNavigate();
-  const { t } = useTranslation();
   const currentPath = location.pathname;
   const selectedKey = resolveSelectedKey(currentPath);
   const isMobile = useIsMobile();
@@ -303,25 +296,9 @@ export default function MainLayout() {
                 isMobile={isMobile}
               />
               {!isMobile && (
-                <RailEdgeControl
-                  expanded={!collapsed}
-                  onToggle={handleNavRailToggle}
-                  side="end"
-                  /* Collapsed: keep the divider line only — expansion is the
-                     logo-mark click; the chevron button would duplicate it. */
-                  showToggle={!collapsed}
-                  label={
-                    collapsed
-                      ? t("layout.expandNav", "展开导航栏")
-                      : t("layout.collapseNav", "收起导航栏")
-                  }
-                  hint={`${
-                    collapsed
-                      ? t("layout.expandNav", "展开导航栏")
-                      : t("layout.collapseNav", "收起导航栏")
-                  } (${railShortcutLabel("toggle-nav", isMacPlatform())})`}
-                  shortcut={railShortcutAria("toggle-nav")}
-                />
+                /* Divider only — the collapse chevron on the seam is gone;
+                   the brand-row fold button keeps the collapse affordance. */
+                <RailEdgeControl side="end" showToggle={false} />
               )}
             </div>
 

@@ -101,18 +101,13 @@
   box-sizing: border-box;
 }
 
-/* Only the full-height history rail owns a window-top search row. Embedded
-   minimal navigation and mobile overlays keep their existing spacing. */
+/* Only the full-height history rail tunes its top spacing; embedded minimal
+   navigation and mobile overlays keep their existing spacing. The search box
+   moved to the rail bottom (aligned with the user row), so the scope tabs own
+   the top. */
 @media (min-width: 768px) {
   .sidebar > .sessionList {
-    padding-top: 0;
-
-    > .sessionHeaderRow {
-      box-sizing: border-box;
-      height: var(--fn-chat-chrome-height, 58px);
-      margin: 0 0 0 -12px;
-      padding: 0 12px;
-    }
+    padding-top: 12px;
   }
 }
 
@@ -380,12 +375,12 @@
   margin: 0 12px 10px 0;
 }
 
-/* The search field owns the header row now that the rail folds from its seam. */
+/* The search field is the rail-bottom row, aligned with the user footer band. */
 .sessionHeaderRow {
   display: flex;
   align-items: center;
   flex-shrink: 0;
-  margin: 0 12px 10px 0;
+  margin: 10px 12px 0 0;
 
   .sessionSearchWrap {
     flex: 1;
@@ -449,7 +444,7 @@
 .sessionScopeCreate {
   display: inline-flex;
   align-items: center;
-  justify-content: center;
+  justify-content: space-between;
   gap: 6px;
   flex-shrink: 0;
   height: 30px;
@@ -471,6 +466,64 @@
   &:focus-visible {
     outline: 2px solid var(--fn-color-brand);
     outline-offset: 1px;
+  }
+}
+
+.sessionScopeCreateCaret {
+  flex-shrink: 0;
+  margin-right: 1.5em;
+  color: var(--fn-text-tertiary);
+}
+
+/* 选择器已选中专家/团队:触发框内的小头像与 5 字截断名 */
+.sessionScopeCreatePicked {
+  color: var(--fn-text-primary);
+}
+
+.sessionScopeCreateLabel {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.navCreateTriggerAvatar,
+.navCreateItemAvatar {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 18px;
+  height: 18px;
+  flex-shrink: 0;
+  border-radius: 50%;
+  overflow: hidden;
+}
+
+.navCreateItemAvatar {
+  margin-right: 2px;
+}
+
+.navCreateTriggerAvatar {
+  margin-right: -2px;
+}
+
+/* 创建下拉:白卡菜单列出用户自建专家/团队,「新建」固定末行 */
+.navCreateDropdown {
+  /* App uses ConfigProvider prefixCls="octop"; keep ant-* as fallback. */
+  :global(.ant-dropdown-menu),
+  :global(.octop-dropdown-menu) {
+    padding: 4px;
+    border-radius: 12px;
+    box-shadow:
+      0 12px 32px rgba(0, 0, 0, 0.12),
+      0 2px 8px rgba(0, 0, 0, 0.04);
+  }
+
+  :global(.ant-dropdown-menu-item),
+  :global(.octop-dropdown-menu-item) {
+    min-height: 32px;
+    padding: 6px 10px;
+    border-radius: 8px;
   }
 }
 
