@@ -1198,6 +1198,7 @@ export default function ChatInputActionsRow({
         className={cx(
           styles.secondaryBtn,
           overflowBadgeCount > 0 && styles.secondaryBtnActive,
+          overflowPopoverOpen && styles.secondaryBtnPlusOpen,
         )}
         type="button"
         aria-label={t("chat.composerMore", "更多工具")}
@@ -1265,6 +1266,7 @@ export default function ChatInputActionsRow({
             arrow={false}
             open={overflowPopoverOpen}
             overlayClassName={styles.plusMenuPopover}
+            destroyTooltipOnHide
             content={
               <div className={styles.plusFlyout}>
                 {!isMobile || !compactPicker ? (

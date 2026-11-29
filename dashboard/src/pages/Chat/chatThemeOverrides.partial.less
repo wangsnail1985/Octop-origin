@@ -908,6 +908,18 @@
   background: var(--fn-color-brand-bg);
 }
 
+/* 千问风「+」触发按钮:菜单打开时图标旋转 45° 呈 ×, ink 加深(reference-attachment-trigger) */
+.secondaryBtnPlusOpen,
+.secondaryBtnPlusOpen:hover {
+  color: var(--fn-text-primary);
+  background: color-mix(in srgb, var(--fn-text-primary) 6%, transparent);
+
+  svg {
+    transform: rotate(45deg);
+    transition: transform 0.18s ease;
+  }
+}
+
 .sendBtn {
   width: 38px;
   height: 38px;
