@@ -9,6 +9,7 @@ from fastapi.responses import Response
 from pydantic import BaseModel
 
 from octop.api.common.content_disposition import content_disposition
+from octop.api.common.visibility import resolve_department_visibility
 from octop.api.deps import current_user, get_server, require_permission
 from octop.infra.backend.adapter import row_to_backend_spec, storage_spec_previewable
 from octop.infra.errors import ErrorCode, OctopError
@@ -42,7 +43,7 @@ class StorageBackendCreateBody(BaseModel):
     region: str | None = None
     config_json: str | None = None
     note: str | None = None
-    visibility: Literal["all", "groups"] | None = None
+    visibility: Literal["all", "groups", "owner", "department"] | None = None
     group_ids: list[str] | None = None
 
 
@@ -57,7 +58,7 @@ class StorageBackendPatchBody(BaseModel):
     config_json: str | None = None
     note: str | None = None
     enabled: bool | None = None
-    visibility: Literal["all", "groups"] | None = None
+    visibility: Literal["all", "groups", "owner", "department"] | None = None
     group_ids: list[str] | None = None
 
 
@@ -108,9 +109,16 @@ def _apply_storage_visibility(
     *,
     visibility: str | None,
     group_ids: list[str] | None,
+    owner_user_id: int,
 ) -> None:
     if visibility is None:
         return
+    visibility, group_ids = resolve_department_visibility(
+        server,
+        visibility=visibility,
+        group_ids=group_ids,
+        owner_user_id=owner_user_id,
+    )
     access = GroupAccess(server.services.repos)
     # Drop the legacy feature-wide grant if present.
     access.clear(RESOURCE_STORAGE_BACKEND, STORAGE_FEATURE_KEY)
@@ -131,7 +139,7 @@ async def list_storage_backends(
 @admin_router.post("", status_code=201)
 async def create_storage_backend(
     body: StorageBackendCreateBody,
-    _: Any = Depends(require_permission("storage_backends")),
+    user: Any = Depends(require_permission("storage_backends")),
     server: Any = Depends(get_server),
 ) -> dict[str, Any]:
     if server.services.storage_backend_repo.get_by_name(body.name) is not None:
@@ -153,6 +161,7 @@ async def create_storage_backend(
         body.name,
         visibility=body.visibility or "all",
         group_ids=body.group_ids,
+        owner_user_id=user.id,
     )
     access = GroupAccess(server.services.repos)
     return _row_to_dict(server.services.storage_backend_repo.get(bid), access=access)
@@ -162,7 +171,7 @@ async def create_storage_backend(
 async def patch_storage_backend(
     backend_id: int,
     body: StorageBackendPatchBody,
-    _: Any = Depends(require_permission("storage_backends")),
+    user: Any = Depends(require_permission("storage_backends")),
     server: Any = Depends(get_server),
 ) -> dict[str, Any]:
     row = server.services.storage_backend_repo.get(backend_id)
@@ -232,6 +241,7 @@ async def patch_storage_backend(
             final_name,
             visibility=body.visibility,
             group_ids=body.group_ids,
+            owner_user_id=user.id,
         )
     from octop.infra.backend.browse import release_browse_session
 
