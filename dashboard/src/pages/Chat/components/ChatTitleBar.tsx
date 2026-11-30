@@ -15,7 +15,6 @@ import {
 } from "lucide-react";
 import { confirmDeleteConversation } from "../utils/deleteConversation";
 import type { Session } from "../hooks/useSessions";
-import SessionChannelIcon from "./SessionChannelIcon";
 import SessionShareMark from "./SessionShareMark";
 import TeamChatBadge from "./TeamChatBadge";
 import RemoteExpertHint from "./RemoteExpertHint";
@@ -192,11 +191,6 @@ export default function ChatTitleBar({
     <div className={styles.chatTitleBar}>
       {leadingSlot}
       <div className={styles.chatTitleLeft}>
-        <SessionChannelIcon
-          channelType={session.channelType}
-          size={13}
-          className={styles.chatTitleLeadingIcon}
-        />
         <div className={styles.chatTitleCluster}>
           {isEditing ? (
             <input

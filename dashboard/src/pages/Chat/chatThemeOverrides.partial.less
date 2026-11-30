@@ -91,8 +91,9 @@
 }
 
 .sessionList {
-  /* No right padding — .sessionItems is the scrollport and must reach the rail edge. */
-  padding: 22px 0 10px 12px;
+  /* No right padding — .sessionItems is the scrollport and must reach the rail edge.
+     Bottom padding aligns the rail-bottom search box center with the user row center. */
+  padding: 22px 0 16px 12px;
   display: flex;
   flex-direction: column;
   gap: 0;
@@ -104,10 +105,10 @@
 /* Only the full-height history rail tunes its top spacing; embedded minimal
    navigation and mobile overlays keep their existing spacing. The search box
    moved to the rail bottom (aligned with the user row), so the scope tabs own
-   the top. */
+   the top; the tabs+create block centers on the chat title bar's bottom edge. */
 @media (min-width: 768px) {
   .sidebar > .sessionList {
-    padding-top: 12px;
+    padding-top: 22px;
   }
 }
 
@@ -449,7 +450,7 @@
   flex-shrink: 0;
   height: 30px;
   margin: 0 12px 10px 0;
-  padding: 0 10px;
+  padding: 0 0.7em 0 10px;
   border: 1px solid var(--fn-border-secondary, rgba(0, 0, 0, 0.08));
   border-radius: 8px;
   background: var(--fn-bg-secondary, rgba(0, 0, 0, 0.04));
@@ -471,16 +472,22 @@
 
 .sessionScopeCreateCaret {
   flex-shrink: 0;
-  margin-right: 1.5em;
+  margin-right: 0;
   color: var(--fn-text-tertiary);
 }
 
 /* 选择器已选中专家/团队:触发框内的小头像与 5 字截断名 */
 .sessionScopeCreatePicked {
   color: var(--fn-text-primary);
+
+  /* 名字紧跟头像:容器 gap 6px - 头像 margin -2px + 此 margin = 0.7em */
+  .sessionScopeCreateLabel {
+    margin-left: calc(0.7em - 4px);
+  }
 }
 
 .sessionScopeCreateLabel {
+  margin-right: auto;
   min-width: 0;
   overflow: hidden;
   text-overflow: ellipsis;

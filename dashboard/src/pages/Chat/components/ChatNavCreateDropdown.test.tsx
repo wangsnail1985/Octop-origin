@@ -21,9 +21,17 @@ const ITEMS = [
 ];
 
 describe("truncateAgentName", () => {
-  it("keeps short names and truncates past five characters", () => {
+  it("keeps short names intact", () => {
     expect(truncateAgentName("小青")).toBe("小青");
-    expect(truncateAgentName("黄历择吉专家")).toBe("黄历择吉专…");
+    expect(truncateAgentName("黄历择吉专家")).toBe("黄历择吉专家");
+  });
+  it("keeps the separator spacing within twelve visible characters", () => {
+    expect(truncateAgentName("小青 · 日常助理")).toBe("小青 · 日常助理");
+  });
+  it("truncates past twelve visible characters", () => {
+    expect(truncateAgentName("政务智能体办公助手平台专家")).toBe(
+      "政务智能体办公助手平台专…",
+    );
   });
 });
 
@@ -61,7 +69,7 @@ describe("ChatNavCreateDropdown", () => {
     expect(rows[rows.length - 1]).toContain("新建专家");
   });
 
-  it("shows the picked expert name truncated to five characters", () => {
+  it("shows the picked expert name in full unless past twelve characters", () => {
     render(
       <ChatNavCreateDropdown
         scope="experts"
@@ -81,7 +89,7 @@ describe("ChatNavCreateDropdown", () => {
         onCreate={() => undefined}
       />,
     );
-    expect(screen.getAllByRole("button")[1]).toHaveTextContent("黄历择吉专…");
+    expect(screen.getAllByRole("button")[1]).toHaveTextContent("黄历择吉专家");
   });
 
   it("selects an owned expert from the dropdown", async () => {

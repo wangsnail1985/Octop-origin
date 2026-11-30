@@ -80,10 +80,22 @@ export interface ChatNavAgentOption {
   color?: string | null;
 }
 
-/** Names longer than five characters collapse to the first five + ellipsis. */
+/** Names longer than twelve visible characters collapse to the first twelve + ellipsis.
+    Spaces (e.g. around the "·" separator) are preserved but don't count. */
 export function truncateAgentName(name: string): string {
   const chars = Array.from(name.trim());
-  return chars.length > 5 ? `${chars.slice(0, 5).join("")}…` : name.trim();
+  const visibleCount = chars.filter((ch) => !/\s/.test(ch)).length;
+  if (visibleCount <= 12) return name.trim();
+  let seen = 0;
+  const out: string[] = [];
+  for (const ch of chars) {
+    if (!/\s/.test(ch)) {
+      seen += 1;
+      if (seen > 12) break;
+    }
+    out.push(ch);
+  }
+  return `${out.join("")}…`;
 }
 
 /** Expert/team selector under the scope tabs. Lists the agents the user
