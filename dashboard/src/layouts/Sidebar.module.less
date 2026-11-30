@@ -347,7 +347,8 @@
   box-sizing: border-box;
 }
 
-/* Logo, version, then the fold control against the rail's right edge. */
+/* Logo, version, then the fold control against the rail's right edge,
+   left-aligned with the chat-rail expand button below (14px + row 6px inset). */
 .brandRow {
   position: relative;
   display: flex;
@@ -381,7 +382,10 @@
   flex-shrink: 0;
   width: 28px;
   height: 28px;
+  /* 4px brandRow inset + 14px = left edge lines up with chatRailExpandBtn
+     (which sits 6px inside its row, one nav-item indent deep). */
   margin-left: auto;
+  margin-right: 14px;
   padding: 0;
   border: none;
   border-radius: var(--fn-radius-md);
