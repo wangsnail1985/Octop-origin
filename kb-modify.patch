@@ -64322,10 +64322,10 @@ index c0c4db6c..63597199 100644
          open={!!teamDrawer}
          mode={teamDrawer?.mode ?? "create"}
 diff --git a/dashboard/src/pages/KnowledgeBases/index.module.less b/dashboard/src/pages/KnowledgeBases/index.module.less
-index 5cafefdd..4efa3315 100644
+index 5cafefdd..8dbc6340 100644
 --- a/dashboard/src/pages/KnowledgeBases/index.module.less
 +++ b/dashboard/src/pages/KnowledgeBases/index.module.less
-@@ -148,6 +148,17 @@
+@@ -148,6 +148,22 @@
    flex-wrap: wrap;
  }
  
@@ -64338,6 +64338,11 @@ index 5cafefdd..4efa3315 100644
 +
 +.listActionIconBtn {
 +  flex: none;
++  /* 对话页 sidebarToggleBtn 同款悬浮阴影,但用圆角矩形而非圆形,且无外框 */
++  border: none !important;
++  background: var(--fn-bg-primary, #fff);
++  border-radius: 8px;
++  box-shadow: 0 2px 10px rgba(0, 0, 0, 0.12);
 +}
 +
  .switchLabel {
@@ -66619,17 +66624,17 @@ index 2510f8e7..b10b559e 100644
                      );
 diff --git a/kb-modify.md b/kb-modify.md
 new file mode 100644
-index 00000000..c545c396
+index 00000000..36fb164f
 --- /dev/null
 +++ b/kb-modify.md
-@@ -0,0 +1,520 @@
+@@ -0,0 +1,526 @@
 +# Octop 知识库检索改造说明(kb-modify)
 +
 +> 日期:2026-11-28(更新:2026-12-01)
 +> 分支:`octop-qingshan-kb`(自 `octop-qingai` @ `87999e0c` 切出,已推送 origin)
 +> 依据:`kb-1127.md`(锚点体系与多路融合检索设计)+ 追加需求(一般/高级双模式、扫描件 PDF
 +> 逐页 OCR 接入 Qwen、检索模式使用时选择、界面去上游化、全选择器部门共享)
-+> 配套补丁:`kb-modify.patch`(基线 `87999e0c` → `fe0d688f` 工作区全量 diff,146 个文件,+80192/-3310,
++> 配套补丁:`kb-modify.patch`(基线 `87999e0c` → `33af8af0` 工作区全量 diff,146 个文件,+80214/-3310,
 +> `--binary` 生成、含登录背景与吉祥物等图片资产;含 kb-modify 文档、不含补丁文件自身——
 +> 本期修正旧管线把上一代补丁全文嵌进新补丁的递归膨胀,362k 行 → 约 7.2 万行)
 +
@@ -67117,6 +67122,12 @@ index 00000000..c545c396
 +`SkillsTabs` 新增受控模式并导出 `buildSkillsTabs`(权限过滤逻辑共用),页签状态
 +提升至个性化页。技能抽屉(SkillCatalogDrawer)等原有使用方不受影响。
 +
++### 12.18 知识库列表图标按钮阴影化(`33af8af0`)
++
++知识库列表头部的「创建知识库/刷新」图标按钮去掉 outlined 外框,改用对话页
++sidebarToggleBtn 同款悬浮阴影(`0 2px 10px rgba(0,0,0,0.12)`)+ 8px 圆角矩形
++(对话页原样式为圆形)。
++
 +## 13. 已知限制与后续方向
 +
 +- 本地后端 `root_dir` 为非根目录时,**工作区必须位于该根目录之内**,否则专家每轮对话报
@@ -67134,7 +67145,7 @@ index 00000000..c545c396
 +## 14. Patch 使用
 +
 +```bash
-+# 全量补丁(基线 87999e0c → fe0d688f 工作区;--binary 生成,含图片资产,不含补丁文件自身)
++# 全量补丁(基线 87999e0c → 33af8af0 工作区;--binary 生成,含图片资产,不含补丁文件自身)
 +git apply kb-modify.patch
 +
 +# 或按提交逐个应用
