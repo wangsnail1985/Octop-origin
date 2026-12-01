@@ -1,4 +1,4 @@
-import { useCallback, useMemo, type ReactNode } from "react";
+import { useCallback, useMemo, useState, type ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 import { Alert, Empty } from "antd";
 import {
@@ -11,6 +11,8 @@ import {
   Wrench,
 } from "lucide-react";
 import PageShell, { pageShellStyles } from "../../../layouts/PageShell";
+import AgentSelector from "../../../components/AgentSelector";
+import TabBar from "../../../components/TabLabel/TabBar";
 import { useAgent } from "../../../context/AgentContext";
 import { useIsMobile } from "../../../hooks/useIsMobile";
 import { usePathTabs } from "../../../hooks/usePathTabs";
@@ -20,7 +22,10 @@ import {
   userCanKey,
 } from "../../../utils/permissions";
 import { isTeamAgent } from "../../../utils/teamAgent";
-import SkillsTabs from "../Skills/components/SkillsTabs";
+import SkillsTabs, {
+  buildSkillsTabs,
+  type SkillsTab,
+} from "../Skills/components/SkillsTabs";
 import ToolsTabs from "../Tools/ToolsTabs";
 import SubagentManager from "../../Experts/components/SubagentManager";
 import MBTISelector from "./components/MBTISelector";
@@ -101,6 +106,19 @@ export default function PersonalizationPage() {
   const pageTitle = `${t("personalization.title")} / ${t(
     `personalization.tabs.${activeTab}`,
   )}`;
+  // 技能页的四个页签提升到专家栏右侧:页签状态与过滤列表在此统一持有。
+  const [skillsTab, setSkillsTab] = useState<SkillsTab>("custom");
+  const remoteSkillsAgent = Boolean(activeAgentId?.startsWith("bridge:"));
+  const skillTabs = useMemo(
+    () => buildSkillsTabs(user, remoteSkillsAgent),
+    [user, remoteSkillsAgent],
+  );
+  const resolvedSkillsTab: SkillsTab = skillTabs.some(
+    (tab) => tab.key === skillsTab,
+  )
+    ? skillsTab
+    : skillTabs[0]?.key ?? "custom";
+
   const showTeams = activeTab === "memory" || activeTab === "channels";
   const hideManaged = activeTab === "mbti";
   const expertOnlyBlocked = isTeamAgent(activeAgent) && !showTeams;
@@ -133,6 +151,24 @@ export default function PersonalizationPage() {
       title={pageTitle}
       subtitle={t("personalization.description")}
       agentScoped
+      agentBarContent={
+        activeTab === "skills" ? (
+          <div className={styles.agentBarSkills}>
+            <AgentSelector
+              variant="dropdown"
+              showTeams={showTeams}
+              hideManaged={hideManaged}
+            />
+            {skillTabs.length > 0 ? (
+              <TabBar
+                tabs={skillTabs}
+                activeKey={resolvedSkillsTab}
+                onChange={setSkillsTab}
+              />
+            ) : null}
+          </div>
+        ) : undefined
+      }
       showTeams={showTeams}
       hideManaged={hideManaged}
       fill={!isMobile}
@@ -166,7 +202,12 @@ export default function PersonalizationPage() {
           >
             {expertOnly(
               <div className={pageShellStyles.fillChild}>
-                <SkillsTabs agentId={activeAgentId} />
+                <SkillsTabs
+                  agentId={activeAgentId}
+                  tabs={skillTabs}
+                  activeTab={resolvedSkillsTab}
+                  onTabChange={setSkillsTab}
+                />
               </div>,
             )}
           </div>

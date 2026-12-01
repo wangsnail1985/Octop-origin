@@ -27,8 +27,8 @@ import styles from "./AgentSelector.module.less";
 interface AgentSelectorProps {
   style?: React.CSSProperties;
   className?: string;
-  /** bar = chip row, more only on overflow; select = dropdown. */
-  variant?: "auto" | "select" | "bar";
+  /** bar = chip row, more only on overflow; select = dropdown Select; dropdown = chat-style trigger button + menu. */
+  variant?: "auto" | "select" | "bar" | "dropdown";
   showLabel?: boolean;
   /**
    * Include owned team hosts (memory / channels). Other pages stay
@@ -243,7 +243,7 @@ export default function AgentSelector({
   const activeIsHiddenManaged = Boolean(
     hideManaged && activeAgent?.kind === "managed",
   );
-  const useBar = variant !== "select";
+  const useBar = variant === "auto" || variant === "bar";
   const currentId =
     chosenId ?? (controlled ? undefined : selectable[0]?.agent_id);
   const barRef = useRef<HTMLDivElement>(null);
@@ -343,6 +343,22 @@ export default function AgentSelector({
     }))
     .filter((group) => group.agents.length > 0);
   const showMore = overflowGroups.length > 0;
+  const dropdownItems: MenuProps["items"] = showGroupLabels
+    ? labeledGroups.map((group) => ({
+        type: "group",
+        key: `${group.key}-${group.label}`,
+        label: group.disconnected
+          ? `${group.label} · ${disconnectedLabel}`
+          : group.label,
+        children: group.agents.map((agent) => ({
+          key: agent.agent_id,
+          label: moreItemLabel(agent, disconnectedLabel),
+        })),
+      }))
+    : selectable.map((agent) => ({
+        key: agent.agent_id,
+        label: moreItemLabel(agent, disconnectedLabel),
+      }));
   const moreItems: MenuProps["items"] = showGroupLabels
     ? overflowGroups.map((group) => ({
         type: "group",
@@ -400,7 +416,46 @@ export default function AgentSelector({
           <span className={styles.label}>{heading}</span>
         ) : null}
 
-        {useBar ? (
+        {variant === "dropdown" ? (
+          <Dropdown
+            trigger={["click"]}
+            menu={{
+              className: styles.moreMenu,
+              items: dropdownItems,
+              onClick: ({ key }) => commit(key),
+              selectedKeys: currentId ? [currentId] : undefined,
+            }}
+          >
+            <button
+              type="button"
+              className={cx("octop-dropdown-trigger", styles.dropdownTrigger)}
+              aria-haspopup="menu"
+              title={activeAgent?.description ?? activeAgent?.name ?? heading}
+            >
+              <span className={styles.dropdownPicked}>
+                {activeAgent ? (
+                  <>
+                    <AgentIcon
+                      agent={activeAgent}
+                      size={16}
+                      className={styles.chipIcon}
+                    />
+                    <span className={styles.dropdownName}>
+                      {activeAgent.name}
+                    </span>
+                  </>
+                ) : (
+                  <span className={styles.dropdownName}>{heading}</span>
+                )}
+              </span>
+              <ChevronDown
+                size={14}
+                aria-hidden
+                className={styles.dropdownCaret}
+              />
+            </button>
+          </Dropdown>
+        ) : useBar ? (
           selectable.length > 0 ? (
             <div className={styles.bar} ref={barRef}>
               <div className={styles.measure} ref={measureRef} aria-hidden>

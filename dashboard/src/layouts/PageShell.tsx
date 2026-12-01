@@ -37,6 +37,8 @@ interface PageShellProps {
   pathTabs?: PathTabsConfig;
   /** Render agent picker below the title row, outside the scrollable content card. */
   agentScoped?: boolean;
+  /** Replace the default AgentSelector inside the agent bar (e.g. skills page embeds its tabs there). */
+  agentBarContent?: React.ReactNode;
   /** Include team hosts in the agent picker (memory / channels). */
   showTeams?: boolean;
   /** Omit managed experts from the agent picker (tools / plugins / MBTI). */
@@ -97,6 +99,7 @@ function PageShell({
   actions,
   pathTabs,
   agentScoped,
+  agentBarContent,
   showTeams,
   hideManaged,
   fill,
@@ -182,7 +185,9 @@ function PageShell({
 
       {agentScoped && (
         <div className={styles.agentBar}>
-          <AgentSelector showTeams={showTeams} hideManaged={hideManaged} />
+          {agentBarContent ?? (
+            <AgentSelector showTeams={showTeams} hideManaged={hideManaged} />
+          )}
         </div>
       )}
 

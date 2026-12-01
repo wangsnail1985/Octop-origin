@@ -14,3 +14,21 @@
   flex-direction: column;
   display: flex;
 }
+
+/* 技能页专家栏:左下拉选专家,右侧四个技能页签 */
+.agentBarSkills {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-width: 0;
+  width: 100%;
+}
+
+.agentBarSkills > :global(.ant-tabs) {
+  margin-left: auto;
+  margin-bottom: 0;
+}
+
+.agentBarSkills > :global(.ant-tabs) .ant-tabs-nav {
+  margin-bottom: 0;
+}

@@ -24,7 +24,7 @@ import styles from "../index.module.less";
 import { useCurrentUser } from "../../../../hooks/useCurrentUser";
 import { userCan, userCanAny, PERM } from "../../../../utils/permissions";
 
-type SkillsTab = "custom" | "builtin" | "skillhub" | "packages";
+export type SkillsTab = "custom" | "builtin" | "skillhub" | "packages";
 
 const SKILL_TABS: TabBarItem<SkillsTab>[] = [
   { key: "custom", labelKey: "skills.customizedSkills", icon: Sparkles },
@@ -33,31 +33,50 @@ const SKILL_TABS: TabBarItem<SkillsTab>[] = [
   { key: "packages", labelKey: "skills.skillPackages", icon: Package },
 ];
 
+/** Permission-filtered tab list, shared with the agent-bar nav on the skills page. */
+export function buildSkillsTabs(
+  currentUser: ReturnType<typeof useCurrentUser>,
+  remoteAgent: boolean,
+): TabBarItem<SkillsTab>[] {
+  const canSkillPackages = userCanAny(currentUser, PERM.skillPackages);
+  return SKILL_TABS.filter((tab) => {
+    if (tab.key === "custom") return userCan(currentUser, "skills");
+    if (tab.key === "builtin") return userCan(currentUser, "skill_builtin");
+    if (tab.key === "skillhub") return userCan(currentUser, "skill_market");
+    return canSkillPackages && !remoteAgent;
+  });
+}
+
 interface SkillsTabsProps {
   /** Agent whose skills are shown. */
   agentId: string | null;
+  /**
+   * Controlled mode: the nav (TabBar) is rendered externally in the agent
+   * bar; pass the filtered list + selection and this component renders the
+   * tab content only.
+   */
+  tabs?: TabBarItem<SkillsTab>[];
+  activeTab?: SkillsTab;
+  onTabChange?: (tab: SkillsTab) => void;
 }
 
-export default function SkillsTabs({ agentId }: SkillsTabsProps) {
+export default function SkillsTabs({
+  agentId,
+  tabs: controlledTabs,
+  activeTab: controlledTab,
+  onTabChange,
+}: SkillsTabsProps) {
   const { t } = useTranslation();
   const currentUser = useCurrentUser();
-  // Hide the skill-packages tab for users without the `skill_packages` permission.
-  const canSkillPackages = userCanAny(currentUser, PERM.skillPackages);
-  const canCustom = userCan(currentUser, "skills");
-  const canBuiltin = userCan(currentUser, "skill_builtin");
-  const canMarket = userCan(currentUser, "skill_market");
   const remoteAgent = Boolean(agentId?.startsWith("bridge:"));
-  const [activeTab, setActiveTab] = useState<SkillsTab>("custom");
-  const tabs = useMemo(
-    () =>
-      SKILL_TABS.filter((tab) => {
-        if (tab.key === "custom") return canCustom;
-        if (tab.key === "builtin") return canBuiltin;
-        if (tab.key === "skillhub") return canMarket;
-        return canSkillPackages && !remoteAgent;
-      }),
-    [canBuiltin, canCustom, canMarket, canSkillPackages, remoteAgent],
+  const derivedTabs = useMemo(
+    () => buildSkillsTabs(currentUser, remoteAgent),
+    [currentUser, remoteAgent],
   );
+  const tabs = controlledTabs ?? derivedTabs;
+  const [uncontrolledTab, setUncontrolledTab] = useState<SkillsTab>("custom");
+  const controlled = controlledTab !== undefined && onTabChange !== undefined;
+  const activeTab = controlled ? controlledTab : uncontrolledTab;
   const resolvedTab = tabs.some((tab) => tab.key === activeTab)
     ? activeTab
     : tabs[0]?.key ?? "custom";
@@ -76,7 +95,13 @@ export default function SkillsTabs({ agentId }: SkillsTabsProps) {
 
   return (
     <div className={styles.skillsTabs}>
-      <TabBar tabs={tabs} activeKey={resolvedTab} onChange={setActiveTab} />
+      {controlled ? null : (
+        <TabBar
+          tabs={tabs}
+          activeKey={resolvedTab}
+          onChange={(tab) => setUncontrolledTab(tab as SkillsTab)}
+        />
+      )}
 
       <div className={styles.skillsTabsContent}>
         {resolvedTab === "custom" || resolvedTab === "builtin" ? (
@@ -92,7 +117,9 @@ export default function SkillsTabs({ agentId }: SkillsTabsProps) {
           )
         ) : resolvedTab === "skillhub" && agentId ? (
           <SkillHubTab key={agentId} target={{ type: "agent", agentId }} />
-        ) : resolvedTab === "packages" && agentId && canSkillPackages ? (
+        ) : resolvedTab === "packages" &&
+          agentId &&
+          tabs.some((tab) => tab.key === "packages") ? (
           <SkillPackagesTab
             key={agentId}
             agentId={agentId}

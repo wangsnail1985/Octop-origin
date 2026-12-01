@@ -255,3 +255,49 @@
   color: var(--fn-text-tertiary);
   line-height: 1.3;
 }
+
+/* dropdown 变体:对话页 sessionScopeCreate 同款触发按钮(按钮+头像+名称+caret) */
+.dropdownTrigger {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 30px;
+  padding: 0 0.7em 0 10px;
+  border: 1px solid var(--fn-border-secondary, rgba(0, 0, 0, 0.08));
+  border-radius: 8px;
+  background: var(--fn-bg-secondary, rgba(0, 0, 0, 0.04));
+  color: var(--fn-text-secondary);
+  font-size: 12px;
+  line-height: 1;
+  cursor: pointer;
+}
+
+.dropdownTrigger:hover {
+  color: var(--fn-text-primary);
+  border-color: var(--fn-color-brand);
+}
+
+.dropdownTrigger:focus-visible {
+  outline: 2px solid var(--fn-color-brand);
+  outline-offset: 1px;
+}
+
+.dropdownPicked {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+}
+
+.dropdownName {
+  max-width: 200px;
+  overflow: hidden;
+  color: var(--fn-text-primary);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.dropdownCaret {
+  flex-shrink: 0;
+  color: var(--fn-text-tertiary);
+}
