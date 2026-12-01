@@ -4,7 +4,7 @@
 > 分支:`octop-qingshan-kb`(自 `octop-qingai` @ `87999e0c` 切出,已推送 origin)
 > 依据:`kb-1127.md`(锚点体系与多路融合检索设计)+ 追加需求(一般/高级双模式、扫描件 PDF
 > 逐页 OCR 接入 Qwen、检索模式使用时选择、界面去上游化、全选择器部门共享)
-> 配套补丁:`kb-modify.patch`(基线 `87999e0c` → `33af8af0` 工作区全量 diff,146 个文件,+80214/-3310,
+> 配套补丁:`kb-modify.patch`(基线 `87999e0c` → `f26b71e4` 工作区全量 diff,166 个文件,+83540/-3320,
 > `--binary` 生成、含登录背景与吉祥物等图片资产;含 kb-modify 文档、不含补丁文件自身——
 > 本期修正旧管线把上一代补丁全文嵌进新补丁的递归膨胀,362k 行 → 约 7.2 万行)
 
@@ -498,6 +498,31 @@ caret,菜单按组列出专家);「已安装技能 / 内置技能 / 技能市场
 sidebarToggleBtn 同款悬浮阴影(`0 2px 10px rgba(0,0,0,0.12)`)+ 8px 圆角矩形
 (对话页原样式为圆形)。
 
+### 12.19 技能分享:参照专家「用户分享」实现技能发布广场(`f26b71e4`)
+
+用户自建技能可发布到实例内广场,所有登录用户可见并可一键安装到自己的专家
+(发布即全员可见,与专家「用户分享」一致):
+
+- 迁移 028(双方言)新表 `published_skills`(slug 唯一索引;source_agent_id +
+  source_skill_slug 标识来源);技能文件快照存 `control_files` 表新命名空间
+  `published_skill`(`snapshot_store` 函数参数化 namespace,专家调用点不变);
+- 服务层 `infra/skills/published_skill_share.py`:publish(收集
+  `skills/<slug>/` 全部文件→快照→建行;同源重复发布 409
+  `PUBLISHED_SKILL_ALREADY_EXISTS`;slug 由名称 slugify 自动 -2/-3)/
+  refresh(creator-or-admin + 源 agent owner 校验)/unpublish(creator-or-admin,
+  不影响已安装副本)/install(materialize→`commit_skill_install` 写入目标专家
+  工作区,同名默认 409、overwrite 覆盖);
+- skills 路由五端点:`POST /agents/{aid}/skills/{name}/publish`、
+  `GET /skills/published`、`POST /skills/published/{id}/install`(body
+  `{target_agent_id, overwrite}`)、`POST …/refresh`、`DELETE …/{id}`;
+  `GET /agents/{aid}/skills` 对 workspace 技能附 `published_skill_id`;
+- 前端:「技能市场」页签新增来源切换「SkillHub 市场 / 用户分享」(仅 agent
+  目标显示);用户分享区为 `PublishedSkillCard` 卡片(名称+描述+来自 xxx+安装),
+  安装进当前专家,同名时确认覆盖;自建技能卡片新增发布按钮(未发布一键发布,
+  已发布显示高亮上传钮,下拉刷新快照/下架);
+- 测试:repo 单测 + HTTP 集成测试 10 例;`test_db_pool`/`test_repo_knowledge`
+  版本断言 27→28。
+
 ## 13. 已知限制与后续方向
 
 - 本地后端 `root_dir` 为非根目录时,**工作区必须位于该根目录之内**,否则专家每轮对话报
@@ -515,7 +540,7 @@ sidebarToggleBtn 同款悬浮阴影(`0 2px 10px rgba(0,0,0,0.12)`)+ 8px 圆角�
 ## 14. Patch 使用
 
 ```bash
-# 全量补丁(基线 87999e0c → 33af8af0 工作区;--binary 生成,含图片资产,不含补丁文件自身)
+# 全量补丁(基线 87999e0c → f26b71e4 工作区;--binary 生成,含图片资产,不含补丁文件自身)
 git apply kb-modify.patch
 
 # 或按提交逐个应用

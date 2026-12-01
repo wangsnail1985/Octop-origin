@@ -58576,6 +58576,140 @@ index abb89170..800981d1 100644
    group_ids?: string[];
    quick_prompts?: {
      title: { zh?: string; en?: string };
+diff --git a/dashboard/src/api/modules/publishedSkills.test.ts b/dashboard/src/api/modules/publishedSkills.test.ts
+new file mode 100644
+index 00000000..a8afe98c
+--- /dev/null
++++ b/dashboard/src/api/modules/publishedSkills.test.ts
+@@ -0,0 +1,61 @@
++import { beforeEach, describe, expect, it, vi } from "vitest";
++
++const { request } = vi.hoisted(() => ({ request: vi.fn() }));
++
++vi.mock("../request", () => ({ request }));
++
++import { publishedSkillsApi } from "./publishedSkills";
++
++beforeEach(() => {
++  request.mockClear();
++});
++
++describe("publishedSkillsApi", () => {
++  it("uses publish lifecycle endpoints for an agent-owned skill", () => {
++    publishedSkillsApi.list();
++    publishedSkillsApi.publish("agent-1", "share-me", {
++      name: "Share me",
++      description: "Finds sources",
++    });
++    publishedSkillsApi.refresh("skill/1");
++    publishedSkillsApi.unpublish("skill/1");
++
++    expect(request).toHaveBeenNthCalledWith(1, "/skills/published");
++    expect(request).toHaveBeenNthCalledWith(
++      2,
++      "/agents/agent-1/skills/share-me/publish",
++      {
++        method: "POST",
++        body: JSON.stringify({
++          name: "Share me",
++          description: "Finds sources",
++        }),
++      },
++    );
++    expect(request).toHaveBeenNthCalledWith(
++      3,
++      "/skills/published/skill%2F1/refresh",
++      {
++        method: "POST",
++      },
++    );
++    expect(request).toHaveBeenNthCalledWith(4, "/skills/published/skill%2F1", {
++      method: "DELETE",
++    });
++  });
++
++  it("installs a published skill into the chosen agent workspace", () => {
++    publishedSkillsApi.install("skill-1", {
++      target_agent_id: "agent-9",
++      overwrite: true,
++    });
++
++    expect(request).toHaveBeenCalledWith("/skills/published/skill-1/install", {
++      method: "POST",
++      body: JSON.stringify({
++        target_agent_id: "agent-9",
++        overwrite: true,
++      }),
++    });
++  });
++});
+diff --git a/dashboard/src/api/modules/publishedSkills.ts b/dashboard/src/api/modules/publishedSkills.ts
+new file mode 100644
+index 00000000..424f7c8c
+--- /dev/null
++++ b/dashboard/src/api/modules/publishedSkills.ts
+@@ -0,0 +1,61 @@
++import { request } from "../request";
++
++export interface PublishedSkill {
++  id: string;
++  slug: string;
++  name: string;
++  description: string;
++  created_by: string;
++  creator_username: string | null;
++  source_agent_id: string | null;
++  source_skill_slug: string;
++  icon_url?: string | null;
++  created_at: string;
++  updated_at: string;
++}
++
++export interface PublishSkillBody {
++  name?: string;
++  description?: string;
++  icon_url?: string;
++}
++
++export interface InstallPublishedSkillBody {
++  target_agent_id: string;
++  overwrite?: boolean;
++}
++
++const publishedSkillPath = (skillId: string) =>
++  `/skills/published/${encodeURIComponent(skillId)}`;
++
++export const publishedSkillsApi = {
++  list: () => request<PublishedSkill[]>("/skills/published"),
++
++  publish: (agentId: string, skillSlug: string, body: PublishSkillBody = {}) =>
++    request<PublishedSkill>(
++      `/agents/${encodeURIComponent(agentId)}/skills/${encodeURIComponent(
++        skillSlug,
++      )}/publish`,
++      {
++        method: "POST",
++        body: JSON.stringify(body),
++      },
++    ),
++
++  refresh: (skillId: string) =>
++    request<PublishedSkill>(`${publishedSkillPath(skillId)}/refresh`, {
++      method: "POST",
++    }),
++
++  unpublish: (skillId: string) =>
++    request<void>(publishedSkillPath(skillId), { method: "DELETE" }),
++
++  install: (skillId: string, body: InstallPublishedSkillBody) =>
++    request<{ installed: boolean; name: string; enabled: boolean }>(
++      `${publishedSkillPath(skillId)}/install`,
++      {
++        method: "POST",
++        body: JSON.stringify(body),
++      },
++    ),
++};
 diff --git a/dashboard/src/api/types/skillPackage.ts b/dashboard/src/api/types/skillPackage.ts
 index c4321a13..1dfbdb33 100644
 --- a/dashboard/src/api/types/skillPackage.ts
@@ -59101,10 +59235,19 @@ index 9c663ea7..e5807e0d 100644
    ) : null;
  
 diff --git a/dashboard/src/locales/en.json b/dashboard/src/locales/en.json
-index 7a70650a..9d9d1bf5 100644
+index 7a70650a..cea91ac0 100644
 --- a/dashboard/src/locales/en.json
 +++ b/dashboard/src/locales/en.json
-@@ -435,7 +435,7 @@
+@@ -202,6 +202,8 @@
+     "ACP_BACKEND_UNSUPPORTED": "This agent has a sandbox enabled, so external agents can’t be enabled or edited here. External agent collaboration for this expert is unaffected; connecting via IDE / octop acp is also unaffected.",
+     "PUBLISHED_EXPERT_SLUG_TAKEN": "Published expert slug {{slug}} already exists.",
+     "PUBLISHED_EXPERT_ALREADY_EXISTS": "This agent is already published as “{{name}}”. Refresh the published template instead.",
++    "PUBLISHED_SKILL_SLUG_TAKEN": "Published skill slug {{slug}} already exists.",
++    "PUBLISHED_SKILL_ALREADY_EXISTS": "This skill is already published as “{{name}}”. Refresh the published skill instead.",
+     "OIDC_BAD_REQUEST": "Invalid OIDC request: {{detail}}",
+     "SSO_IDENTITY_TAKEN": "This login is already linked to another Octop account.",
+     "SSO_UNBIND_REQUIRES_PASSWORD": "Set a password before unlinking single sign-on.",
+@@ -435,7 +437,7 @@
      "expandListPanel": "Expand list",
      "shared": "Share with others",
      "sharedHint": "When on, other signed-in users on this instance can view and mount this package; only the creator can edit. When off, only you can use it.",
@@ -59113,7 +59256,7 @@ index 7a70650a..9d9d1bf5 100644
      "sharedBadge": "Shared",
      "copyPolicy": "Copy policy",
      "copyPolicyHint": "Controls whether users who can already access this package (including your other experts) may copy its skills into a workspace. Read-only copies are enforced on Dashboard and workspace HTTP writes; Agent tool writes still need harness support (#770).",
-@@ -514,6 +514,10 @@
+@@ -514,6 +516,10 @@
      "documentLimitReached": "This knowledge base already contains the maximum of {{count}} documents.",
      "maxDocuments": "Document limit",
      "maxDocumentsHint": "Maximum number of files in this knowledge base. 0 = unlimited, default 100.",
@@ -59124,7 +59267,7 @@ index 7a70650a..9d9d1bf5 100644
      "documentTooLarge": "Each document must be at most {{sizeMb}} MB.",
      "baseLimitReached": "You can create at most {{count}} knowledge bases.",
      "uploadHint": "Supports text (md / txt / rst / html / json / yaml, …), spreadsheets (csv / tsv / xls / xlsx / xlsm), and pdf / doc / wps / docx / pptx. Max {{sizeMb}} MB per file. Drag and drop onto this page to upload.",
-@@ -521,6 +525,7 @@
+@@ -521,6 +527,7 @@
      "dropToUpload": "Drop files here to upload",
      "dropUploadUnsupported": "Skipped {{count}} unsupported file(s)",
      "viewCard": "Cards",
@@ -59132,7 +59275,7 @@ index 7a70650a..9d9d1bf5 100644
      "viewTable": "Table",
      "updatedAt": "Updated",
      "rebuildDocument": "Rebuild index",
-@@ -732,10 +737,17 @@
+@@ -732,10 +739,17 @@
      "graphModelLabel": "Extraction model",
      "graphNoProviders": "No provider with a chat model is available",
      "graphNoModels": "This provider has no chat model available",
@@ -59151,7 +59294,7 @@ index 7a70650a..9d9d1bf5 100644
    },
    "setupWizard": {
      "title": "Setup Wizard",
-@@ -926,7 +938,7 @@
+@@ -926,7 +940,7 @@
        "badge": "Shared",
        "fromOwner": "Shared expert · from {{name}}"
      },
@@ -59160,7 +59303,7 @@ index 7a70650a..9d9d1bf5 100644
      "published": {
        "title": "Publish template",
        "badge": "Published",
-@@ -989,7 +1001,7 @@
+@@ -989,7 +1003,7 @@
        "proactive": "Proactive Push"
      },
      "myExperts": "My Experts",
@@ -59169,7 +59312,7 @@ index 7a70650a..9d9d1bf5 100644
      "viewCard": "Cards",
      "viewTable": "Table",
      "mbtiUnset": "Not set",
-@@ -1714,6 +1726,10 @@
+@@ -1714,6 +1728,10 @@
      "navCreateExpert": "Create expert",
      "navCreateTeam": "Create team",
      "navCreateCloud": "Add cloud",
@@ -59180,7 +59323,7 @@ index 7a70650a..9d9d1bf5 100644
      "expertSortLabel": "Sort: {{mode}}",
      "expertSortRecent": "Recent chats",
      "expertSortNewest": "Newest",
-@@ -2075,6 +2091,7 @@
+@@ -2075,6 +2093,7 @@
      "cronjob_delete": "Delete cron job",
      "cronjob_run_now": "Run cron job now",
      "search_knowledge": "Search knowledge base",
@@ -59188,7 +59331,29 @@ index 7a70650a..9d9d1bf5 100644
      "agent_list": "List experts",
      "ask_agent": "Ask expert",
      "call_agent": "Call expert",
-@@ -4381,9 +4398,6 @@
+@@ -2467,6 +2486,21 @@
+     "install": "Install",
+     "installed": "Installed",
+     "reinstall": "Reinstall",
++    "plazaSourceHub": "SkillHub market",
++    "plazaSourcePublished": "User shared",
++    "publishAction": "Publish to user shared",
++    "published": "Published",
++    "publishedRefresh": "Refresh snapshot",
++    "publishedUnpublish": "Unpublish",
++    "publishSuccess": "Published to user shared",
++    "publishFailed": "Publish action failed",
++    "refreshSuccess": "Snapshot refreshed",
++    "unpublishSuccess": "Unpublished",
++    "unpublishConfirm": "Others will no longer be able to install it; copies already installed are kept. Unpublish?",
++    "plazaEmpty": "No user-shared skills yet",
++    "publishedBy": "by {{name}}",
++    "plazaOverwriteTitle": "Skill already exists",
++    "plazaOverwriteContent": "This agent already has a skill with the same slug. Installing will overwrite it. Continue?",
+     "installing": "Installing...",
+     "installSuccess": "Skill installed successfully",
+     "installFailed": "Failed to install skill",
+@@ -4381,9 +4415,6 @@
      "aiDisclaimer": "AI-generated content. Please verify carefully.",
      "hideThinking": "Hide thinking",
      "showThinking": "Show thinking",
@@ -59198,7 +59363,7 @@ index 7a70650a..9d9d1bf5 100644
      "skillSectionTitle": "Skill Workshop",
      "skillRefresh": "Shuffle",
      "quickPrompt1Title": "Summarize",
-@@ -4584,10 +4598,8 @@
+@@ -4584,10 +4615,8 @@
      "languageHint": "Choose the console display language.",
      "themeLight": "Light",
      "themeDark": "Dark",
@@ -59209,7 +59374,7 @@ index 7a70650a..9d9d1bf5 100644
      "checkUpdates": "Check for Updates",
      "username": "Username",
      "role": "Role",
-@@ -6371,7 +6383,7 @@
+@@ -6371,7 +6400,7 @@
      "owner": "Only me",
      "all": "Everyone",
      "groups": "Specific groups",
@@ -59218,7 +59383,7 @@ index 7a70650a..9d9d1bf5 100644
      "groupPlaceholder": "Choose at least one user group",
      "needGroup": "Choose at least one user group",
      "groupAccess": "Group access",
-@@ -6997,7 +7009,7 @@
+@@ -6997,7 +7026,7 @@
      "description": "Description",
      "shared": "Share with others",
      "sharedHint": "People who can already use connectors can select this account. They cannot view or change its configuration.",
@@ -59227,7 +59392,7 @@ index 7a70650a..9d9d1bf5 100644
      "sharedBadge": "Shared",
      "defaultEnabled": "Enable by default",
      "defaultOpen": "Enable by default",
-@@ -7353,7 +7365,7 @@
+@@ -7353,7 +7382,7 @@
    "pageShell": {
      "experts": {
        "title": "Experts",
@@ -59237,10 +59402,19 @@ index 7a70650a..9d9d1bf5 100644
      "tasks": {
        "title": "Automation",
 diff --git a/dashboard/src/locales/zh.json b/dashboard/src/locales/zh.json
-index 3c969f0d..f615e72d 100644
+index 3c969f0d..64d98fa6 100644
 --- a/dashboard/src/locales/zh.json
 +++ b/dashboard/src/locales/zh.json
-@@ -435,7 +435,7 @@
+@@ -202,6 +202,8 @@
+     "ACP_BACKEND_UNSUPPORTED": "当前专家已启用沙箱环境，不可启用或编辑外部智能体。在当前专家中启用外部智能体协作不受影响；通过 IDE / octop acp 接入也不受影响。",
+     "PUBLISHED_EXPERT_SLUG_TAKEN": "已存在发布专家 slug：{{slug}}。",
+     "PUBLISHED_EXPERT_ALREADY_EXISTS": "该专家已发布为「{{name}}」，请改为刷新已发布模板。",
++    "PUBLISHED_SKILL_SLUG_TAKEN": "已存在发布技能 slug：{{slug}}。",
++    "PUBLISHED_SKILL_ALREADY_EXISTS": "该技能已发布为「{{name}}」，请改为刷新已发布技能。",
+     "OIDC_BAD_REQUEST": "OIDC 请求无效：{{detail}}",
+     "SSO_IDENTITY_TAKEN": "该登录身份已绑定到其他 Octop 账号。",
+     "SSO_UNBIND_REQUIRES_PASSWORD": "请先设置密码再解绑单点登录。",
+@@ -435,7 +437,7 @@
      "expandListPanel": "展开列表",
      "shared": "是否共享",
      "sharedHint": "开启后，本实例其他登录用户可查看并挂载此技能包；仅创建者可编辑。关闭后仅自己可用。",
@@ -59249,7 +59423,7 @@ index 3c969f0d..f615e72d 100644
      "sharedBadge": "已共享",
      "copyPolicy": "复制策略",
      "copyPolicyHint": "控制已能访问此包的用户（含你自己的其他专家）能否把包内技能复制到工作区。只读副本由控制台与工作区 HTTP 写接口强制执行；Agent 工具层写保护仍依赖 harness（#770）。",
-@@ -514,6 +514,10 @@
+@@ -514,6 +516,10 @@
      "documentLimitReached": "此知识库已达到 {{count}} 个文档的上限。",
      "maxDocuments": "文档数量上限",
      "maxDocumentsHint": "本知识库可容纳的最大文档数，0 表示不限制，默认为 100。",
@@ -59260,7 +59434,7 @@ index 3c969f0d..f615e72d 100644
      "documentTooLarge": "单个文档不能超过 {{sizeMb}} MB。",
      "baseLimitReached": "每个用户最多可创建 {{count}} 个知识库。",
      "uploadHint": "支持文本（md / txt / rst / html / json / yaml 等）、表格（csv / tsv / xls / xlsx / xlsm）、pdf / doc / wps / docx / pptx，单文件不超过 {{sizeMb}} MB。可直接拖到本页上传。",
-@@ -521,6 +525,7 @@
+@@ -521,6 +527,7 @@
      "dropToUpload": "将文件拖放到此处上传",
      "dropUploadUnsupported": "已跳过 {{count}} 个不支持的文件",
      "viewCard": "卡片",
@@ -59268,7 +59442,7 @@ index 3c969f0d..f615e72d 100644
      "viewTable": "表格",
      "updatedAt": "更新时间",
      "rebuildDocument": "重建索引",
-@@ -732,10 +737,17 @@
+@@ -732,10 +739,17 @@
      "graphModelLabel": "抽取模型",
      "graphNoProviders": "暂无可用的对话模型提供商",
      "graphNoModels": "该提供商没有可用的对话模型",
@@ -59287,7 +59461,7 @@ index 3c969f0d..f615e72d 100644
    },
    "setupWizard": {
      "title": "设置向导",
-@@ -926,7 +938,7 @@
+@@ -926,7 +940,7 @@
        "badge": "已共享",
        "fromOwner": "共享专家 · 来自 {{name}}"
      },
@@ -59296,7 +59470,7 @@ index 3c969f0d..f615e72d 100644
      "published": {
        "title": "发布模板",
        "badge": "已发布",
-@@ -989,7 +1001,7 @@
+@@ -989,7 +1003,7 @@
        "proactive": "主动推送"
      },
      "myExperts": "我的专家",
@@ -59305,7 +59479,7 @@ index 3c969f0d..f615e72d 100644
      "viewCard": "卡片",
      "viewTable": "表格",
      "mbtiUnset": "未设置",
-@@ -1714,6 +1726,10 @@
+@@ -1714,6 +1728,10 @@
      "navCreateExpert": "创建专家",
      "navCreateTeam": "创建团队",
      "navCreateCloud": "添加云端",
@@ -59316,7 +59490,7 @@ index 3c969f0d..f615e72d 100644
      "expertSortLabel": "排序：{{mode}}",
      "expertSortRecent": "最近对话",
      "expertSortNewest": "最近创建",
-@@ -2075,6 +2091,7 @@
+@@ -2075,6 +2093,7 @@
      "cronjob_delete": "删除定时任务",
      "cronjob_run_now": "立即执行定时任务",
      "search_knowledge": "检索知识库",
@@ -59324,7 +59498,29 @@ index 3c969f0d..f615e72d 100644
      "agent_list": "列出专家",
      "ask_agent": "咨询专家",
      "call_agent": "调用专家",
-@@ -4381,9 +4398,6 @@
+@@ -2467,6 +2486,21 @@
+     "install": "安装",
+     "installed": "已安装",
+     "reinstall": "重新安装",
++    "plazaSourceHub": "SkillHub 市场",
++    "plazaSourcePublished": "用户分享",
++    "publishAction": "发布到用户分享",
++    "published": "已发布",
++    "publishedRefresh": "刷新快照",
++    "publishedUnpublish": "下架",
++    "publishSuccess": "已发布到用户分享",
++    "publishFailed": "发布操作失败",
++    "refreshSuccess": "已刷新快照",
++    "unpublishSuccess": "已下架",
++    "unpublishConfirm": "下架后其他用户将无法再安装，已安装的副本不受影响。确定下架？",
++    "plazaEmpty": "还没有用户分享的技能",
++    "publishedBy": "来自 {{name}}",
++    "plazaOverwriteTitle": "已存在同名技能",
++    "plazaOverwriteContent": "当前专家已有同名技能，安装将覆盖它。继续安装？",
+     "installing": "安装中...",
+     "installSuccess": "技能安装成功",
+     "installFailed": "技能安装失败",
+@@ -4381,9 +4415,6 @@
      "aiDisclaimer": "AI 生成内容，请注意甄别",
      "hideThinking": "隐藏思维过程",
      "showThinking": "查看思维过程",
@@ -59334,7 +59530,7 @@ index 3c969f0d..f615e72d 100644
      "skillSectionTitle": "技能工坊",
      "skillRefresh": "换一换",
      "quickPrompt1Title": "总结长文",
-@@ -4584,10 +4598,8 @@
+@@ -4584,10 +4615,8 @@
      "languageHint": "选择界面显示语言。",
      "themeLight": "浅色",
      "themeDark": "深色",
@@ -59345,7 +59541,7 @@ index 3c969f0d..f615e72d 100644
      "checkUpdates": "检查更新",
      "username": "用户名",
      "role": "角色",
-@@ -6371,7 +6383,7 @@
+@@ -6371,7 +6400,7 @@
      "owner": "仅自己",
      "all": "所有人",
      "groups": "指定分组",
@@ -59354,7 +59550,7 @@ index 3c969f0d..f615e72d 100644
      "groupPlaceholder": "至少选择一个用户分组",
      "needGroup": "至少选择一个用户分组",
      "groupAccess": "分组使用",
-@@ -6520,7 +6532,7 @@
+@@ -6520,7 +6549,7 @@
      "lastLoginAt": "最近登录 {{time}}",
      "lastLoginNever": "从未登录",
      "colRole": "账号类型",
@@ -59363,7 +59559,7 @@ index 3c969f0d..f615e72d 100644
      "colLoginLock": "登录锁定",
      "loginLockActive": "锁定中 · 剩余 {{minutes}} 分钟",
      "loginLockNone": "—",
-@@ -6541,7 +6553,7 @@
+@@ -6541,7 +6570,7 @@
      "formEmail": "邮箱（可选）",
      "formEmailInvalid": "请输入有效的邮箱地址",
      "formRole": "账号类型",
@@ -59372,7 +59568,7 @@ index 3c969f0d..f615e72d 100644
      "formUserRoleHint": "可选。选择后只填入权限和资源策略，保存前仍可改写。账号类型需要单独设置。不选角色时，当前权限和策略保持不变。",
      "avatarSamples": "示例图标",
      "avatarDefault": "默认图标",
-@@ -6689,7 +6701,7 @@
+@@ -6689,7 +6718,7 @@
      "permAlwaysOn": "始终可用",
      "permCount": "{{count}} 项",
      "createSectionAccount": "账号信息",
@@ -59381,7 +59577,7 @@ index 3c969f0d..f615e72d 100644
      "createSectionExpert": "默认专家",
      "createDefaultExpert": "创建默认专家",
      "createDefaultExpertHint": "创建用户时同时创建一个专家，流程与安装向导、邀请用户相同。",
-@@ -6997,7 +7009,7 @@
+@@ -6997,7 +7026,7 @@
      "description": "描述",
      "shared": "是否共享",
      "sharedHint": "共享后，已经能使用连接器的其他用户可以选择这个账号，但不能查看或修改配置。",
@@ -59390,7 +59586,7 @@ index 3c969f0d..f615e72d 100644
      "sharedBadge": "共享",
      "defaultEnabled": "是否默认开启",
      "defaultOpen": "是否默认开启",
-@@ -7353,7 +7365,7 @@
+@@ -7353,7 +7382,7 @@
    "pageShell": {
      "experts": {
        "title": "专家",
@@ -59700,6 +59896,246 @@ index 42590114..c494fd7f 100644
                </div>,
              )}
            </div>
+diff --git a/dashboard/src/pages/Agent/Skills/components/InstalledSkillsTab.tsx b/dashboard/src/pages/Agent/Skills/components/InstalledSkillsTab.tsx
+index f48ccf62..de079e7c 100644
+--- a/dashboard/src/pages/Agent/Skills/components/InstalledSkillsTab.tsx
++++ b/dashboard/src/pages/Agent/Skills/components/InstalledSkillsTab.tsx
+@@ -1,5 +1,6 @@
+ import { useMemo, useState, useCallback, useEffect } from "react";
+-import { Checkbox, Form, Segmented, Tooltip } from "antd";
++import { Checkbox, Form, Modal, Segmented, Tooltip } from "antd";
++import { message } from "@/utils/antdMessage";
+ import {
+   Download,
+   FileDown,
+@@ -16,6 +17,8 @@ import { useCardTableView } from "../../../../hooks/useCardTableView";
+ import { OctopEmptyMascot } from "../../../../components/EmptyState";
+ import StreamSetupGuide from "../../../../components/StreamSetupGuide/StreamSetupGuide";
+ import { SkillCard } from "./SkillCard";
++import { publishedSkillsApi } from "../../../../api/modules/publishedSkills";
++import { apiErrorMessage } from "../../../../utils/apiError";
+ import { SkillDrawer, type SkillFormValues } from "./SkillDrawer";
+ import { SkillImportModal } from "./SkillImportModal";
+ import { PushSkillToPackageModal } from "./PushSkillToPackageModal";
+@@ -182,6 +185,51 @@ export default function InstalledSkillsTab({
+     await deleteSkill(skill);
+   };
+ 
++  const handlePublish = async (skill: SkillSpec) => {
++    try {
++      await publishedSkillsApi.publish(agentId, skill.slug, {
++        name: skill.name,
++        description: skill.description || undefined,
++        icon_url: skill.iconUrl || undefined,
++      });
++      message.success(t("skills.publishSuccess"));
++      await fetchSkills();
++    } catch (err) {
++      message.error(apiErrorMessage(err, t("skills.publishFailed"), t));
++    }
++  };
++
++  const handlePublishedManage = async (
++    skill: SkillSpec,
++    action: "refresh" | "unpublish",
++  ) => {
++    if (!skill.published_skill_id) return;
++    if (action === "unpublish") {
++      Modal.confirm({
++        title: t("skills.unpublishConfirm"),
++        onOk: async () => {
++          try {
++            await publishedSkillsApi.unpublish(
++              skill.published_skill_id as string,
++            );
++            message.success(t("skills.unpublishSuccess"));
++            await fetchSkills();
++          } catch (err) {
++            message.error(apiErrorMessage(err, t("skills.publishFailed"), t));
++          }
++        },
++      });
++      return;
++    }
++    try {
++      await publishedSkillsApi.refresh(skill.published_skill_id);
++      message.success(t("skills.refreshSuccess"));
++      await fetchSkills();
++    } catch (err) {
++      message.error(apiErrorMessage(err, t("skills.publishFailed"), t));
++    }
++  };
++
+   const handleDrawerClose = () => {
+     setDrawerOpen(false);
+     setEditingSkill(null);
+@@ -269,6 +317,15 @@ export default function InstalledSkillsTab({
+             onToggleSelected={
+               kind === "custom" ? () => toggleSelected(skill.slug) : undefined
+             }
++            publishedSkillId={skill.published_skill_id}
++            onPublish={
++              kind === "custom" ? () => void handlePublish(skill) : undefined
++            }
++            onPublishedManage={
++              kind === "custom"
++                ? (action) => void handlePublishedManage(skill, action)
++                : undefined
++            }
+           />
+         ))}
+       </div>
+diff --git a/dashboard/src/pages/Agent/Skills/components/PublishedSkillCard.tsx b/dashboard/src/pages/Agent/Skills/components/PublishedSkillCard.tsx
+new file mode 100644
+index 00000000..66dd12a9
+--- /dev/null
++++ b/dashboard/src/pages/Agent/Skills/components/PublishedSkillCard.tsx
+@@ -0,0 +1,55 @@
++// dashboard/src/pages/Agent/Skills/components/PublishedSkillCard.tsx
++import { Button } from "antd";
++import { Download, RefreshCw, Upload } from "lucide-react";
++import { useTranslation } from "react-i18next";
++import type { PublishedSkill } from "../../../../api/modules/publishedSkills";
++import styles from "../index.module.less";
++
++interface PublishedSkillCardProps {
++  skill: PublishedSkill;
++  installed: boolean;
++  installing: boolean;
++  onInstall: () => void;
++}
++
++/** Plaza card for a skill published by another user (mirrors hubCard). */
++export default function PublishedSkillCard({
++  skill,
++  installed,
++  installing,
++  onInstall,
++}: PublishedSkillCardProps) {
++  const { t } = useTranslation();
++  return (
++    <div className={styles.hubCard} onClick={onInstall}>
++      <div className={styles.hubCardHeader}>
++        <span className={styles.hubCardIconFallback}>
++          <Upload size={16} />
++        </span>
++        <span className={styles.hubCardName}>{skill.name}</span>
++      </div>
++      <div className={styles.hubCardDesc}>
++        {skill.description || t("skills.noDescription")}
++      </div>
++      <div className={styles.hubCardFooter}>
++        <span className={styles.hubCardStat}>
++          {t("skills.publishedBy", {
++            name: skill.creator_username ?? skill.created_by,
++          })}
++        </span>
++        <Button
++          size="small"
++          type={installed ? "default" : "primary"}
++          icon={installed ? <RefreshCw size={14} /> : <Download size={14} />}
++          loading={installing}
++          onClick={(e) => {
++            e.stopPropagation();
++            onInstall();
++          }}
++        >
++          {installed ? t("skills.reinstall") : t("skills.install")}
++        </Button>
++      </div>
++    </div>
++  );
++}
+diff --git a/dashboard/src/pages/Agent/Skills/components/SkillCard.tsx b/dashboard/src/pages/Agent/Skills/components/SkillCard.tsx
+index ec67b1b8..b35fb784 100644
+--- a/dashboard/src/pages/Agent/Skills/components/SkillCard.tsx
++++ b/dashboard/src/pages/Agent/Skills/components/SkillCard.tsx
+@@ -1,4 +1,4 @@
+-import { Checkbox } from "antd";
++import { Checkbox, Dropdown } from "antd";
+ import {
+   Archive,
+   Code2,
+@@ -9,6 +9,7 @@ import {
+   Presentation,
+   Sparkles,
+   Trash2,
++  Upload,
+ } from "lucide-react";
+ import { useTranslation } from "react-i18next";
+ import cx from "classnames";
+@@ -32,6 +33,12 @@ interface SkillCardProps {
+   onToggleSelected?: () => void;
+   /** When false, hide the enable/disable action (e.g. package not mounted). */
+   showEnableToggle?: boolean;
++  /** Set when this custom skill is published to the skill plaza. */
++  publishedSkillId?: string | null;
++  /** Publish this skill to the skill plaza (custom skills only). */
++  onPublish?: (e: React.MouseEvent) => void;
++  /** Refresh / unpublish an already-published skill. */
++  onPublishedManage?: (action: "refresh" | "unpublish") => void;
+ }
+ 
+ /**
+@@ -192,6 +199,9 @@ export function SkillCard({
+   selected = false,
+   onToggleSelected,
+   showEnableToggle = true,
++  publishedSkillId,
++  onPublish,
++  onPublishedManage,
+ }: SkillCardProps) {
+   const { t } = useTranslation();
+   const skillDisplayName = useSkillDisplayName();
+@@ -297,6 +307,48 @@ export function SkillCard({
+ 
+           {(isCustomized && onDelete) || showEnableToggle ? (
+             <div className={styles.footerActions}>
++              {isCustomized && onPublish ? (
++                publishedSkillId ? (
++                  <Dropdown
++                    trigger={["click"]}
++                    menu={{
++                      items: [
++                        { key: "refresh", label: t("skills.publishedRefresh") },
++                        {
++                          key: "unpublish",
++                          label: t("skills.publishedUnpublish"),
++                          danger: true,
++                        },
++                      ],
++                      onClick: ({ key }) =>
++                        onPublishedManage?.(key as "refresh" | "unpublish"),
++                    }}
++                  >
++                    <button
++                      type="button"
++                      className={styles.publishedBtn}
++                      aria-label={t("skills.published")}
++                      title={t("skills.published")}
++                      onClick={(e) => e.stopPropagation()}
++                    >
++                      <Upload size={14} />
++                    </button>
++                  </Dropdown>
++                ) : (
++                  <button
++                    type="button"
++                    className={styles.deleteIconBtn}
++                    aria-label={t("skills.publishAction")}
++                    title={t("skills.publishAction")}
++                    onClick={(e) => {
++                      e.stopPropagation();
++                      onPublish(e);
++                    }}
++                  >
++                    <Upload size={14} />
++                  </button>
++                )
++              ) : null}
+               {isCustomized && onDelete && (
+                 <button
+                   type="button"
 diff --git a/dashboard/src/pages/Agent/Skills/components/SkillDrawer.tsx b/dashboard/src/pages/Agent/Skills/components/SkillDrawer.tsx
 index fc7f813f..29571f40 100644
 --- a/dashboard/src/pages/Agent/Skills/components/SkillDrawer.tsx
@@ -59744,6 +60180,215 @@ index c1fe00fc..d147bc87 100644
            </button>
          </Tooltip>
        </div>
+diff --git a/dashboard/src/pages/Agent/Skills/components/SkillHubTab.tsx b/dashboard/src/pages/Agent/Skills/components/SkillHubTab.tsx
+index 3f142429..7349cbdd 100644
+--- a/dashboard/src/pages/Agent/Skills/components/SkillHubTab.tsx
++++ b/dashboard/src/pages/Agent/Skills/components/SkillHubTab.tsx
+@@ -1,11 +1,16 @@
+ // dashboard/src/pages/Agent/Skills/components/SkillHubTab.tsx
+ import { useState, useEffect, useCallback, useRef, useMemo } from "react";
+-import { Button, Input, Spin, Tag, Segmented } from "antd";
++import { Button, Input, Modal, Spin, Tag, Segmented } from "antd";
+ import { message } from "@/utils/antdMessage";
+ 
+ import { CircleCheck, Download, Link, RefreshCw, Zap } from "lucide-react";
+ import { useTranslation } from "react-i18next";
+ import { request } from "../../../../api/request";
++import {
++  publishedSkillsApi,
++  type PublishedSkill,
++} from "../../../../api/modules/publishedSkills";
++import PublishedSkillCard from "./PublishedSkillCard";
+ import { apiErrorMessage } from "../../../../utils/apiError";
+ import { SkillHubDetailDrawer } from "./SkillHubDetailDrawer";
+ import type { SkillHubSkill } from "./SkillHubDetailDrawer";
+@@ -125,11 +130,16 @@ export default function SkillHubTab({
+   const [drawerOpen, setDrawerOpen] = useState(false);
+   const [installingSlug, setInstallingSlug] = useState<string | null>(null);
+   const [installedSlugs, setInstalledSlugs] = useState<Set<string>>(new Set());
++  const [source, setSource] = useState<"hub" | "published">("hub");
++  const [publishedSkills, setPublishedSkills] = useState<PublishedSkill[]>([]);
++  const [publishedLoading, setPublishedLoading] = useState(false);
++  const [installingId, setInstallingId] = useState<string | null>(null);
+   const debounceTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+   const abortRef = useRef<AbortController | null>(null);
+ 
+   const agentId = target?.type === "agent" ? target.agentId : undefined;
+   const packageId = target?.type === "package" ? target.packageId : undefined;
++  const showSourceSwitch = target?.type === "agent" && !onPick;
+ 
+   const browseTarget = useMemo<SkillInstallTarget>(() => {
+     if (target?.type === "browse") {
+@@ -311,6 +321,76 @@ export default function SkillHubTab({
+     [installTarget, installingSlug, onInstalled, onPick, t],
+   );
+ 
++  const fetchPublished = useCallback(async () => {
++    setPublishedLoading(true);
++    try {
++      setPublishedSkills(await publishedSkillsApi.list());
++    } catch (err) {
++      message.error(apiErrorMessage(err, t("skills.installFailed"), t));
++    } finally {
++      setPublishedLoading(false);
++    }
++  }, [t]);
++
++  useEffect(() => {
++    if (showSourceSwitch && source === "published") void fetchPublished();
++  }, [showSourceSwitch, source, fetchPublished]);
++
++  const doInstallPublished = useCallback(
++    async (skill: PublishedSkill, overwrite: boolean) => {
++      if (!agentId) return;
++      setInstallingId(skill.id);
++      try {
++        const result = await publishedSkillsApi.install(skill.id, {
++          target_agent_id: agentId,
++          overwrite,
++        });
++        if (result?.installed) {
++          message.success(t("skills.installSuccess"));
++          setInstalledSlugs(
++            (prev) => new Set([...prev, skill.source_skill_slug]),
++          );
++          onInstalled?.();
++        }
++      } catch (err) {
++        message.error(apiErrorMessage(err, t("skills.installFailed"), t));
++      } finally {
++        setInstallingId(null);
++      }
++    },
++    [agentId, onInstalled, t],
++  );
++
++  const handleInstallPublished = useCallback(
++    (skill: PublishedSkill) => {
++      if (!agentId) {
++        message.warning(t("skills.noAgentSelected"));
++        return;
++      }
++      if (installedSlugs.has(skill.source_skill_slug)) {
++        Modal.confirm({
++          title: t("skills.plazaOverwriteTitle"),
++          content: t("skills.plazaOverwriteContent"),
++          onOk: () => doInstallPublished(skill, true),
++        });
++        return;
++      }
++      void doInstallPublished(skill, false);
++    },
++    [agentId, installedSlugs, doInstallPublished, t],
++  );
++
++  const visiblePublishedSkills = useMemo(() => {
++    const keyword = searchKeyword.trim().toLowerCase();
++    if (!keyword) return publishedSkills;
++    return publishedSkills.filter((skill) =>
++      [skill.name, skill.description, skill.creator_username ?? ""]
++        .join(" ")
++        .toLowerCase()
++        .includes(keyword),
++    );
++  }, [publishedSkills, searchKeyword]);
++
+   const displaySkills = useMemo(() => {
+     const base = searchKeyword ? hubSkills : rankings[activeRanking] ?? [];
+     return base.slice().sort((a, b) => {
+@@ -325,6 +405,74 @@ export default function SkillHubTab({
+     setDrawerOpen(true);
+   };
+ 
++  if (showSourceSwitch && source === "published") {
++    return (
++      <div className={styles.skillHubContainer}>
++        <div className={styles.skillHubToolbar}>
++          <Segmented
++            value={source}
++            onChange={(v) => setSource(v as "hub" | "published")}
++            options={[
++              { value: "hub", label: t("skills.plazaSourceHub") },
++              { value: "published", label: t("skills.plazaSourcePublished") },
++            ]}
++            className={styles.plazaSourceTabs}
++          />
++          <Input
++            className={styles.skillHubSearch}
++            placeholder={t("skills.searchSkillHub")}
++            value={searchKeyword}
++            onChange={(e) => setSearchKeyword(e.target.value)}
++            allowClear
++          />
++          <Button
++            icon={<RefreshCw size={14} />}
++            type="text"
++            size="small"
++            style={{ color: "var(--fn-text-tertiary)" }}
++            onClick={() => void fetchPublished()}
++          >
++            {t("common.refresh")}
++          </Button>
++        </div>
++        {publishedLoading ? (
++          <div
++            style={{
++              display: "flex",
++              justifyContent: "center",
++              alignItems: "center",
++              minHeight: 200,
++            }}
++          >
++            <Spin size="large" />
++          </div>
++        ) : visiblePublishedSkills.length === 0 ? (
++          <div
++            style={{
++              color: "var(--fn-text-tertiary)",
++              textAlign: "center",
++              padding: "40px 0",
++            }}
++          >
++            {t("skills.plazaEmpty")}
++          </div>
++        ) : (
++          <div className={styles.hubGrid}>
++            {visiblePublishedSkills.map((skill) => (
++              <PublishedSkillCard
++                key={skill.id}
++                skill={skill}
++                installed={installedSlugs.has(skill.source_skill_slug)}
++                installing={installingId === skill.id}
++                onInstall={() => handleInstallPublished(skill)}
++              />
++            ))}
++          </div>
++        )}
++      </div>
++    );
++  }
++
+   if (loading && !searchKeyword) {
+     return (
+       <div
+@@ -368,6 +516,17 @@ export default function SkillHubTab({
+   return (
+     <div className={styles.skillHubContainer}>
+       <div className={styles.skillHubToolbar}>
++        {showSourceSwitch ? (
++          <Segmented
++            value={source}
++            onChange={(v) => setSource(v as "hub" | "published")}
++            options={[
++              { value: "hub", label: t("skills.plazaSourceHub") },
++              { value: "published", label: t("skills.plazaSourcePublished") },
++            ]}
++            className={styles.plazaSourceTabs}
++          />
++        ) : null}
+         <Input
+           className={styles.skillHubSearch}
+           placeholder={t("skills.searchSkillHub")}
 diff --git a/dashboard/src/pages/Agent/Skills/components/SkillsTabs.tsx b/dashboard/src/pages/Agent/Skills/components/SkillsTabs.tsx
 index 8f1020be..3906102c 100644
 --- a/dashboard/src/pages/Agent/Skills/components/SkillsTabs.tsx
@@ -59850,6 +60495,74 @@ index 8f1020be..3906102c 100644
            <SkillPackagesTab
              key={agentId}
              agentId={agentId}
+diff --git a/dashboard/src/pages/Agent/Skills/index.module.less b/dashboard/src/pages/Agent/Skills/index.module.less
+index 145c6fdd..19068c11 100644
+--- a/dashboard/src/pages/Agent/Skills/index.module.less
++++ b/dashboard/src/pages/Agent/Skills/index.module.less
+@@ -733,6 +733,25 @@
+   margin-bottom: 16px;
+ }
+ 
++.publishedBtn {
++  display: flex;
++  align-items: center;
++  justify-content: center;
++  width: 30px;
++  height: 30px;
++  padding: 0;
++  font-size: 13px;
++  color: var(--fn-color-brand);
++  background: transparent;
++  border: none;
++  border-radius: var(--fn-radius-md, 8px);
++  cursor: pointer;
++}
++
++.publishedBtn:hover {
++  background: var(--fn-color-brand-bg, rgba(37, 99, 235, 0.08));
++}
++
+ .deleteIconBtn {
+   display: flex;
+   align-items: center;
+@@ -1057,3 +1076,8 @@
+   font-size: 14px;
+   text-align: center;
+ }
++
++/* 技能市场页签:SkillHub / 用户分享 来源切换 */
++.plazaSourceTabs {
++  flex-shrink: 0;
++}
+diff --git a/dashboard/src/pages/Agent/Skills/useSkills.ts b/dashboard/src/pages/Agent/Skills/useSkills.ts
+index 34e10799..26493542 100644
+--- a/dashboard/src/pages/Agent/Skills/useSkills.ts
++++ b/dashboard/src/pages/Agent/Skills/useSkills.ts
+@@ -33,6 +33,8 @@ export interface SkillSpec {
+   emoji?: string;
+   /** Persisted SkillHub marketplace icon. */
+   iconUrl?: string;
++  /** Set when this workspace skill is published to the skill plaza. */
++  published_skill_id?: string | null;
+   /** ``metadata.octop.label`` when the API keeps the localized map. */
+   label?:
+     | string
+@@ -59,6 +61,7 @@ interface ServerSummary {
+   kind?: "workspace" | "builtin" | "package";
+   emoji?: string;
+   icon_url?: string;
++  published_skill_id?: string | null;
+   /** ``metadata.octop.label`` map (zh/en) when not yet folded into ``name``. */
+   label?:
+     | string
+@@ -90,6 +93,7 @@ const toSpec = (row: ServerSummary): SkillSpec => ({
+       : "workspace",
+   emoji: row.emoji,
+   iconUrl: row.icon_url,
++  published_skill_id: row.published_skill_id ?? null,
+   label: row.label,
+   displayName: row.display_name,
+ });
 diff --git a/dashboard/src/pages/Chat/chatInputCore.partial.less b/dashboard/src/pages/Chat/chatInputCore.partial.less
 index d18f1760..04dcb79b 100644
 --- a/dashboard/src/pages/Chat/chatInputCore.partial.less
@@ -66624,17 +67337,17 @@ index 2510f8e7..b10b559e 100644
                      );
 diff --git a/kb-modify.md b/kb-modify.md
 new file mode 100644
-index 00000000..36fb164f
+index 00000000..711983f0
 --- /dev/null
 +++ b/kb-modify.md
-@@ -0,0 +1,526 @@
+@@ -0,0 +1,551 @@
 +# Octop 知识库检索改造说明(kb-modify)
 +
 +> 日期:2026-11-28(更新:2026-12-01)
 +> 分支:`octop-qingshan-kb`(自 `octop-qingai` @ `87999e0c` 切出,已推送 origin)
 +> 依据:`kb-1127.md`(锚点体系与多路融合检索设计)+ 追加需求(一般/高级双模式、扫描件 PDF
 +> 逐页 OCR 接入 Qwen、检索模式使用时选择、界面去上游化、全选择器部门共享)
-+> 配套补丁:`kb-modify.patch`(基线 `87999e0c` → `33af8af0` 工作区全量 diff,146 个文件,+80214/-3310,
++> 配套补丁:`kb-modify.patch`(基线 `87999e0c` → `f26b71e4` 工作区全量 diff,166 个文件,+83540/-3320,
 +> `--binary` 生成、含登录背景与吉祥物等图片资产;含 kb-modify 文档、不含补丁文件自身——
 +> 本期修正旧管线把上一代补丁全文嵌进新补丁的递归膨胀,362k 行 → 约 7.2 万行)
 +
@@ -67128,6 +67841,31 @@ index 00000000..36fb164f
 +sidebarToggleBtn 同款悬浮阴影(`0 2px 10px rgba(0,0,0,0.12)`)+ 8px 圆角矩形
 +(对话页原样式为圆形)。
 +
++### 12.19 技能分享:参照专家「用户分享」实现技能发布广场(`f26b71e4`)
++
++用户自建技能可发布到实例内广场,所有登录用户可见并可一键安装到自己的专家
++(发布即全员可见,与专家「用户分享」一致):
++
++- 迁移 028(双方言)新表 `published_skills`(slug 唯一索引;source_agent_id +
++  source_skill_slug 标识来源);技能文件快照存 `control_files` 表新命名空间
++  `published_skill`(`snapshot_store` 函数参数化 namespace,专家调用点不变);
++- 服务层 `infra/skills/published_skill_share.py`:publish(收集
++  `skills/<slug>/` 全部文件→快照→建行;同源重复发布 409
++  `PUBLISHED_SKILL_ALREADY_EXISTS`;slug 由名称 slugify 自动 -2/-3)/
++  refresh(creator-or-admin + 源 agent owner 校验)/unpublish(creator-or-admin,
++  不影响已安装副本)/install(materialize→`commit_skill_install` 写入目标专家
++  工作区,同名默认 409、overwrite 覆盖);
++- skills 路由五端点:`POST /agents/{aid}/skills/{name}/publish`、
++  `GET /skills/published`、`POST /skills/published/{id}/install`(body
++  `{target_agent_id, overwrite}`)、`POST …/refresh`、`DELETE …/{id}`;
++  `GET /agents/{aid}/skills` 对 workspace 技能附 `published_skill_id`;
++- 前端:「技能市场」页签新增来源切换「SkillHub 市场 / 用户分享」(仅 agent
++  目标显示);用户分享区为 `PublishedSkillCard` 卡片(名称+描述+来自 xxx+安装),
++  安装进当前专家,同名时确认覆盖;自建技能卡片新增发布按钮(未发布一键发布,
++  已发布显示高亮上传钮,下拉刷新快照/下架);
++- 测试:repo 单测 + HTTP 集成测试 10 例;`test_db_pool`/`test_repo_knowledge`
++  版本断言 27→28。
++
 +## 13. 已知限制与后续方向
 +
 +- 本地后端 `root_dir` 为非根目录时,**工作区必须位于该根目录之内**,否则专家每轮对话报
@@ -67145,7 +67883,7 @@ index 00000000..36fb164f
 +## 14. Patch 使用
 +
 +```bash
-+# 全量补丁(基线 87999e0c → 33af8af0 工作区;--binary 生成,含图片资产,不含补丁文件自身)
++# 全量补丁(基线 87999e0c → f26b71e4 工作区;--binary 生成,含图片资产,不含补丁文件自身)
 +git apply kb-modify.patch
 +
 +# 或按提交逐个应用
@@ -67995,6 +68733,250 @@ index 10d8ec35..1d593dc1 100644
          )
      updated = _package_or_404(store, package_id, locale=locale)
      return {
+diff --git a/src/octop/api/routers/skills.py b/src/octop/api/routers/skills.py
+index 032f508a..ed586d05 100644
+--- a/src/octop/api/routers/skills.py
++++ b/src/octop/api/routers/skills.py
+@@ -52,6 +52,21 @@ from octop.infra.agents.manager import (
+ )
+ from octop.infra.errors import ErrorCode, OctopError
+ from octop.infra.skills.presentation import apply_skill_presentation
++from octop.infra.skills.published_skill_share import (
++    assert_can_mutate_published_skill,
++)
++from octop.infra.skills.published_skill_share import (
++    install_published_skill as install_published_skill_snapshot,
++)
++from octop.infra.skills.published_skill_share import (
++    publish_skill as publish_skill_snapshot,
++)
++from octop.infra.skills.published_skill_share import (
++    refresh_published_skill as refresh_published_skill_snapshot,
++)
++from octop.infra.skills.published_skill_share import (
++    unpublish_published_skill as unpublish_published_skill_snapshot,
++)
+ from octop.infra.skills.skill_archive import build_skill_zip, build_skills_zip
+ from octop.infra.skills.skill_package_store import SkillPackageStore, normalize_copy_policy
+ from octop.infra.skills.skill_packages import (
+@@ -257,13 +272,21 @@ async def list_skills(
+ ) -> list[dict[str, Any]]:
+     await _ctx(agent_id, user=user, as_user=as_user, server=server, owner_only=False)
+     assert server.app_runtime is not None
+-    return cast(
++    summaries = cast(
+         list[dict[str, Any]],
+         await server.app_runtime.agent_registry.list_skill_summaries(
+             agent_id,
+             locale=resolve_request_locale(request),
+         ),
+     )
++    published_by_slug = {
++        row.source_skill_slug: row.id
++        for row in server.services.published_skill_repo.list_by_source_agent(agent_id)
++    }
++    for summary in summaries:
++        if summary.get("kind") == "workspace":
++            summary["published_skill_id"] = published_by_slug.get(summary.get("slug"))
++    return summaries
+ 
+ 
+ class SkillPackageMountBody(BaseModel):
+@@ -1250,3 +1273,194 @@ async def hub_install_skill(
+         "enabled": body.enable,
+         "transport": transport,
+     }
++
++
++# --- published skills (技能广场 · 用户分享) ------------------------------
++
++
++class PublishSkillBody(BaseModel):
++    name: str | None = None
++    description: str | None = None
++    icon_url: str | None = None
++
++
++class InstallPublishedSkillBody(BaseModel):
++    target_agent_id: str
++    overwrite: bool = False
++
++
++def _published_skill_summary(row: Any, server: Any) -> dict[str, Any]:
++    creator_username: str | None = None
++    try:
++        creator = server.services.user_repo.get(int(row.created_by))
++    except ValueError:
++        creator = None
++    if creator is not None:
++        creator_username = creator.username
++    return {
++        "id": row.id,
++        "slug": row.slug,
++        "name": row.name,
++        "description": row.description,
++        "created_by": row.created_by,
++        "creator_username": creator_username,
++        "source_agent_id": row.source_agent_id,
++        "source_skill_slug": row.source_skill_slug,
++        "icon_url": row.icon_url or None,
++        "created_at": row.created_at,
++        "updated_at": row.updated_at,
++    }
++
++
++@router.post(
++    "/agents/{agent_id}/skills/{name}/publish",
++    status_code=201,
++    summary="Publish a workspace skill to the skill plaza",
++)
++async def publish_workspace_skill(
++    agent_id: str,
++    name: str,
++    request: Request,
++    body: PublishSkillBody | None = None,
++    user: Any = Depends(require_permission("skills")),
++    server: Any = Depends(get_server),
++) -> dict[str, Any]:
++    """Snapshot an owned workspace skill; every signed-in user can install it."""
++    locale = resolve_request_locale(request)
++    ctx = await _ctx(agent_id, user=user, as_user=None, server=server)
++    body = body or PublishSkillBody()
++    try:
++        row = await publish_skill_snapshot(
++            repo=server.services.published_skill_repo,
++            control_file_repo=server.services.control_file_repo,
++            workspace=ctx.workspace,
++            source_agent_id=agent_id,
++            source_skill_slug=name,
++            user=user,
++            name=body.name,
++            description=body.description,
++            icon_url=body.icon_url,
++        )
++    except OctopError as exc:
++        if exc.code is ErrorCode.PUBLISHED_SKILL_ALREADY_EXISTS:
++            raise OctopError.localized(
++                exc.code,
++                locale,
++                name=exc.details.get("name", ""),
++                status=409,
++                details=exc.details,
++            ) from exc
++        if exc.code is ErrorCode.NOT_FOUND:
++            raise OctopError(ErrorCode.NOT_FOUND, f"skill '{name}' not found", status=404) from exc
++        raise
++    except SkillTransferNotFound as exc:
++        raise OctopError(ErrorCode.NOT_FOUND, f"skill '{name}' not found", status=404) from exc
++    return _published_skill_summary(row, server)
++
++
++@router.get(
++    "/skills/published",
++    summary="List skills published by users (skill plaza)",
++)
++async def list_published_skills(
++    user: Any = Depends(current_user),
++    server: Any = Depends(get_server),
++) -> list[dict[str, Any]]:
++    """List user-published skill snapshots available for private installation."""
++    return [
++        _published_skill_summary(row, server)
++        for row in server.services.published_skill_repo.list_all()
++    ]
++
++
++@router.post(
++    "/skills/published/{published_skill_id}/install",
++    summary="Install a published skill into an owned agent workspace",
++)
++async def install_published_skill_endpoint(
++    published_skill_id: str,
++    body: InstallPublishedSkillBody,
++    request: Request,
++    user: Any = Depends(require_permission("skills")),
++    server: Any = Depends(get_server),
++) -> dict[str, Any]:
++    from octop.infra.skills.install import (  # noqa: PLC0415
++        SkillAlreadyExistsError,
++    )
++
++    locale = resolve_request_locale(request)
++    repo = server.services.published_skill_repo
++    row = repo.get(published_skill_id)
++    if row is None:
++        raise OctopError(ErrorCode.NOT_FOUND, "published skill not found", status=404)
++    ctx = await _ctx(body.target_agent_id, user=user, as_user=None, server=server)
++    target = _AgentWorkspaceInstallTarget(
++        workspace=ctx.workspace,
++        config=ctx.config,
++        server=server,
++        agent_id=body.target_agent_id,
++    )
++    try:
++        package = await install_published_skill_snapshot(
++            repo=repo,
++            control_file_repo=server.services.control_file_repo,
++            row=row,
++            target=target,
++            overwrite=body.overwrite,
++        )
++    except SkillAlreadyExistsError as exc:
++        raise OctopError.localized(
++            ErrorCode.SKILL_ALREADY_EXISTS,
++            locale,
++            name=exc.slug,
++        ) from exc
++    return {"installed": True, "name": package.slug, "enabled": True}
++
++
++@router.post(
++    "/skills/published/{published_skill_id}/refresh",
++    summary="Refresh a published skill snapshot from its source skill",
++)
++async def refresh_published_skill_endpoint(
++    published_skill_id: str,
++    user: Any = Depends(require_permission("skills")),
++    server: Any = Depends(get_server),
++) -> dict[str, Any]:
++    repo = server.services.published_skill_repo
++    row = repo.get(published_skill_id)
++    if row is None:
++        raise OctopError(ErrorCode.NOT_FOUND, "published skill not found", status=404)
++    assert_can_mutate_published_skill(row, user)
++    if not row.source_agent_id:
++        raise OctopError(ErrorCode.NOT_FOUND, "published skill has no source agent", status=404)
++    ctx = await _ctx(row.source_agent_id, user=user, as_user=None, server=server)
++    row = await refresh_published_skill_snapshot(
++        repo=repo,
++        control_file_repo=server.services.control_file_repo,
++        workspace=ctx.workspace,
++        row=row,
++    )
++    return _published_skill_summary(row, server)
++
++
++@router.delete(
++    "/skills/published/{published_skill_id}",
++    status_code=204,
++    summary="Unpublish a skill",
++)
++async def unpublish_published_skill_endpoint(
++    published_skill_id: str,
++    user: Any = Depends(require_permission("skills")),
++    server: Any = Depends(get_server),
++) -> Response:
++    repo = server.services.published_skill_repo
++    row = repo.get(published_skill_id)
++    if row is None:
++        raise OctopError(ErrorCode.NOT_FOUND, "published skill not found", status=404)
++    unpublish_published_skill_snapshot(
++        repo=repo,
++        control_file_repo=server.services.control_file_repo,
++        row=row,
++        user=user,
++    )
++    return Response(status_code=204)
 diff --git a/src/octop/api/routers/storage_backends.py b/src/octop/api/routers/storage_backends.py
 index 813d6dba..3f0402f2 100644
 --- a/src/octop/api/routers/storage_backends.py
@@ -68089,10 +69071,19 @@ index 060235a9..9e52146b 100644
          "cronjob_list",
          "cronjob_get",
 diff --git a/src/octop/i18n/en.json b/src/octop/i18n/en.json
-index a38228ef..2ee1ba5d 100644
+index a38228ef..b6cbfe6b 100644
 --- a/src/octop/i18n/en.json
 +++ b/src/octop/i18n/en.json
-@@ -663,6 +663,7 @@
+@@ -490,6 +490,8 @@
+     "ACP_BACKEND_UNSUPPORTED": "This agent has a sandbox enabled, so external agents can’t be enabled or edited here. External agent collaboration for this expert is unaffected; connecting via IDE / octop acp is also unaffected.",
+     "PUBLISHED_EXPERT_SLUG_TAKEN": "Published expert slug {slug} already exists.",
+     "PUBLISHED_EXPERT_ALREADY_EXISTS": "This agent is already published as “{name}”. Refresh the published template instead.",
++    "PUBLISHED_SKILL_SLUG_TAKEN": "Published skill slug {slug} already exists.",
++    "PUBLISHED_SKILL_ALREADY_EXISTS": "This skill is already published as “{name}”. Refresh the published skill instead.",
+     "OIDC_BAD_REQUEST": "Invalid OIDC request: {detail}",
+     "SSO_IDENTITY_TAKEN": "This login is already linked to another Octop account.",
+     "SSO_UNBIND_REQUIRES_PASSWORD": "Set a password before unlinking single sign-on.",
+@@ -663,6 +665,7 @@
      "cronjob_delete": "Delete cron job",
      "cronjob_run_now": "Run cron job now",
      "search_knowledge": "Search knowledge base",
@@ -68100,7 +69091,7 @@ index a38228ef..2ee1ba5d 100644
      "agent_list": "List experts",
      "ask_agent": "Ask expert",
      "call_agent": "Call expert",
-@@ -827,8 +828,16 @@
+@@ -827,8 +830,16 @@
      "image_unavailable": "[Attachment] Image could not be loaded for the model."
    },
    "knowledge": {
@@ -68119,10 +69110,19 @@ index a38228ef..2ee1ba5d 100644
        "preamble": "The following knowledge-base content is reference material. Cite the relevant source in your answer."
      }
 diff --git a/src/octop/i18n/zh.json b/src/octop/i18n/zh.json
-index cbea5a2f..3ec514eb 100644
+index cbea5a2f..2700f839 100644
 --- a/src/octop/i18n/zh.json
 +++ b/src/octop/i18n/zh.json
-@@ -663,6 +663,7 @@
+@@ -490,6 +490,8 @@
+     "ACP_BACKEND_UNSUPPORTED": "当前专家已启用沙箱环境，不可启用或编辑外部智能体。在当前专家中启用外部智能体协作不受影响；通过 IDE / octop acp 接入也不受影响。",
+     "PUBLISHED_EXPERT_SLUG_TAKEN": "已存在发布专家 slug：{slug}。",
+     "PUBLISHED_EXPERT_ALREADY_EXISTS": "该专家已发布为「{name}」，请改为刷新已发布模板。",
++    "PUBLISHED_SKILL_SLUG_TAKEN": "已存在发布技能 slug:{slug}。",
++    "PUBLISHED_SKILL_ALREADY_EXISTS": "该技能已发布为「{name}」，请改为刷新已发布技能。",
+     "OIDC_BAD_REQUEST": "OIDC 请求无效：{detail}",
+     "SSO_IDENTITY_TAKEN": "该登录身份已绑定到其他 Octop 账号。",
+     "SSO_UNBIND_REQUIRES_PASSWORD": "请先设置密码再解绑单点登录。",
+@@ -663,6 +665,7 @@
      "cronjob_delete": "删除定时任务",
      "cronjob_run_now": "立即执行定时任务",
      "search_knowledge": "检索知识库",
@@ -68130,7 +69130,7 @@ index cbea5a2f..3ec514eb 100644
      "agent_list": "列出专家",
      "ask_agent": "咨询专家",
      "call_agent": "调用专家",
-@@ -827,8 +828,16 @@
+@@ -827,8 +830,16 @@
      "image_unavailable": "[附件] 图片无法加载到模型。"
    },
    "knowledge": {
@@ -68148,6 +69148,63 @@ index cbea5a2f..3ec514eb 100644
        "graph_preamble": "以下是从同一批知识库中自动抽取的实体关系，可用于串联上面的内容，但不要把它们当作可引用的来源。",
        "preamble": "以下知识库内容仅供参考；回答时请引用对应来源。"
      }
+diff --git a/src/octop/infra/agents/experts/snapshot_store.py b/src/octop/infra/agents/experts/snapshot_store.py
+index ae0b3e31..44e0a7bd 100644
+--- a/src/octop/infra/agents/experts/snapshot_store.py
++++ b/src/octop/infra/agents/experts/snapshot_store.py
+@@ -18,7 +18,13 @@ _AVATAR_PATHS = AVATAR_RELPATHS + LEGACY_AVATAR_RELPATHS
+ _LOCAL_ADOPTED = "published_experts.local_adopted"
+ 
+ 
+-def persist_snapshot_dir(repo: ControlFileRepo, expert_id: str, directory: Path) -> None:
++def persist_snapshot_dir(
++    repo: ControlFileRepo,
++    expert_id: str,
++    directory: Path,
++    *,
++    namespace: str = ControlFileRepo.PUBLISHED_EXPERT,
++) -> None:
+     """Replace the stored snapshot with the files under *directory*."""
+     payloads: list[tuple[str, bytes]] = []
+     if directory.is_dir():
+@@ -33,12 +39,18 @@ def persist_snapshot_dir(repo: ControlFileRepo, expert_id: str, directory: Path)
+                 except OSError:
+                     continue
+                 payloads.append((path.relative_to(directory).as_posix(), payload))
+-    repo.replace_tree(ControlFileRepo.PUBLISHED_EXPERT, expert_id, payloads)
++    repo.replace_tree(namespace, expert_id, payloads)
+ 
+ 
+-def materialize_snapshot(repo: ControlFileRepo, expert_id: str, dest: Path) -> bool:
++def materialize_snapshot(
++    repo: ControlFileRepo,
++    expert_id: str,
++    dest: Path,
++    *,
++    namespace: str = ControlFileRepo.PUBLISHED_EXPERT,
++) -> bool:
+     """Write the stored snapshot to *dest*. Return whether any file existed."""
+-    files = repo.list_files(ControlFileRepo.PUBLISHED_EXPERT, expert_id)
++    files = repo.list_files(namespace, expert_id)
+     if not files:
+         return False
+     if dest.exists():
+@@ -82,8 +94,13 @@ def published_skill_count(repo: ControlFileRepo, expert_id: str) -> int:
+     return count
+ 
+ 
+-def delete_snapshot(repo: ControlFileRepo, expert_id: str) -> None:
+-    repo.delete_owner(ControlFileRepo.PUBLISHED_EXPERT, expert_id)
++def delete_snapshot(
++    repo: ControlFileRepo,
++    expert_id: str,
++    *,
++    namespace: str = ControlFileRepo.PUBLISHED_EXPERT,
++) -> None:
++    repo.delete_owner(namespace, expert_id)
+ 
+ 
+ def adopt_local_snapshots(repo: ControlFileRepo, settings: SettingsRepo, root: Path) -> None:
 diff --git a/src/octop/infra/agents/providers/model_flags.py b/src/octop/infra/agents/providers/model_flags.py
 index d887a89f..33174d39 100644
 --- a/src/octop/infra/agents/providers/model_flags.py
@@ -68240,6 +69297,82 @@ index 00000000..95109ce7
 +ALTER TABLE knowledge_bases ADD COLUMN retrieval_mode TEXT NOT NULL DEFAULT 'basic';
 +
 +UPDATE _schema_version SET version = 27;
+diff --git a/src/octop/infra/db/migrations/028_published_skills.pg.sql b/src/octop/infra/db/migrations/028_published_skills.pg.sql
+new file mode 100644
+index 00000000..27e0a1c0
+--- /dev/null
++++ b/src/octop/infra/db/migrations/028_published_skills.pg.sql
+@@ -0,0 +1,26 @@
++-- Schema v28: user-published skill snapshots (「技能广场 · 用户分享」).
++-- Mirrors published_experts: metadata row + file snapshot in control_files
++-- (namespace "published_skill"). Publishing is instance-internal and makes
++-- the skill visible to every signed-in user; install copies the files into
++-- the installer's own agent workspace.
++
++CREATE TABLE IF NOT EXISTS published_skills (
++  id BIGSERIAL PRIMARY KEY,
++  published_skill_id TEXT NOT NULL UNIQUE,
++  slug TEXT NOT NULL,
++  name TEXT NOT NULL,
++  description TEXT NOT NULL DEFAULT '',
++  created_by TEXT NOT NULL,
++  source_agent_id TEXT,
++  source_skill_slug TEXT NOT NULL DEFAULT '',
++  icon_url TEXT NOT NULL DEFAULT '',
++  created_at BIGINT NOT NULL,
++  updated_at BIGINT NOT NULL
++);
++
++CREATE UNIQUE INDEX IF NOT EXISTS idx_published_skills_slug
++  ON published_skills(slug);
++CREATE INDEX IF NOT EXISTS idx_published_skills_created_by
++  ON published_skills(created_by);
++
++UPDATE _schema_version SET version = 28;
+diff --git a/src/octop/infra/db/migrations/028_published_skills.sql b/src/octop/infra/db/migrations/028_published_skills.sql
+new file mode 100644
+index 00000000..49bcd2f1
+--- /dev/null
++++ b/src/octop/infra/db/migrations/028_published_skills.sql
+@@ -0,0 +1,26 @@
++-- Schema v28: user-published skill snapshots (「技能广场 · 用户分享」).
++-- Mirrors published_experts: metadata row + file snapshot in control_files
++-- (namespace "published_skill"). Publishing is instance-internal and makes
++-- the skill visible to every signed-in user; install copies the files into
++-- the installer's own agent workspace.
++
++CREATE TABLE IF NOT EXISTS published_skills (
++  id INTEGER PRIMARY KEY AUTOINCREMENT,
++  published_skill_id TEXT NOT NULL UNIQUE,
++  slug TEXT NOT NULL,
++  name TEXT NOT NULL,
++  description TEXT NOT NULL DEFAULT '',
++  created_by TEXT NOT NULL,
++  source_agent_id TEXT,
++  source_skill_slug TEXT NOT NULL DEFAULT '',
++  icon_url TEXT NOT NULL DEFAULT '',
++  created_at INTEGER NOT NULL,
++  updated_at INTEGER NOT NULL
++);
++
++CREATE UNIQUE INDEX IF NOT EXISTS idx_published_skills_slug
++  ON published_skills(slug);
++CREATE INDEX IF NOT EXISTS idx_published_skills_created_by
++  ON published_skills(created_by);
++
++UPDATE _schema_version SET version = 28;
+diff --git a/src/octop/infra/db/repos/control_files.py b/src/octop/infra/db/repos/control_files.py
+index 2e8dfed1..6ad527bd 100644
+--- a/src/octop/infra/db/repos/control_files.py
++++ b/src/octop/infra/db/repos/control_files.py
+@@ -34,6 +34,7 @@ class ControlFileRepo:
+ 
+     PLUGIN = "plugin"
+     PUBLISHED_EXPERT = "published_expert"
++    PUBLISHED_SKILL = "published_skill"
+ 
+     def __init__(self, db: DatabasePool) -> None:
+         self._db = db
 diff --git a/src/octop/infra/db/repos/knowledge.py b/src/octop/infra/db/repos/knowledge.py
 index b3c87804..60444051 100644
 --- a/src/octop/infra/db/repos/knowledge.py
@@ -68284,6 +69417,171 @@ index b3c87804..60444051 100644
              ]
          )
          if not fields:
+diff --git a/src/octop/infra/db/repos/published_skills.py b/src/octop/infra/db/repos/published_skills.py
+new file mode 100644
+index 00000000..b2bffa76
+--- /dev/null
++++ b/src/octop/infra/db/repos/published_skills.py
+@@ -0,0 +1,159 @@
++"""Published skill templates — one row per user-published skill."""
++
++from __future__ import annotations
++
++from dataclasses import dataclass
++
++from octop.infra.db.pool import DatabasePool
++from octop.infra.db.repos._base import DbRow, map_rows, now_ts
++
++
++@dataclass(frozen=True)
++class PublishedSkillRow:
++    id: str
++    pk: int
++    slug: str
++    name: str
++    description: str
++    created_by: str
++    source_agent_id: str | None
++    source_skill_slug: str
++    icon_url: str
++    created_at: int
++    updated_at: int
++
++    @classmethod
++    def from_row(cls, r: DbRow) -> PublishedSkillRow:
++        return cls(
++            id=str(r["published_skill_id"]),
++            pk=int(r["id"]),
++            slug=r["slug"],
++            name=r["name"],
++            description=r["description"],
++            created_by=r["created_by"],
++            source_agent_id=r["source_agent_id"],
++            source_skill_slug=r["source_skill_slug"],
++            icon_url=r["icon_url"],
++            created_at=int(r["created_at"]),
++            updated_at=int(r["updated_at"]),
++        )
++
++
++class PublishedSkillRepo:
++    def __init__(self, db: DatabasePool) -> None:
++        self._db = db
++
++    def list_all(self) -> list[PublishedSkillRow]:
++        with self._db.connect() as conn:
++            rows = conn.execute("SELECT * FROM published_skills ORDER BY name").fetchall()
++        return map_rows(rows, PublishedSkillRow)
++
++    def get(self, skill_id: str) -> PublishedSkillRow | None:
++        with self._db.connect() as conn:
++            r = conn.execute(
++                "SELECT * FROM published_skills WHERE published_skill_id = ?",
++                (skill_id,),
++            ).fetchone()
++        return PublishedSkillRow.from_row(r) if r else None
++
++    def get_by_slug(self, slug: str) -> PublishedSkillRow | None:
++        with self._db.connect() as conn:
++            r = conn.execute(
++                "SELECT * FROM published_skills WHERE slug = ?",
++                (slug,),
++            ).fetchone()
++        return PublishedSkillRow.from_row(r) if r else None
++
++    def get_by_source(
++        self, source_agent_id: str, source_skill_slug: str
++    ) -> PublishedSkillRow | None:
++        with self._db.connect() as conn:
++            r = conn.execute(
++                "SELECT * FROM published_skills WHERE source_agent_id = ? "
++                "AND source_skill_slug = ? ORDER BY created_at LIMIT 1",
++                (source_agent_id, source_skill_slug),
++            ).fetchone()
++        return PublishedSkillRow.from_row(r) if r else None
++
++    def list_by_source_agent(self, source_agent_id: str) -> list[PublishedSkillRow]:
++        with self._db.connect() as conn:
++            rows = conn.execute(
++                "SELECT * FROM published_skills WHERE source_agent_id = ? ORDER BY created_at",
++                (source_agent_id,),
++            ).fetchall()
++        return map_rows(rows, PublishedSkillRow)
++
++    def create(
++        self,
++        *,
++        id: str,
++        slug: str,
++        name: str,
++        description: str = "",
++        created_by: str,
++        source_agent_id: str | None = None,
++        source_skill_slug: str = "",
++        icon_url: str = "",
++    ) -> PublishedSkillRow:
++        ts = now_ts()
++        with self._db.transaction() as conn:
++            conn.execute(
++                "INSERT INTO published_skills("
++                "published_skill_id, slug, name, description, created_by, "
++                "source_agent_id, source_skill_slug, icon_url, created_at, updated_at"
++                ") VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
++                (
++                    id,
++                    slug,
++                    name,
++                    description,
++                    created_by,
++                    source_agent_id,
++                    source_skill_slug,
++                    icon_url,
++                    ts,
++                    ts,
++                ),
++            )
++        row = self.get(id)
++        if row is None:
++            raise RuntimeError(f"published skill insert failed: {id}")
++        return row
++
++    def update_snapshot_meta(
++        self,
++        skill_id: str,
++        *,
++        description: str | None = None,
++        name: str | None = None,
++        icon_url: str | None = None,
++    ) -> PublishedSkillRow:
++        """Refresh listing metadata and bump ``updated_at`` after a snapshot rewrite."""
++        fields: list[str] = ["updated_at = ?"]
++        values: list[object] = [now_ts()]
++        if description is not None:
++            fields.append("description = ?")
++            values.append(description)
++        if name is not None:
++            fields.append("name = ?")
++            values.append(name)
++        if icon_url is not None:
++            fields.append("icon_url = ?")
++            values.append(icon_url)
++        values.append(skill_id)
++        with self._db.transaction() as conn:
++            conn.execute(
++                f"UPDATE published_skills SET {', '.join(fields)} WHERE published_skill_id = ?",
++                tuple(values),
++            )
++        row = self.get(skill_id)
++        if row is None:
++            raise RuntimeError(f"published skill update failed: {skill_id}")
++        return row
++
++    def delete(self, skill_id: str) -> None:
++        with self._db.transaction() as conn:
++            conn.execute(
++                "DELETE FROM published_skills WHERE published_skill_id = ?",
++                (skill_id,),
++            )
 diff --git a/src/octop/infra/db/repos/users.py b/src/octop/infra/db/repos/users.py
 index bb4ab896..0c6bef42 100644
 --- a/src/octop/infra/db/repos/users.py
@@ -68300,6 +69598,67 @@ index bb4ab896..0c6bef42 100644
      def clear_login_lockout(self, user_id: int) -> None:
          with self._db.transaction() as conn:
              conn.execute(
+diff --git a/src/octop/infra/db/services.py b/src/octop/infra/db/services.py
+index 3a7e7a6c..a4add514 100644
+--- a/src/octop/infra/db/services.py
++++ b/src/octop/infra/db/services.py
+@@ -28,6 +28,7 @@ from octop.infra.db.repos.proactive_care_config import ProactiveCareConfigRepo
+ from octop.infra.db.repos.profile_avatars import ProfileAvatarRepo
+ from octop.infra.db.repos.providers import ProviderRepo
+ from octop.infra.db.repos.published_experts import PublishedExpertRepo
++from octop.infra.db.repos.published_skills import PublishedSkillRepo
+ from octop.infra.db.repos.resource_group_grants import ResourceGroupGrantRepo
+ from octop.infra.db.repos.secrets import SecretRepo
+ from octop.infra.db.repos.sessions import SessionRepo
+@@ -73,6 +74,7 @@ class RepoBundle:
+     connector_repo: ConnectorRepo
+     skill_package_repo: SkillPackageRepo
+     published_expert_repo: PublishedExpertRepo
++    published_skill_repo: PublishedSkillRepo
+     knowledge_repo: KnowledgeRepo
+     voice_provider_repo: SealedVoiceProviderRepo
+     care_push_repo: CarePushRepo
+@@ -113,6 +115,7 @@ class RepoBundle:
+             connector_repo=ConnectorRepo(db),
+             skill_package_repo=SkillPackageRepo(db),
+             published_expert_repo=PublishedExpertRepo(db),
++            published_skill_repo=PublishedSkillRepo(db),
+             knowledge_repo=KnowledgeRepo(db),
+             voice_provider_repo=SealedVoiceProviderRepo(VoiceProviderRepo(db), secret_repo),
+             care_push_repo=CarePushRepo(db),
+@@ -220,6 +223,10 @@ class SharedServices:
+     def published_expert_repo(self) -> PublishedExpertRepo:
+         return self.repos.published_expert_repo
+ 
++    @property
++    def published_skill_repo(self) -> PublishedSkillRepo:
++        return self.repos.published_skill_repo
++
+     @property
+     def knowledge_repo(self) -> KnowledgeRepo:
+         return self.repos.knowledge_repo
+diff --git a/src/octop/infra/errors.py b/src/octop/infra/errors.py
+index 46fc3a43..33b82c19 100644
+--- a/src/octop/infra/errors.py
++++ b/src/octop/infra/errors.py
+@@ -111,6 +111,8 @@ class ErrorCode(StrEnum):
+     ACP_BACKEND_UNSUPPORTED = "ACP_BACKEND_UNSUPPORTED"
+     PUBLISHED_EXPERT_SLUG_TAKEN = "PUBLISHED_EXPERT_SLUG_TAKEN"
+     PUBLISHED_EXPERT_ALREADY_EXISTS = "PUBLISHED_EXPERT_ALREADY_EXISTS"
++    PUBLISHED_SKILL_SLUG_TAKEN = "PUBLISHED_SKILL_SLUG_TAKEN"
++    PUBLISHED_SKILL_ALREADY_EXISTS = "PUBLISHED_SKILL_ALREADY_EXISTS"
+     OIDC_BAD_REQUEST = "OIDC_BAD_REQUEST"
+     SSO_IDENTITY_TAKEN = "SSO_IDENTITY_TAKEN"
+     SSO_UNBIND_REQUIRES_PASSWORD = "SSO_UNBIND_REQUIRES_PASSWORD"
+@@ -285,6 +287,8 @@ _DEFAULT_STATUS: dict[ErrorCode, int] = {
+     ErrorCode.ACP_BACKEND_UNSUPPORTED: 400,
+     ErrorCode.PUBLISHED_EXPERT_SLUG_TAKEN: 409,
+     ErrorCode.PUBLISHED_EXPERT_ALREADY_EXISTS: 409,
++    ErrorCode.PUBLISHED_SKILL_SLUG_TAKEN: 409,
++    ErrorCode.PUBLISHED_SKILL_ALREADY_EXISTS: 409,
+     ErrorCode.OIDC_BAD_REQUEST: 400,
+     ErrorCode.SSO_IDENTITY_TAKEN: 409,
+     ErrorCode.SSO_UNBIND_REQUIRES_PASSWORD: 400,
 diff --git a/src/octop/infra/gateway/process/processor.py b/src/octop/infra/gateway/process/processor.py
 index 1ef95f5e..4dc0e977 100644
 --- a/src/octop/infra/gateway/process/processor.py
@@ -71544,6 +72903,149 @@ index 00000000..90eaedfe
 +        if sum(len(part) for part in parts) >= CONTENT_LIMIT:
 +            break
 +    return "\n".join(parts)
+diff --git a/src/octop/infra/skills/published_skill_share.py b/src/octop/infra/skills/published_skill_share.py
+new file mode 100644
+index 00000000..4772ad58
+--- /dev/null
++++ b/src/octop/infra/skills/published_skill_share.py
+@@ -0,0 +1,137 @@
++"""User-published skill snapshots (「技能广场 · 用户分享」).
++
++Mirrors the published-expert flow, scoped to one skill directory:
++publish snapshots the source agent's ``skills/<slug>/`` files into
++``control_files`` (namespace ``published_skill``), the listing row lands in
++``published_skills``, and install copies the snapshot into the installer's
++own agent workspace. Publishing is instance-internal: every signed-in user
++sees the listing; only the creator (or an admin) may refresh or unpublish,
++and unpublishing never touches copies already installed elsewhere.
++"""
++
++from __future__ import annotations
++
++from typing import Any
++
++from octop.infra.agents.subagents.catalog import slugify
++from octop.infra.db.repos.control_files import ControlFileRepo
++from octop.infra.db.repos.published_skills import PublishedSkillRepo, PublishedSkillRow
++from octop.infra.errors import ErrorCode, OctopError
++from octop.infra.skills.install import commit_skill_install
++from octop.infra.skills.skill_packages import ResolvedSkillPackage
++from octop.infra.skills.skill_transfer import read_workspace_skill_files
++from octop.infra.utils.ulid import new_ulid
++
++_MUTATE_FORBIDDEN = "only the creator or an admin can manage a published skill"
++
++
++def assert_can_mutate_published_skill(row: PublishedSkillRow, user: Any) -> None:
++    if not (user.is_admin or str(user.id) == row.created_by):
++        raise OctopError(ErrorCode.FORBIDDEN, _MUTATE_FORBIDDEN, status=403)
++
++
++def _resolve_published_skill_slug(repo: PublishedSkillRepo, name: str) -> str:
++    """Derive a unique listing slug from *name* (auto -2/-3 on conflicts)."""
++    requested = slugify(name) or "skill"
++    candidate = requested
++    suffix = 2
++    while repo.get_by_slug(candidate) is not None:
++        candidate = f"{requested}-{suffix}"
++        suffix += 1
++    return candidate
++
++
++async def publish_skill(
++    *,
++    repo: PublishedSkillRepo,
++    control_file_repo: ControlFileRepo,
++    workspace: Any,
++    source_agent_id: str,
++    source_skill_slug: str,
++    user: Any,
++    name: str | None = None,
++    description: str | None = None,
++    icon_url: str | None = None,
++) -> PublishedSkillRow:
++    """Snapshot one workspace skill and list it for every signed-in user."""
++    existing = repo.get_by_source(source_agent_id, source_skill_slug)
++    if existing is not None:
++        raise OctopError.localized(
++            ErrorCode.PUBLISHED_SKILL_ALREADY_EXISTS,
++            name=existing.name,
++            details={"name": existing.name},
++        )
++    files = await read_workspace_skill_files(workspace, source_skill_slug)
++
++    display = (name or source_skill_slug).strip() or source_skill_slug
++    slug = _resolve_published_skill_slug(repo, display)
++    skill_id = new_ulid()
++    control_file_repo.replace_tree(
++        ControlFileRepo.PUBLISHED_SKILL,
++        skill_id,
++        [(relative, content) for relative, content in files],
++    )
++    try:
++        return repo.create(
++            id=skill_id,
++            slug=slug,
++            name=display,
++            description=(description or "").strip(),
++            created_by=str(user.id),
++            source_agent_id=source_agent_id,
++            source_skill_slug=source_skill_slug,
++            icon_url=(icon_url or "").strip(),
++        )
++    except Exception:
++        control_file_repo.delete_owner(ControlFileRepo.PUBLISHED_SKILL, skill_id)
++        raise
++
++
++async def refresh_published_skill(
++    *,
++    repo: PublishedSkillRepo,
++    control_file_repo: ControlFileRepo,
++    workspace: Any,
++    row: PublishedSkillRow,
++) -> PublishedSkillRow:
++    """Re-export the source skill over the stored snapshot (creator or admin)."""
++    files = await read_workspace_skill_files(workspace, row.source_skill_slug)
++    control_file_repo.replace_tree(
++        ControlFileRepo.PUBLISHED_SKILL,
++        row.id,
++        [(relative, content) for relative, content in files],
++    )
++    return repo.update_snapshot_meta(row.id)
++
++
++def unpublish_published_skill(
++    *,
++    repo: PublishedSkillRepo,
++    control_file_repo: ControlFileRepo,
++    row: PublishedSkillRow,
++    user: Any,
++) -> None:
++    """Remove the listing + snapshot. Installed copies are never touched."""
++    assert_can_mutate_published_skill(row, user)
++    repo.delete(row.id)
++    control_file_repo.delete_owner(ControlFileRepo.PUBLISHED_SKILL, row.id)
++
++
++async def install_published_skill(
++    *,
++    repo: PublishedSkillRepo,
++    control_file_repo: ControlFileRepo,
++    row: PublishedSkillRow,
++    target: Any,
++    overwrite: bool = False,
++) -> ResolvedSkillPackage:
++    """Copy the stored snapshot into the installer's agent workspace."""
++    files = control_file_repo.list_files(ControlFileRepo.PUBLISHED_SKILL, row.id)
++    if not files:
++        raise OctopError(ErrorCode.NOT_FOUND, "published skill snapshot is missing", status=404)
++    package = ResolvedSkillPackage(
++        slug=row.source_skill_slug,
++        files=tuple(files),
++        source="published",
++    )
++    return await commit_skill_install(target, package, overwrite=overwrite, enable=True)
 diff --git a/src/octop/infra/users/role_groups.py b/src/octop/infra/users/role_groups.py
 index a647eb1c..95f6890f 100644
 --- a/src/octop/infra/users/role_groups.py
@@ -71620,6 +73122,224 @@ index a647eb1c..95f6890f 100644
          raise OctopError(
              ErrorCode.FORBIDDEN,
              "your role has no department group; ask an admin to assign a custom role",
+diff --git a/src/octop/infra/utils/paths.py b/src/octop/infra/utils/paths.py
+index e243394f..f29c436a 100644
+--- a/src/octop/infra/utils/paths.py
++++ b/src/octop/infra/utils/paths.py
+@@ -74,6 +74,11 @@ class PathLayout:
+         """User-published expert snapshots: ``~/.octop/published_experts/``."""
+         return self.root / "published_experts"
+ 
++    @property
++    def published_skills_dir(self) -> Path:
++        """User-published skill snapshots: ``~/.octop/published_skills/``."""
++        return self.root / "published_skills"
++
+     @property
+     def skill_packages_dir(self) -> Path:
+         """Global skill package content: ``~/.octop/skill-packages/``."""
+diff --git a/tests/integration/test_published_skills.py b/tests/integration/test_published_skills.py
+new file mode 100644
+index 00000000..90ec0163
+--- /dev/null
++++ b/tests/integration/test_published_skills.py
+@@ -0,0 +1,196 @@
++"""Published skill HTTP API integration coverage (技能广场 · 用户分享)."""
++
++from __future__ import annotations
++
++from typing import Any
++
++import pytest
++
++from tests.support.auth import create_user
++
++SAMPLE_SKILL = """---
++name: share-me
++description: A skill shared through the plaza
++---
++
++Share me.
++"""
++
++
++@pytest.fixture
++async def env(env_with_agent: tuple[Any, Any, dict[str, str], str]):
++    yield env_with_agent
++
++
++async def _skill(
++    client: Any,
++    auth: dict[str, str],
++    agent_id: str,
++    slug: str = "share-me",
++) -> None:
++    r = await client.post(
++        f"/api/agents/{agent_id}/skills",
++        headers=auth,
++        json={"name": slug, "content": SAMPLE_SKILL},
++    )
++    assert r.status_code == 201, r.text
++
++
++async def _peer_with_agent(
++    env: tuple[Any, Any, dict[str, str], str],
++) -> tuple[dict[str, str], str]:
++    client, _srv, admin_auth, _owner_agent = env
++    peer_auth = await create_user(client, admin_auth, username="skill_peer")
++    created = await client.post(
++        "/api/agents/from-expert/default",
++        headers=peer_auth,
++        json={"name": "peer-agent"},
++    )
++    assert created.status_code == 201, created.text
++    return peer_auth, created.json()["agent_id"]
++
++
++async def test_publish_list_install_unpublish_roundtrip(env: Any) -> None:
++    client, _srv, auth, agent_id = env
++    await _skill(client, auth, agent_id)
++
++    published = await client.post(
++        f"/api/agents/{agent_id}/skills/share-me/publish",
++        headers=auth,
++        json={"name": "Share Me", "description": "plaza skill"},
++    )
++    assert published.status_code == 201, published.text
++    body = published.json()
++    skill_id = body["id"]
++    assert body["creator_username"] == "admin"
++    assert body["source_skill_slug"] == "share-me"
++
++    # The source agent's skill listing now carries the published link.
++    listed = await client.get(f"/api/agents/{agent_id}/skills", headers=auth)
++    assert listed.status_code == 200
++    mine = next(row for row in listed.json() if row["slug"] == "share-me")
++    assert mine["published_skill_id"] == skill_id
++
++    # Any signed-in user sees the plaza listing.
++    peer_auth, peer_agent = await _peer_with_agent(env)
++    plaza = await client.get("/api/skills/published", headers=peer_auth)
++    assert plaza.status_code == 200, plaza.text
++    assert [row["id"] for row in plaza.json()] == [skill_id]
++    assert plaza.json()[0]["creator_username"] == "admin"
++
++    # Peer installs into their own agent.
++    installed = await client.post(
++        f"/api/skills/published/{skill_id}/install",
++        headers=peer_auth,
++        json={"target_agent_id": peer_agent},
++    )
++    assert installed.status_code == 200, installed.text
++    assert installed.json()["installed"] is True
++    peer_skills = await client.get(f"/api/agents/{peer_agent}/skills", headers=peer_auth)
++    assert any(row["slug"] == "share-me" for row in peer_skills.json())
++    assert all(row.get("published_skill_id") is None for row in peer_skills.json())
++
++    # Unpublish keeps the installed copy but empties the plaza.
++    removed = await client.delete(f"/api/skills/published/{skill_id}", headers=auth)
++    assert removed.status_code == 204, removed.text
++    plaza_after = await client.get("/api/skills/published", headers=peer_auth)
++    assert plaza_after.status_code == 200 and plaza_after.json() == []
++    peer_skills = await client.get(f"/api/agents/{peer_agent}/skills", headers=peer_auth)
++    assert any(row["slug"] == "share-me" for row in peer_skills.json())
++
++
++async def test_republish_same_source_rejected(env: Any) -> None:
++    client, _srv, auth, agent_id = env
++    await _skill(client, auth, agent_id)
++    first = await client.post(
++        f"/api/agents/{agent_id}/skills/share-me/publish",
++        headers=auth,
++        json={"name": "Share Me"},
++    )
++    assert first.status_code == 201, first.text
++    second = await client.post(
++        f"/api/agents/{agent_id}/skills/share-me/publish",
++        headers=auth,
++        json={"name": "Share Me Again"},
++    )
++    assert second.status_code == 409, second.text
++    assert second.json()["error"]["code"] == "PUBLISHED_SKILL_ALREADY_EXISTS"
++
++
++async def test_install_conflict_requires_overwrite(env: Any) -> None:
++    client, _srv, auth, agent_id = env
++    await _skill(client, auth, agent_id)
++    published = await client.post(
++        f"/api/agents/{agent_id}/skills/share-me/publish",
++        headers=auth,
++        json={"name": "Share Me"},
++    )
++    skill_id = published.json()["id"]
++    peer_auth, peer_agent = await _peer_with_agent(env)
++    # Peer already has a skill with the same slug.
++    await _skill(client, peer_auth, peer_agent)
++
++    blocked = await client.post(
++        f"/api/skills/published/{skill_id}/install",
++        headers=peer_auth,
++        json={"target_agent_id": peer_agent},
++    )
++    assert blocked.status_code == 409, blocked.text
++
++    forced = await client.post(
++        f"/api/skills/published/{skill_id}/install",
++        headers=peer_auth,
++        json={"target_agent_id": peer_agent, "overwrite": True},
++    )
++    assert forced.status_code == 200, forced.text
++
++
++async def test_peer_cannot_install_into_owners_agent(env: Any) -> None:
++    client, _srv, auth, agent_id = env
++    await _skill(client, auth, agent_id)
++    published = await client.post(
++        f"/api/agents/{agent_id}/skills/share-me/publish",
++        headers=auth,
++        json={"name": "Share Me"},
++    )
++    skill_id = published.json()["id"]
++    peer_auth, _peer_agent = await _peer_with_agent(env)
++    forbidden = await client.post(
++        f"/api/skills/published/{skill_id}/install",
++        headers=peer_auth,
++        json={"target_agent_id": agent_id},
++    )
++    assert forbidden.status_code == 403, forbidden.text
++
++
++async def test_only_creator_or_admin_can_manage(env: Any) -> None:
++    client, _srv, auth, agent_id = env
++    await _skill(client, auth, agent_id)
++    published = await client.post(
++        f"/api/agents/{agent_id}/skills/share-me/publish",
++        headers=auth,
++        json={"name": "Share Me"},
++    )
++    skill_id = published.json()["id"]
++    peer_auth, _peer_agent = await _peer_with_agent(env)
++
++    refreshed_by_peer = await client.post(
++        f"/api/skills/published/{skill_id}/refresh", headers=peer_auth
++    )
++    assert refreshed_by_peer.status_code == 403, refreshed_by_peer.text
++    removed_by_peer = await client.delete(f"/api/skills/published/{skill_id}", headers=peer_auth)
++    assert removed_by_peer.status_code == 403, removed_by_peer.text
++
++    refreshed = await client.post(f"/api/skills/published/{skill_id}/refresh", headers=auth)
++    assert refreshed.status_code == 200, refreshed.text
++    assert refreshed.json()["id"] == skill_id
++
++
++async def test_publish_unknown_skill_404(env: Any) -> None:
++    client, _srv, auth, agent_id = env
++    missing = await client.post(
++        f"/api/agents/{agent_id}/skills/nope/publish",
++        headers=auth,
++        json={"name": "Nope"},
++    )
++    assert missing.status_code == 404, missing.text
 diff --git a/tests/integration/test_users_api.py b/tests/integration/test_users_api.py
 index aff094fd..3c982446 100644
 --- a/tests/integration/test_users_api.py
@@ -71731,7 +73451,7 @@ index 7aa56d60..bf38d09c 100644
      clear_pins.assert_called_once_with(
          agent_repo=server.services.agent_repo,
 diff --git a/tests/unit/db/test_db_pool.py b/tests/unit/db/test_db_pool.py
-index 25255e72..c632a0cc 100644
+index 25255e72..b8acebba 100644
 --- a/tests/unit/db/test_db_pool.py
 +++ b/tests/unit/db/test_db_pool.py
 @@ -146,7 +146,7 @@ def test_run_migrations_idempotent(db: SqlitePool):
@@ -71739,7 +73459,7 @@ index 25255e72..c632a0cc 100644
              r["name"] for r in conn.execute("PRAGMA index_list(sso_providers)").fetchall()
          }
 -    assert v == 26
-+    assert v == 27
++    assert v == 28
      assert "login_failed_count" in cols
      assert "login_locked_until" in cols
      assert {"mfa_version", "mfa_failed_count", "mfa_locked_until", "password_version"}.issubset(
@@ -71748,7 +73468,7 @@ index 25255e72..c632a0cc 100644
          v = conn.execute("SELECT version FROM _schema_version").fetchone()[0]
          cron_cols = {r["name"] for r in conn.execute("PRAGMA table_info(cron_jobs)").fetchall()}
 -    assert v == 26
-+    assert v == 27
++    assert v == 28
      assert "mcp_servers" in cron_cols
      assert "skill_packages" in {
          r["name"]
@@ -71757,7 +73477,7 @@ index 25255e72..c632a0cc 100644
          cols = {r["name"] for r in conn.execute("PRAGMA table_info(users)").fetchall()}
          version = conn.execute("SELECT version FROM _schema_version").fetchone()[0]
 -    assert version == 26
-+    assert version == 27
++    assert version == 28
      assert "permissions" in cols
  
  
@@ -71766,7 +73486,7 @@ index 25255e72..c632a0cc 100644
          kb_cols = {r["name"] for r in conn.execute("PRAGMA table_info(knowledge_bases)").fetchall()}
          cron_cols = {r["name"] for r in conn.execute("PRAGMA table_info(cron_jobs)").fetchall()}
 -    assert version == 26
-+    assert version == 27
++    assert version == 28
      assert {"thread_messages", "thread_history_projection", "trajectory_events"}.issubset(
          table_names
      )
@@ -71775,7 +73495,7 @@ index 25255e72..c632a0cc 100644
              for r in conn.execute("SELECT name FROM sqlite_master WHERE type='table'").fetchall()
          }
 -    assert version == 26
-+    assert version == 27
++    assert version == 28
      assert "skill_package_id" in pkg_cols
      assert "published_expert_id" in pub_cols
      assert "user_invites" in invite_tables
@@ -71784,7 +73504,7 @@ index 25255e72..c632a0cc 100644
          }
          user_cols = {r["name"] for r in conn.execute("PRAGMA table_info(users)").fetchall()}
 -    assert version == 26
-+    assert version == 27
++    assert version == 28
      assert "permissions" in user_cols
      assert {
          "published_experts",
@@ -71793,12 +73513,149 @@ index 25255e72..c632a0cc 100644
              "SELECT sso_provider_id FROM users WHERE username = 'sso-admin'"
          ).fetchone()[0]
 -    assert version == 26
-+    assert version == 27
++    assert version == 28
      assert int(row["id"]) == int(provider_id)
      assert row["kind"] == "oidc"
      assert row["extra"] == "{}"
+diff --git a/tests/unit/db/test_published_skills_repo.py b/tests/unit/db/test_published_skills_repo.py
+new file mode 100644
+index 00000000..10dc1660
+--- /dev/null
++++ b/tests/unit/db/test_published_skills_repo.py
+@@ -0,0 +1,131 @@
++"""Unit tests for PublishedSkillRepo and migration 028."""
++
++from __future__ import annotations
++
++import sqlite3
++from pathlib import Path
++
++import pytest
++
++from octop.infra.db.migrate import run_migrations
++from octop.infra.db.pool import SqlitePool
++from octop.infra.db.repos.published_skills import PublishedSkillRepo
++
++
++@pytest.fixture
++def db(tmp_path: Path) -> SqlitePool:
++    pool = SqlitePool(tmp_path / "octop.db")
++    run_migrations(pool)
++    return pool
++
++
++def test_published_skills_table_exists(db: SqlitePool) -> None:
++    with db.connect() as conn:
++        names = {
++            r["name"] for r in conn.execute("SELECT name FROM sqlite_master WHERE type='table'")
++        }
++        v = conn.execute("SELECT version FROM _schema_version").fetchone()[0]
++        cols = {r["name"] for r in conn.execute("PRAGMA table_info(published_skills)").fetchall()}
++    assert "published_skills" in names
++    assert v == 28
++    assert {
++        "published_skill_id",
++        "slug",
++        "name",
++        "description",
++        "created_by",
++        "source_agent_id",
++        "source_skill_slug",
++        "icon_url",
++        "created_at",
++        "updated_at",
++    } <= cols
++
++
++def test_published_skill_repo_create_get_list_delete(db: SqlitePool) -> None:
++    repo = PublishedSkillRepo(db)
++    row = repo.create(
++        id="01TESTSKILL00000000000000",
++        slug="file-reader",
++        name="File Reader",
++        description="Reads files",
++        created_by="user-1",
++        source_agent_id="agent-abc",
++        source_skill_slug="file-reader",
++        icon_url="",
++    )
++    assert row.id == "01TESTSKILL00000000000000"
++    assert row.slug == "file-reader"
++    assert row.source_skill_slug == "file-reader"
++
++    fetched = repo.get(row.id)
++    assert fetched is not None and fetched.name == "File Reader"
++    assert [r.id for r in repo.list_all()] == [row.id]
++
++    repo.delete(row.id)
++    assert repo.get(row.id) is None
++    assert repo.list_all() == []
++
++
++def test_published_skill_repo_unique_slug(db: SqlitePool) -> None:
++    repo = PublishedSkillRepo(db)
++    repo.create(
++        id="01TESTSKILL00000000000001",
++        slug="dup-slug",
++        name="First",
++        created_by="user-1",
++        source_agent_id="agent-a",
++        source_skill_slug="first",
++    )
++    with pytest.raises(sqlite3.IntegrityError):
++        repo.create(
++            id="01TESTSKILL00000000000002",
++            slug="dup-slug",
++            name="Second",
++            created_by="user-2",
++            source_agent_id="agent-b",
++            source_skill_slug="second",
++        )
++
++
++def test_published_skill_repo_get_by_source_and_update_meta(db: SqlitePool) -> None:
++    repo = PublishedSkillRepo(db)
++    repo.create(
++        id="01TESTSKILL00000000000003",
++        slug="reader",
++        name="Reader",
++        created_by="user-1",
++        source_agent_id="agent-a",
++        source_skill_slug="reader",
++    )
++    repo.create(
++        id="01TESTSKILL00000000000004",
++        slug="writer",
++        name="Writer",
++        created_by="user-1",
++        source_agent_id="agent-a",
++        source_skill_slug="writer",
++    )
++    other = repo.create(
++        id="01TESTSKILL00000000000005",
++        slug="other",
++        name="Other",
++        created_by="user-2",
++        source_agent_id="agent-b",
++        source_skill_slug="other",
++    )
++
++    found = repo.get_by_source("agent-a", "writer")
++    assert found is not None and found.id == "01TESTSKILL00000000000004"
++    assert repo.get_by_source("agent-a", "missing") is None
++
++    mine = repo.list_by_source_agent("agent-a")
++    assert sorted(r.slug for r in mine) == ["reader", "writer"]
++    assert [r.slug for r in repo.list_by_source_agent("agent-b")] == ["other"]
++
++    updated = repo.update_snapshot_meta(
++        "01TESTSKILL00000000000004", name="Writer v2", description="updated"
++    )
++    assert updated.name == "Writer v2"
++    assert updated.description == "updated"
++    assert updated.updated_at >= other.updated_at
 diff --git a/tests/unit/db/test_repo_knowledge.py b/tests/unit/db/test_repo_knowledge.py
-index 641714af..91d90937 100644
+index 641714af..03bd3dc1 100644
 --- a/tests/unit/db/test_repo_knowledge.py
 +++ b/tests/unit/db/test_repo_knowledge.py
 @@ -50,7 +50,7 @@ def test_knowledge_tables_migrated(db: SqlitePool) -> None:
@@ -71806,7 +73663,7 @@ index 641714af..91d90937 100644
          "knowledge_documents",
      }.issubset(names)
 -    assert v == 25
-+    assert v == 27
++    assert v == 28
      assert "knowledge_base_members" not in names
      cols = {r["name"] for r in conn.execute("PRAGMA table_info(knowledge_bases)").fetchall()}
      assert "knowledge_base_id" in cols
