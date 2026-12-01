@@ -63617,6 +63617,176 @@ index c3fd80ec..d905191c 100644
            visibility={visibility}
            groupIds={groupIds}
            extra={t("experts.visibilityHint")}
+diff --git a/dashboard/src/pages/Experts/index.tsx b/dashboard/src/pages/Experts/index.tsx
+index c0c4db6c..868c121e 100644
+--- a/dashboard/src/pages/Experts/index.tsx
++++ b/dashboard/src/pages/Experts/index.tsx
+@@ -19,13 +19,11 @@
+ 
+ import { useCallback, useEffect, useMemo, useState } from "react";
+ import { useTranslation } from "react-i18next";
+-import { useNavigate, useSearchParams } from "react-router-dom";
++import { useSearchParams } from "react-router-dom";
+ import { Input, Tabs, Segmented, Tooltip } from "antd";
+ import { message } from "@/utils/antdMessage";
+ 
+ import {
+-  Cable,
+-  Cloudy,
+   GraduationCap,
+   LayoutGrid,
+   List,
+@@ -37,7 +35,6 @@ import {
+ } from "lucide-react";
+ import cx from "classnames";
+ import PageShell from "../../layouts/PageShell";
+-import BetaBadge from "../../components/BetaBadge";
+ import TabLabel from "../../components/TabLabel";
+ import StreamSetupGuide from "../../components/StreamSetupGuide/StreamSetupGuide";
+ import { useIsMobile } from "../../hooks/useIsMobile";
+@@ -47,7 +44,6 @@ import {
+   type PublishedExpert,
+ } from "../../api/modules/publishedExperts";
+ import { useAgent } from "../../context/AgentContext";
+-import { useCurrentUser } from "../../hooks/useCurrentUser";
+ import { useCardTableView } from "../../hooks/useCardTableView";
+ import type { OctopAgent } from "../../context/AgentContext";
+ import { AgentCard } from "./components/AgentCard";
+@@ -56,7 +52,6 @@ import EditAgentDrawer from "./components/EditAgentDrawer";
+ import CreateFromExpertDrawer, {
+   type CreateFromTemplateSource,
+ } from "./components/CreateFromExpertDrawer";
+-import ManagedDrawer from "./components/ManagedDrawer";
+ import TeamDrawer from "./components/TeamDrawer";
+ import type { TeamRecord } from "../../api/modules/teams";
+ import { TeamCard } from "./components/TeamCard";
+@@ -70,7 +65,6 @@ import {
+ } from "../../utils/resourceAudience";
+ import { ResourceAudienceFilter } from "../../components/ResourceAudienceFilter";
+ import { apiErrorMessage } from "../../utils/apiError";
+-import { navAllowed } from "../../utils/permissions";
+ import styles from "./index.module.less";
+ 
+ type TabKey = "my" | "teams" | "market";
+@@ -122,15 +116,9 @@ function installedExpertIdsFromAgents(
+ 
+ export default function ExpertsPage() {
+   const { t, i18n } = useTranslation();
+-  const navigate = useNavigate();
+   const lang: "zh" | "en" = i18n.language?.startsWith("zh") ? "zh" : "en";
+   const isMobile = useIsMobile();
+   const { agents, refresh: refreshAgents } = useAgent();
+-  const currentUser = useCurrentUser();
+-  const canAddCloudExpert = navAllowed(currentUser, "bridge");
+-  const openCloudCollab = useCallback(() => {
+-    navigate("/bridge?create=1");
+-  }, [navigate]);
+ 
+   // ── Tab state ──────────────────────────────────────────────────
+   // Deep links may arrive as ?tab=. Apply once, then drop the param so the
+@@ -317,7 +305,6 @@ export default function ExpertsPage() {
+   const [teamDrawer, setTeamDrawer] = useState<
+     { mode: "create" } | { mode: "edit"; team: OctopAgent } | null
+   >(null);
+-  const [managedOpen, setManagedOpen] = useState(false);
+ 
+   const handleEditSaved = useCallback(
+     (
+@@ -487,30 +474,6 @@ export default function ExpertsPage() {
+               icon: <Store size={14} />,
+               type: "default",
+             }}
+-            extraAction={
+-              canAddCloudExpert
+-                ? {
+-                    label: t("experts.addCloudExpert"),
+-                    onClick: openCloudCollab,
+-                    icon: <Cloudy size={14} />,
+-                    type: "default",
+-                    title: t("experts.addCloudExpertHint"),
+-                  }
+-                : undefined
+-            }
+-            moreActions={[
+-              {
+-                label: (
+-                  <span className={styles.titleWithBeta}>
+-                    {t("experts.managed.createTitle")}
+-                    <BetaBadge />
+-                  </span>
+-                ),
+-                onClick: () => setManagedOpen(true),
+-                icon: <Cable size={14} />,
+-                type: "default",
+-              },
+-            ]}
+           />
+         </div>
+       );
+@@ -553,29 +516,6 @@ export default function ExpertsPage() {
+               ]}
+             />
+             {refreshButton}
+-            {canAddCloudExpert ? (
+-              <Tooltip title={t("experts.addCloudExpertHint")}>
+-                <button
+-                  className={styles.toolbarBtn}
+-                  type="button"
+-                  onClick={openCloudCollab}
+-                >
+-                  <Cloudy size={14} />
+-                  {t("experts.addCloudExpert")}
+-                </button>
+-              </Tooltip>
+-            ) : null}
+-            <button
+-              className={styles.toolbarBtn}
+-              type="button"
+-              onClick={() => setManagedOpen(true)}
+-            >
+-              <Cable size={14} />
+-              <span className={styles.titleWithBeta}>
+-                {t("experts.managed.createTitle")}
+-                <BetaBadge />
+-              </span>
+-            </button>
+             <button
+               className={styles.toolbarBtnPrimary}
+               type="button"
+@@ -647,14 +587,12 @@ export default function ExpertsPage() {
+     );
+     // eslint-disable-next-line react-hooks/exhaustive-deps
+   }, [
+-    canAddCloudExpert,
+     defaultCreating,
+     expertAgents,
+     isMobile,
+     locationFilter,
+     locationFilterControl,
+     newAgentId,
+-    openCloudCollab,
+     openDefaultCreate,
+     openExpertMarket,
+     publishedByAgentId,
+@@ -850,18 +788,6 @@ export default function ExpertsPage() {
+         onCreated={handleCreated}
+       />
+ 
+-      <ManagedDrawer
+-        open={managedOpen}
+-        onClose={() => setManagedOpen(false)}
+-        onCreated={(agentId) => {
+-          setManagedOpen(false);
+-          setActiveTab("my");
+-          setNewAgentId(agentId);
+-          void refreshAgents({ silent: true, force: true });
+-          setTimeout(() => setNewAgentId(null), 1000);
+-        }}
+-      />
+-
+       <TeamDrawer
+         open={!!teamDrawer}
+         mode={teamDrawer?.mode ?? "create"}
 diff --git a/dashboard/src/pages/KnowledgeBases/index.tsx b/dashboard/src/pages/KnowledgeBases/index.tsx
 index 40cd9636..32f7f13b 100644
 --- a/dashboard/src/pages/KnowledgeBases/index.tsx
@@ -65738,17 +65908,17 @@ index 2510f8e7..b10b559e 100644
                      );
 diff --git a/kb-modify.md b/kb-modify.md
 new file mode 100644
-index 00000000..1aa9ca9e
+index 00000000..07f907a3
 --- /dev/null
 +++ b/kb-modify.md
-@@ -0,0 +1,474 @@
+@@ -0,0 +1,483 @@
 +# Octop 知识库检索改造说明(kb-modify)
 +
 +> 日期:2026-11-28(更新:2026-12-01)
 +> 分支:`octop-qingshan-kb`(自 `octop-qingai` @ `87999e0c` 切出,已推送 origin)
 +> 依据:`kb-1127.md`(锚点体系与多路融合检索设计)+ 追加需求(一般/高级双模式、扫描件 PDF
 +> 逐页 OCR 接入 Qwen、检索模式使用时选择、界面去上游化、全选择器部门共享)
-+> 配套补丁:`kb-modify.patch`(基线 `87999e0c` → `52484715` 工作区全量 diff,138 个文件,+78875/-3153,
++> 配套补丁:`kb-modify.patch`(基线 `87999e0c` → `464c0d61` 工作区全量 diff,139 个文件,+79064/-3228,
 +> `--binary` 生成、含登录背景与吉祥物等图片资产;含 kb-modify 文档、不含补丁文件自身——
 +> 本期修正旧管线把上一代补丁全文嵌进新补丁的递归膨胀,362k 行 → 约 7.2 万行)
 +
@@ -66190,6 +66360,15 @@ index 00000000..1aa9ca9e
 +- 测试:role_groups 用例按新语义更新并新增内置投影/回填用例;audience 集成测试
 +  按新响应(含 `my_sync_group_id`、同步组计入 `group_count`)更新。
 +
++### 12.12 专家页移除「添加云端专家」「新建托管专家」入口(`464c0d61`)
++
++「我的专家」卡片工具栏的「添加云端专家」「新建托管专家 BETA」两按钮移除;空状态
++引导页的 `extraAction`(云端专家)与 `moreActions`(托管专家)同步移除。清理随之
++失效的 `openCloudCollab`/`canAddCloudExpert`/`managedOpen` 状态、`ManagedDrawer`
++渲染块及 `useNavigate`/`useCurrentUser`/`navAllowed`/`BetaBadge`/`Cloudy`/`Cable`
++等孤儿导入;`ManagedDrawer.tsx` 组件文件保留未引用,便于后续恢复。locale 文案键
++未删(无渲染引用,无害)。
++
 +## 13. 已知限制与后续方向
 +
 +- 本地后端 `root_dir` 为非根目录时,**工作区必须位于该根目录之内**,否则专家每轮对话报
@@ -66207,7 +66386,7 @@ index 00000000..1aa9ca9e
 +## 14. Patch 使用
 +
 +```bash
-+# 全量补丁(基线 87999e0c → 52484715 工作区;--binary 生成,含图片资产,不含补丁文件自身)
++# 全量补丁(基线 87999e0c → 464c0d61 工作区;--binary 生成,含图片资产,不含补丁文件自身)
 +git apply kb-modify.patch
 +
 +# 或按提交逐个应用

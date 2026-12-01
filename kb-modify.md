@@ -4,7 +4,7 @@
 > 分支:`octop-qingshan-kb`(自 `octop-qingai` @ `87999e0c` 切出,已推送 origin)
 > 依据:`kb-1127.md`(锚点体系与多路融合检索设计)+ 追加需求(一般/高级双模式、扫描件 PDF
 > 逐页 OCR 接入 Qwen、检索模式使用时选择、界面去上游化、全选择器部门共享)
-> 配套补丁:`kb-modify.patch`(基线 `87999e0c` → `52484715` 工作区全量 diff,138 个文件,+78875/-3153,
+> 配套补丁:`kb-modify.patch`(基线 `87999e0c` → `464c0d61` 工作区全量 diff,139 个文件,+79064/-3228,
 > `--binary` 生成、含登录背景与吉祥物等图片资产;含 kb-modify 文档、不含补丁文件自身——
 > 本期修正旧管线把上一代补丁全文嵌进新补丁的递归膨胀,362k 行 → 约 7.2 万行)
 
@@ -446,6 +446,15 @@ c08f0d60 漏交的 Python 端:存储后端创建/更新入口的 `visibility` �
 - 测试:role_groups 用例按新语义更新并新增内置投影/回填用例;audience 集成测试
   按新响应(含 `my_sync_group_id`、同步组计入 `group_count`)更新。
 
+### 12.12 专家页移除「添加云端专家」「新建托管专家」入口(`464c0d61`)
+
+「我的专家」卡片工具栏的「添加云端专家」「新建托管专家 BETA」两按钮移除;空状态
+引导页的 `extraAction`(云端专家)与 `moreActions`(托管专家)同步移除。清理随之
+失效的 `openCloudCollab`/`canAddCloudExpert`/`managedOpen` 状态、`ManagedDrawer`
+渲染块及 `useNavigate`/`useCurrentUser`/`navAllowed`/`BetaBadge`/`Cloudy`/`Cable`
+等孤儿导入;`ManagedDrawer.tsx` 组件文件保留未引用,便于后续恢复。locale 文案键
+未删(无渲染引用,无害)。
+
 ## 13. 已知限制与后续方向
 
 - 本地后端 `root_dir` 为非根目录时,**工作区必须位于该根目录之内**,否则专家每轮对话报
@@ -463,7 +472,7 @@ c08f0d60 漏交的 Python 端:存储后端创建/更新入口的 `visibility` �
 ## 14. Patch 使用
 
 ```bash
-# 全量补丁(基线 87999e0c → 52484715 工作区;--binary 生成,含图片资产,不含补丁文件自身)
+# 全量补丁(基线 87999e0c → 464c0d61 工作区;--binary 生成,含图片资产,不含补丁文件自身)
 git apply kb-modify.patch
 
 # 或按提交逐个应用
