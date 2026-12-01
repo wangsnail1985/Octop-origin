@@ -58920,7 +58920,7 @@ index 9c663ea7..e5807e0d 100644
    ) : null;
  
 diff --git a/dashboard/src/locales/en.json b/dashboard/src/locales/en.json
-index 7a70650a..6f414547 100644
+index 7a70650a..9d9d1bf5 100644
 --- a/dashboard/src/locales/en.json
 +++ b/dashboard/src/locales/en.json
 @@ -435,7 +435,7 @@
@@ -58943,7 +58943,15 @@ index 7a70650a..6f414547 100644
      "documentTooLarge": "Each document must be at most {{sizeMb}} MB.",
      "baseLimitReached": "You can create at most {{count}} knowledge bases.",
      "uploadHint": "Supports text (md / txt / rst / html / json / yaml, …), spreadsheets (csv / tsv / xls / xlsx / xlsm), and pdf / doc / wps / docx / pptx. Max {{sizeMb}} MB per file. Drag and drop onto this page to upload.",
-@@ -732,10 +736,17 @@
+@@ -521,6 +525,7 @@
+     "dropToUpload": "Drop files here to upload",
+     "dropUploadUnsupported": "Skipped {{count}} unsupported file(s)",
+     "viewCard": "Cards",
++    "baseViewList": "List",
+     "viewTable": "Table",
+     "updatedAt": "Updated",
+     "rebuildDocument": "Rebuild index",
+@@ -732,10 +737,17 @@
      "graphModelLabel": "Extraction model",
      "graphNoProviders": "No provider with a chat model is available",
      "graphNoModels": "This provider has no chat model available",
@@ -58962,7 +58970,7 @@ index 7a70650a..6f414547 100644
    },
    "setupWizard": {
      "title": "Setup Wizard",
-@@ -926,7 +937,7 @@
+@@ -926,7 +938,7 @@
        "badge": "Shared",
        "fromOwner": "Shared expert · from {{name}}"
      },
@@ -58971,7 +58979,7 @@ index 7a70650a..6f414547 100644
      "published": {
        "title": "Publish template",
        "badge": "Published",
-@@ -989,7 +1000,7 @@
+@@ -989,7 +1001,7 @@
        "proactive": "Proactive Push"
      },
      "myExperts": "My Experts",
@@ -58980,7 +58988,7 @@ index 7a70650a..6f414547 100644
      "viewCard": "Cards",
      "viewTable": "Table",
      "mbtiUnset": "Not set",
-@@ -1714,6 +1725,10 @@
+@@ -1714,6 +1726,10 @@
      "navCreateExpert": "Create expert",
      "navCreateTeam": "Create team",
      "navCreateCloud": "Add cloud",
@@ -58991,7 +58999,7 @@ index 7a70650a..6f414547 100644
      "expertSortLabel": "Sort: {{mode}}",
      "expertSortRecent": "Recent chats",
      "expertSortNewest": "Newest",
-@@ -2075,6 +2090,7 @@
+@@ -2075,6 +2091,7 @@
      "cronjob_delete": "Delete cron job",
      "cronjob_run_now": "Run cron job now",
      "search_knowledge": "Search knowledge base",
@@ -58999,7 +59007,7 @@ index 7a70650a..6f414547 100644
      "agent_list": "List experts",
      "ask_agent": "Ask expert",
      "call_agent": "Call expert",
-@@ -4381,9 +4397,6 @@
+@@ -4381,9 +4398,6 @@
      "aiDisclaimer": "AI-generated content. Please verify carefully.",
      "hideThinking": "Hide thinking",
      "showThinking": "Show thinking",
@@ -59009,7 +59017,7 @@ index 7a70650a..6f414547 100644
      "skillSectionTitle": "Skill Workshop",
      "skillRefresh": "Shuffle",
      "quickPrompt1Title": "Summarize",
-@@ -4584,10 +4597,8 @@
+@@ -4584,10 +4598,8 @@
      "languageHint": "Choose the console display language.",
      "themeLight": "Light",
      "themeDark": "Dark",
@@ -59020,7 +59028,7 @@ index 7a70650a..6f414547 100644
      "checkUpdates": "Check for Updates",
      "username": "Username",
      "role": "Role",
-@@ -6371,7 +6382,7 @@
+@@ -6371,7 +6383,7 @@
      "owner": "Only me",
      "all": "Everyone",
      "groups": "Specific groups",
@@ -59029,7 +59037,7 @@ index 7a70650a..6f414547 100644
      "groupPlaceholder": "Choose at least one user group",
      "needGroup": "Choose at least one user group",
      "groupAccess": "Group access",
-@@ -6997,7 +7008,7 @@
+@@ -6997,7 +7009,7 @@
      "description": "Description",
      "shared": "Share with others",
      "sharedHint": "People who can already use connectors can select this account. They cannot view or change its configuration.",
@@ -59038,7 +59046,7 @@ index 7a70650a..6f414547 100644
      "sharedBadge": "Shared",
      "defaultEnabled": "Enable by default",
      "defaultOpen": "Enable by default",
-@@ -7353,7 +7364,7 @@
+@@ -7353,7 +7365,7 @@
    "pageShell": {
      "experts": {
        "title": "Experts",
@@ -59048,7 +59056,7 @@ index 7a70650a..6f414547 100644
      "tasks": {
        "title": "Automation",
 diff --git a/dashboard/src/locales/zh.json b/dashboard/src/locales/zh.json
-index 3c969f0d..806acd40 100644
+index 3c969f0d..f615e72d 100644
 --- a/dashboard/src/locales/zh.json
 +++ b/dashboard/src/locales/zh.json
 @@ -435,7 +435,7 @@
@@ -59071,7 +59079,15 @@ index 3c969f0d..806acd40 100644
      "documentTooLarge": "单个文档不能超过 {{sizeMb}} MB。",
      "baseLimitReached": "每个用户最多可创建 {{count}} 个知识库。",
      "uploadHint": "支持文本（md / txt / rst / html / json / yaml 等）、表格（csv / tsv / xls / xlsx / xlsm）、pdf / doc / wps / docx / pptx，单文件不超过 {{sizeMb}} MB。可直接拖到本页上传。",
-@@ -732,10 +736,17 @@
+@@ -521,6 +525,7 @@
+     "dropToUpload": "将文件拖放到此处上传",
+     "dropUploadUnsupported": "已跳过 {{count}} 个不支持的文件",
+     "viewCard": "卡片",
++    "baseViewList": "列表",
+     "viewTable": "表格",
+     "updatedAt": "更新时间",
+     "rebuildDocument": "重建索引",
+@@ -732,10 +737,17 @@
      "graphModelLabel": "抽取模型",
      "graphNoProviders": "暂无可用的对话模型提供商",
      "graphNoModels": "该提供商没有可用的对话模型",
@@ -59090,7 +59106,7 @@ index 3c969f0d..806acd40 100644
    },
    "setupWizard": {
      "title": "设置向导",
-@@ -926,7 +937,7 @@
+@@ -926,7 +938,7 @@
        "badge": "已共享",
        "fromOwner": "共享专家 · 来自 {{name}}"
      },
@@ -59099,7 +59115,7 @@ index 3c969f0d..806acd40 100644
      "published": {
        "title": "发布模板",
        "badge": "已发布",
-@@ -989,7 +1000,7 @@
+@@ -989,7 +1001,7 @@
        "proactive": "主动推送"
      },
      "myExperts": "我的专家",
@@ -59108,7 +59124,7 @@ index 3c969f0d..806acd40 100644
      "viewCard": "卡片",
      "viewTable": "表格",
      "mbtiUnset": "未设置",
-@@ -1714,6 +1725,10 @@
+@@ -1714,6 +1726,10 @@
      "navCreateExpert": "创建专家",
      "navCreateTeam": "创建团队",
      "navCreateCloud": "添加云端",
@@ -59119,7 +59135,7 @@ index 3c969f0d..806acd40 100644
      "expertSortLabel": "排序：{{mode}}",
      "expertSortRecent": "最近对话",
      "expertSortNewest": "最近创建",
-@@ -2075,6 +2090,7 @@
+@@ -2075,6 +2091,7 @@
      "cronjob_delete": "删除定时任务",
      "cronjob_run_now": "立即执行定时任务",
      "search_knowledge": "检索知识库",
@@ -59127,7 +59143,7 @@ index 3c969f0d..806acd40 100644
      "agent_list": "列出专家",
      "ask_agent": "咨询专家",
      "call_agent": "调用专家",
-@@ -4381,9 +4397,6 @@
+@@ -4381,9 +4398,6 @@
      "aiDisclaimer": "AI 生成内容，请注意甄别",
      "hideThinking": "隐藏思维过程",
      "showThinking": "查看思维过程",
@@ -59137,7 +59153,7 @@ index 3c969f0d..806acd40 100644
      "skillSectionTitle": "技能工坊",
      "skillRefresh": "换一换",
      "quickPrompt1Title": "总结长文",
-@@ -4584,10 +4597,8 @@
+@@ -4584,10 +4598,8 @@
      "languageHint": "选择界面显示语言。",
      "themeLight": "浅色",
      "themeDark": "深色",
@@ -59148,7 +59164,7 @@ index 3c969f0d..806acd40 100644
      "checkUpdates": "检查更新",
      "username": "用户名",
      "role": "角色",
-@@ -6371,7 +6382,7 @@
+@@ -6371,7 +6383,7 @@
      "owner": "仅自己",
      "all": "所有人",
      "groups": "指定分组",
@@ -59157,7 +59173,7 @@ index 3c969f0d..806acd40 100644
      "groupPlaceholder": "至少选择一个用户分组",
      "needGroup": "至少选择一个用户分组",
      "groupAccess": "分组使用",
-@@ -6520,7 +6531,7 @@
+@@ -6520,7 +6532,7 @@
      "lastLoginAt": "最近登录 {{time}}",
      "lastLoginNever": "从未登录",
      "colRole": "账号类型",
@@ -59166,7 +59182,7 @@ index 3c969f0d..806acd40 100644
      "colLoginLock": "登录锁定",
      "loginLockActive": "锁定中 · 剩余 {{minutes}} 分钟",
      "loginLockNone": "—",
-@@ -6541,7 +6552,7 @@
+@@ -6541,7 +6553,7 @@
      "formEmail": "邮箱（可选）",
      "formEmailInvalid": "请输入有效的邮箱地址",
      "formRole": "账号类型",
@@ -59175,7 +59191,7 @@ index 3c969f0d..806acd40 100644
      "formUserRoleHint": "可选。选择后只填入权限和资源策略，保存前仍可改写。账号类型需要单独设置。不选角色时，当前权限和策略保持不变。",
      "avatarSamples": "示例图标",
      "avatarDefault": "默认图标",
-@@ -6689,7 +6700,7 @@
+@@ -6689,7 +6701,7 @@
      "permAlwaysOn": "始终可用",
      "permCount": "{{count}} 项",
      "createSectionAccount": "账号信息",
@@ -59184,7 +59200,7 @@ index 3c969f0d..806acd40 100644
      "createSectionExpert": "默认专家",
      "createDefaultExpert": "创建默认专家",
      "createDefaultExpertHint": "创建用户时同时创建一个专家，流程与安装向导、邀请用户相同。",
-@@ -6997,7 +7008,7 @@
+@@ -6997,7 +7009,7 @@
      "description": "描述",
      "shared": "是否共享",
      "sharedHint": "共享后，已经能使用连接器的其他用户可以选择这个账号，但不能查看或修改配置。",
@@ -59193,7 +59209,7 @@ index 3c969f0d..806acd40 100644
      "sharedBadge": "共享",
      "defaultEnabled": "是否默认开启",
      "defaultOpen": "是否默认开启",
-@@ -7353,7 +7364,7 @@
+@@ -7353,7 +7365,7 @@
    "pageShell": {
      "experts": {
        "title": "专家",
@@ -63902,11 +63918,65 @@ index c0c4db6c..63597199 100644
        <TeamDrawer
          open={!!teamDrawer}
          mode={teamDrawer?.mode ?? "create"}
+diff --git a/dashboard/src/pages/KnowledgeBases/index.module.less b/dashboard/src/pages/KnowledgeBases/index.module.less
+index 5cafefdd..4efa3315 100644
+--- a/dashboard/src/pages/KnowledgeBases/index.module.less
++++ b/dashboard/src/pages/KnowledgeBases/index.module.less
+@@ -148,6 +148,17 @@
+   flex-wrap: wrap;
+ }
+ 
++.listActionsEnd {
++  display: flex;
++  align-items: center;
++  gap: 8px;
++  margin-left: auto;
++}
++
++.listActionIconBtn {
++  flex: none;
++}
++
+ .switchLabel {
+   display: inline-flex;
+   align-items: center;
 diff --git a/dashboard/src/pages/KnowledgeBases/index.tsx b/dashboard/src/pages/KnowledgeBases/index.tsx
-index 40cd9636..32f7f13b 100644
+index 40cd9636..40d44d6d 100644
 --- a/dashboard/src/pages/KnowledgeBases/index.tsx
 +++ b/dashboard/src/pages/KnowledgeBases/index.tsx
-@@ -379,6 +379,9 @@ export default function KnowledgeBasesPage() {
+@@ -170,6 +170,9 @@ type BaseFormValues = {
+ type DocsViewMode = "card" | "table";
+ const DOCS_VIEW_STORAGE_KEY = "octop:knowledge-bases-docs-view";
+ 
++type BaseViewMode = "card" | "list";
++const BASE_VIEW_STORAGE_KEY = "octop:knowledge-bases:base-view";
++
+ const BASE_DOCUMENT_TYPES =
+   ".md,.markdown,.txt,.rst,.html,.htm,.json,.jsonl,.yaml,.yml,.csv,.tsv,.pdf,.doc,.wps,.docx,.pptx,.xls,.xlsx,.xlsm";
+ const OCR_DOCUMENT_TYPES = ".png,.jpg,.jpeg,.webp";
+@@ -179,6 +182,12 @@ function loadDocsViewMode(): DocsViewMode {
+   return stored === "table" ? "table" : "card";
+ }
+ 
++function loadBaseViewMode(): BaseViewMode {
++  return localStorage.getItem(BASE_VIEW_STORAGE_KEY) === "list"
++    ? "list"
++    : "card";
++}
++
+ function documentStatusColor(status: KnowledgeDocument["status"]) {
+   if (status === "ready") return "success";
+   if (status === "failed") return "error";
+@@ -350,6 +359,8 @@ export default function KnowledgeBasesPage() {
+   const [loading, setLoading] = useState(true);
+   const [detailLoading, setDetailLoading] = useState(false);
+   const [refreshing, setRefreshing] = useState(false);
++  const [baseViewMode, setBaseViewMode] =
++    useState<BaseViewMode>(loadBaseViewMode);
+   const [mobilePane, setMobilePane] = useState<"list" | "detail">("list");
+   const [baseDrawerOpen, setBaseDrawerOpen] = useState(false);
+   const [editingBaseId, setEditingBaseId] = useState<string | null>(null);
+@@ -379,6 +390,9 @@ export default function KnowledgeBasesPage() {
    const [graphProviders, setGraphProviders] = useState<
      KnowledgeGraphOptions["remote"]
    >([]);
@@ -63916,7 +63986,7 @@ index 40cd9636..32f7f13b 100644
    const [graphOpen, setGraphOpen] = useState(false);
    const [ocrRemoteProviders, setOcrRemoteProviders] = useState<
      {
-@@ -1413,6 +1416,9 @@ export default function KnowledgeBasesPage() {
+@@ -1413,6 +1427,9 @@ export default function KnowledgeBasesPage() {
      if (graphEnabledDraft && (!graphProviderId || !graphModel)) {
        return;
      }
@@ -63926,7 +63996,7 @@ index 40cd9636..32f7f13b 100644
      if (
        featureBackend === "onnx" &&
        !catalog.find((model) => model.id === featureModel)?.downloaded
-@@ -1460,6 +1466,8 @@ export default function KnowledgeBasesPage() {
+@@ -1460,6 +1477,8 @@ export default function KnowledgeBasesPage() {
          graph_enabled: graphEnabledDraft,
          graph_provider_id: graphProviderId ?? "",
          graph_model: graphModel ?? "",
@@ -63935,7 +64005,7 @@ index 40cd9636..32f7f13b 100644
        });
        setCapability(next);
        setFeatureModalOpen(false);
-@@ -1492,6 +1500,10 @@ export default function KnowledgeBasesPage() {
+@@ -1492,6 +1511,10 @@ export default function KnowledgeBasesPage() {
      setGraphEnabledDraft(Boolean(capability?.graph?.enabled));
      setGraphProviderId(capability?.graph?.provider_id || undefined);
      setGraphModel(capability?.graph?.model || undefined);
@@ -63946,7 +64016,130 @@ index 40cd9636..32f7f13b 100644
      setFeatureModalOpen(true);
      void (async () => {
        const options = await loadEmbeddingOptions(false);
-@@ -3941,7 +3953,11 @@ export default function KnowledgeBasesPage() {
+@@ -2420,31 +2443,102 @@ export default function KnowledgeBasesPage() {
+           {showListPanel ? (
+             <aside className={styles.baseList}>
+               <div className={styles.listPanelHeader}>
+-                <span className={styles.listPanelTitle}>
+-                  {t("knowledgeBases.title")}
+-                </span>
+-              </div>
+-              <div className={styles.listActions}>
+-                <Button
+-                  type="primary"
+-                  icon={<Plus size={15} />}
+-                  disabled={!usable || atBaseLimit}
+-                  onClick={openCreate}
+-                >
+-                  {t("knowledgeBases.create")}
+-                </Button>
+-                <Tooltip title={t("common.refresh")}>
+-                  <Button
+-                    icon={<RefreshCw size={15} />}
+-                    loading={refreshing}
+-                    onClick={() => void refresh()}
+-                  />
+-                </Tooltip>
++                <Segmented
++                  size="small"
++                  value={baseViewMode}
++                  onChange={(value) => {
++                    const mode: BaseViewMode =
++                      value === "list" ? "list" : "card";
++                    setBaseViewMode(mode);
++                    localStorage.setItem(BASE_VIEW_STORAGE_KEY, mode);
++                  }}
++                  options={[
++                    {
++                      value: "card",
++                      label: (
++                        <span aria-label={t("knowledgeBases.viewCard", "卡片")}>
++                          <LayoutGrid size={14} />
++                        </span>
++                      ),
++                    },
++                    {
++                      value: "list",
++                      label: (
++                        <span
++                          aria-label={t("knowledgeBases.baseViewList", "列表")}
++                        >
++                          <ListIcon size={14} />
++                        </span>
++                      ),
++                    },
++                  ]}
++                />
++                <div className={styles.listActionsEnd}>
++                  <Tooltip title={t("knowledgeBases.create")}>
++                    <Button
++                      className={styles.listActionIconBtn}
++                      icon={<Plus size={15} />}
++                      aria-label={t("knowledgeBases.create")}
++                      disabled={!usable || atBaseLimit}
++                      onClick={openCreate}
++                    />
++                  </Tooltip>
++                  <Tooltip title={t("common.refresh")}>
++                    <Button
++                      className={styles.listActionIconBtn}
++                      icon={<RefreshCw size={15} />}
++                      loading={refreshing}
++                      onClick={() => void refresh()}
++                    />
++                  </Tooltip>
++                </div>
+               </div>
+               {loading ? (
+                 <div className={styles.centered}>
+                   <Spin />
+                 </div>
++              ) : baseViewMode === "list" ? (
++                <List
++                  className={styles.list}
++                  split={false}
++                  dataSource={bases}
++                  locale={{
++                    emptyText: (
++                      <Empty
++                        image={Empty.PRESENTED_IMAGE_SIMPLE}
++                        description={t("knowledgeBases.empty")}
++                      />
++                    ),
++                  }}
++                  renderItem={(base) => (
++                    <List.Item
++                      className={styles.listRow}
++                      onClick={() => selectBase(base)}
++                    >
++                      <div
++                        className={cx(
++                          styles.listItem,
++                          base.id === selected?.id && styles.active,
++                        )}
++                      >
++                        <div className={styles.listName}>
++                          <span className={styles.listIcon}>
++                            <KnowledgeBaseAvatar
++                              iconUrl={base.icon_url}
++                              iconName={base.icon_name}
++                              size={18}
++                            />
++                          </span>
++                          <Tooltip title={base.name} placement="topLeft">
++                            <span className={styles.listNameText}>
++                              {base.name}
++                            </span>
++                          </Tooltip>
++                        </div>
++                      </div>
++                    </List.Item>
++                  )}
++                />
+               ) : (
+                 <List
+                   className={styles.list}
+@@ -3941,7 +4035,11 @@ export default function KnowledgeBasesPage() {
                  onChange={setDefaultOpenChecked}
                />
              </div>
@@ -63959,7 +64152,7 @@ index 40cd9636..32f7f13b 100644
                <div className={styles.formOptionRowVisibility}>
                  <div className={styles.formOptionCopy}>
                    <span className={styles.switchLabel}>
-@@ -4445,6 +4461,66 @@ export default function KnowledgeBasesPage() {
+@@ -4445,6 +4543,66 @@ export default function KnowledgeBasesPage() {
                    </div>
                  ) : null}
                </div>
@@ -66023,17 +66216,17 @@ index 2510f8e7..b10b559e 100644
                      );
 diff --git a/kb-modify.md b/kb-modify.md
 new file mode 100644
-index 00000000..a0800148
+index 00000000..d6c7ada1
 --- /dev/null
 +++ b/kb-modify.md
-@@ -0,0 +1,501 @@
+@@ -0,0 +1,511 @@
 +# Octop 知识库检索改造说明(kb-modify)
 +
 +> 日期:2026-11-28(更新:2026-12-01)
 +> 分支:`octop-qingshan-kb`(自 `octop-qingai` @ `87999e0c` 切出,已推送 origin)
 +> 依据:`kb-1127.md`(锚点体系与多路融合检索设计)+ 追加需求(一般/高级双模式、扫描件 PDF
 +> 逐页 OCR 接入 Qwen、检索模式使用时选择、界面去上游化、全选择器部门共享)
-+> 配套补丁:`kb-modify.patch`(基线 `87999e0c` → `79b1b259` 工作区全量 diff,139 个文件,+79224/-3263,
++> 配套补丁:`kb-modify.patch`(基线 `87999e0c` → `1740e811` 工作区全量 diff,140 个文件,+79552/-3283,
 +> `--binary` 生成、含登录背景与吉祥物等图片资产;含 kb-modify 文档、不含补丁文件自身——
 +> 本期修正旧管线把上一代补丁全文嵌进新补丁的递归膨胀,362k 行 → 约 7.2 万行)
 +
@@ -66502,6 +66695,16 @@ index 00000000..a0800148
 +「发现专家」页签更名「专家广场」(en "Expert plaza")。空状态引导页的
 +「前往专家市场」(goToMarket)保留。
 +
++### 12.16 知识库列表头部参照独立知识库服务改造(`1740e811`)
++
++/ knowledge-bases 列表头部对齐 kb-octop-1130(8100)的样式:原「知识库」标题行与
++「创建知识库」主按钮行合并为一行——左侧「卡片/列表」图标 Segmented
++(baseViewMode,localStorage `octop:knowledge-bases:base-view` 持久化),右侧
++图标式创建/刷新按钮(新增 `listActionsEnd`/`listActionIconBtn` 样式)。列表体按
++baseViewMode 分支:紧凑模式(头像+名称)/ 原有卡片行(头像+名称+共享徽章+ID+
++操作菜单)。未移植 8100 的组织标签/共享管理门控(独立服务专属概念)。
++新增 locale 键 `knowledgeBases.baseViewList`。
++
 +## 13. 已知限制与后续方向
 +
 +- 本地后端 `root_dir` 为非根目录时,**工作区必须位于该根目录之内**,否则专家每轮对话报
@@ -66519,7 +66722,7 @@ index 00000000..a0800148
 +## 14. Patch 使用
 +
 +```bash
-+# 全量补丁(基线 87999e0c → 79b1b259 工作区;--binary 生成,含图片资产,不含补丁文件自身)
++# 全量补丁(基线 87999e0c → 1740e811 工作区;--binary 生成,含图片资产,不含补丁文件自身)
 +git apply kb-modify.patch
 +
 +# 或按提交逐个应用

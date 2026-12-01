@@ -4,7 +4,7 @@
 > 分支:`octop-qingshan-kb`(自 `octop-qingai` @ `87999e0c` 切出,已推送 origin)
 > 依据:`kb-1127.md`(锚点体系与多路融合检索设计)+ 追加需求(一般/高级双模式、扫描件 PDF
 > 逐页 OCR 接入 Qwen、检索模式使用时选择、界面去上游化、全选择器部门共享)
-> 配套补丁:`kb-modify.patch`(基线 `87999e0c` → `79b1b259` 工作区全量 diff,139 个文件,+79224/-3263,
+> 配套补丁:`kb-modify.patch`(基线 `87999e0c` → `1740e811` 工作区全量 diff,140 个文件,+79552/-3283,
 > `--binary` 生成、含登录背景与吉祥物等图片资产;含 kb-modify 文档、不含补丁文件自身——
 > 本期修正旧管线把上一代补丁全文嵌进新补丁的递归膨胀,362k 行 → 约 7.2 万行)
 
@@ -473,6 +473,16 @@ pageShell.experts.subtitle:「创建与管理你的 AI 专家,也可从模板一
 「发现专家」页签更名「专家广场」(en "Expert plaza")。空状态引导页的
 「前往专家市场」(goToMarket)保留。
 
+### 12.16 知识库列表头部参照独立知识库服务改造(`1740e811`)
+
+/ knowledge-bases 列表头部对齐 kb-octop-1130(8100)的样式:原「知识库」标题行与
+「创建知识库」主按钮行合并为一行——左侧「卡片/列表」图标 Segmented
+(baseViewMode,localStorage `octop:knowledge-bases:base-view` 持久化),右侧
+图标式创建/刷新按钮(新增 `listActionsEnd`/`listActionIconBtn` 样式)。列表体按
+baseViewMode 分支:紧凑模式(头像+名称)/ 原有卡片行(头像+名称+共享徽章+ID+
+操作菜单)。未移植 8100 的组织标签/共享管理门控(独立服务专属概念)。
+新增 locale 键 `knowledgeBases.baseViewList`。
+
 ## 13. 已知限制与后续方向
 
 - 本地后端 `root_dir` 为非根目录时,**工作区必须位于该根目录之内**,否则专家每轮对话报
@@ -490,7 +500,7 @@ pageShell.experts.subtitle:「创建与管理你的 AI 专家,也可从模板一
 ## 14. Patch 使用
 
 ```bash
-# 全量补丁(基线 87999e0c → 79b1b259 工作区;--binary 生成,含图片资产,不含补丁文件自身)
+# 全量补丁(基线 87999e0c → 1740e811 工作区;--binary 生成,含图片资产,不含补丁文件自身)
 git apply kb-modify.patch
 
 # 或按提交逐个应用
