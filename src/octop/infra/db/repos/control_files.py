@@ -34,6 +34,7 @@ class ControlFileRepo:
 
     PLUGIN = "plugin"
     PUBLISHED_EXPERT = "published_expert"
+    PUBLISHED_SKILL = "published_skill"
 
     def __init__(self, db: DatabasePool) -> None:
         self._db = db

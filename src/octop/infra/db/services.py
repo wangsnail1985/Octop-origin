@@ -28,6 +28,7 @@ from octop.infra.db.repos.proactive_care_config import ProactiveCareConfigRepo
 from octop.infra.db.repos.profile_avatars import ProfileAvatarRepo
 from octop.infra.db.repos.providers import ProviderRepo
 from octop.infra.db.repos.published_experts import PublishedExpertRepo
+from octop.infra.db.repos.published_skills import PublishedSkillRepo
 from octop.infra.db.repos.resource_group_grants import ResourceGroupGrantRepo
 from octop.infra.db.repos.secrets import SecretRepo
 from octop.infra.db.repos.sessions import SessionRepo
@@ -73,6 +74,7 @@ class RepoBundle:
     connector_repo: ConnectorRepo
     skill_package_repo: SkillPackageRepo
     published_expert_repo: PublishedExpertRepo
+    published_skill_repo: PublishedSkillRepo
     knowledge_repo: KnowledgeRepo
     voice_provider_repo: SealedVoiceProviderRepo
     care_push_repo: CarePushRepo
@@ -113,6 +115,7 @@ class RepoBundle:
             connector_repo=ConnectorRepo(db),
             skill_package_repo=SkillPackageRepo(db),
             published_expert_repo=PublishedExpertRepo(db),
+            published_skill_repo=PublishedSkillRepo(db),
             knowledge_repo=KnowledgeRepo(db),
             voice_provider_repo=SealedVoiceProviderRepo(VoiceProviderRepo(db), secret_repo),
             care_push_repo=CarePushRepo(db),
@@ -219,6 +222,10 @@ class SharedServices:
     @property
     def published_expert_repo(self) -> PublishedExpertRepo:
         return self.repos.published_expert_repo
+
+    @property
+    def published_skill_repo(self) -> PublishedSkillRepo:
+        return self.repos.published_skill_repo
 
     @property
     def knowledge_repo(self) -> KnowledgeRepo:

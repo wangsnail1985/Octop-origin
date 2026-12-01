@@ -1,5 +1,6 @@
 import { useMemo, useState, useCallback, useEffect } from "react";
-import { Checkbox, Form, Segmented, Tooltip } from "antd";
+import { Checkbox, Form, Modal, Segmented, Tooltip } from "antd";
+import { message } from "@/utils/antdMessage";
 import {
   Download,
   FileDown,
@@ -16,6 +17,8 @@ import { useCardTableView } from "../../../../hooks/useCardTableView";
 import { OctopEmptyMascot } from "../../../../components/EmptyState";
 import StreamSetupGuide from "../../../../components/StreamSetupGuide/StreamSetupGuide";
 import { SkillCard } from "./SkillCard";
+import { publishedSkillsApi } from "../../../../api/modules/publishedSkills";
+import { apiErrorMessage } from "../../../../utils/apiError";
 import { SkillDrawer, type SkillFormValues } from "./SkillDrawer";
 import { SkillImportModal } from "./SkillImportModal";
 import { PushSkillToPackageModal } from "./PushSkillToPackageModal";
@@ -182,6 +185,51 @@ export default function InstalledSkillsTab({
     await deleteSkill(skill);
   };
 
+  const handlePublish = async (skill: SkillSpec) => {
+    try {
+      await publishedSkillsApi.publish(agentId, skill.slug, {
+        name: skill.name,
+        description: skill.description || undefined,
+        icon_url: skill.iconUrl || undefined,
+      });
+      message.success(t("skills.publishSuccess"));
+      await fetchSkills();
+    } catch (err) {
+      message.error(apiErrorMessage(err, t("skills.publishFailed"), t));
+    }
+  };
+
+  const handlePublishedManage = async (
+    skill: SkillSpec,
+    action: "refresh" | "unpublish",
+  ) => {
+    if (!skill.published_skill_id) return;
+    if (action === "unpublish") {
+      Modal.confirm({
+        title: t("skills.unpublishConfirm"),
+        onOk: async () => {
+          try {
+            await publishedSkillsApi.unpublish(
+              skill.published_skill_id as string,
+            );
+            message.success(t("skills.unpublishSuccess"));
+            await fetchSkills();
+          } catch (err) {
+            message.error(apiErrorMessage(err, t("skills.publishFailed"), t));
+          }
+        },
+      });
+      return;
+    }
+    try {
+      await publishedSkillsApi.refresh(skill.published_skill_id);
+      message.success(t("skills.refreshSuccess"));
+      await fetchSkills();
+    } catch (err) {
+      message.error(apiErrorMessage(err, t("skills.publishFailed"), t));
+    }
+  };
+
   const handleDrawerClose = () => {
     setDrawerOpen(false);
     setEditingSkill(null);
@@ -268,6 +316,15 @@ export default function InstalledSkillsTab({
             selected={kind === "custom" && selectedSlugs.has(skill.slug)}
             onToggleSelected={
               kind === "custom" ? () => toggleSelected(skill.slug) : undefined
+            }
+            publishedSkillId={skill.published_skill_id}
+            onPublish={
+              kind === "custom" ? () => void handlePublish(skill) : undefined
+            }
+            onPublishedManage={
+              kind === "custom"
+                ? (action) => void handlePublishedManage(skill, action)
+                : undefined
             }
           />
         ))}

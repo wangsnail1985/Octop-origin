@@ -490,6 +490,8 @@
     "ACP_BACKEND_UNSUPPORTED": "This agent has a sandbox enabled, so external agents can’t be enabled or edited here. External agent collaboration for this expert is unaffected; connecting via IDE / octop acp is also unaffected.",
     "PUBLISHED_EXPERT_SLUG_TAKEN": "Published expert slug {slug} already exists.",
     "PUBLISHED_EXPERT_ALREADY_EXISTS": "This agent is already published as “{name}”. Refresh the published template instead.",
+    "PUBLISHED_SKILL_SLUG_TAKEN": "Published skill slug {slug} already exists.",
+    "PUBLISHED_SKILL_ALREADY_EXISTS": "This skill is already published as “{name}”. Refresh the published skill instead.",
     "OIDC_BAD_REQUEST": "Invalid OIDC request: {detail}",
     "SSO_IDENTITY_TAKEN": "This login is already linked to another Octop account.",
     "SSO_UNBIND_REQUIRES_PASSWORD": "Set a password before unlinking single sign-on.",

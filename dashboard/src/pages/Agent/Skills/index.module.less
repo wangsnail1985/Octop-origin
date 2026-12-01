@@ -733,6 +733,25 @@
   margin-bottom: 16px;
 }
 
+.publishedBtn {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 30px;
+  height: 30px;
+  padding: 0;
+  font-size: 13px;
+  color: var(--fn-color-brand);
+  background: transparent;
+  border: none;
+  border-radius: var(--fn-radius-md, 8px);
+  cursor: pointer;
+}
+
+.publishedBtn:hover {
+  background: var(--fn-color-brand-bg, rgba(37, 99, 235, 0.08));
+}
+
 .deleteIconBtn {
   display: flex;
   align-items: center;
@@ -1056,4 +1075,9 @@
   color: var(--fn-text-secondary);
   font-size: 14px;
   text-align: center;
+}
+
+/* 技能市场页签:SkillHub / 用户分享 来源切换 */
+.plazaSourceTabs {
+  flex-shrink: 0;
 }

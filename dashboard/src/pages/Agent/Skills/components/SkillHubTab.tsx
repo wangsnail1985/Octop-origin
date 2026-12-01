@@ -1,11 +1,16 @@
 // dashboard/src/pages/Agent/Skills/components/SkillHubTab.tsx
 import { useState, useEffect, useCallback, useRef, useMemo } from "react";
-import { Button, Input, Spin, Tag, Segmented } from "antd";
+import { Button, Input, Modal, Spin, Tag, Segmented } from "antd";
 import { message } from "@/utils/antdMessage";
 
 import { CircleCheck, Download, Link, RefreshCw, Zap } from "lucide-react";
 import { useTranslation } from "react-i18next";
 import { request } from "../../../../api/request";
+import {
+  publishedSkillsApi,
+  type PublishedSkill,
+} from "../../../../api/modules/publishedSkills";
+import PublishedSkillCard from "./PublishedSkillCard";
 import { apiErrorMessage } from "../../../../utils/apiError";
 import { SkillHubDetailDrawer } from "./SkillHubDetailDrawer";
 import type { SkillHubSkill } from "./SkillHubDetailDrawer";
@@ -125,11 +130,16 @@ export default function SkillHubTab({
   const [drawerOpen, setDrawerOpen] = useState(false);
   const [installingSlug, setInstallingSlug] = useState<string | null>(null);
   const [installedSlugs, setInstalledSlugs] = useState<Set<string>>(new Set());
+  const [source, setSource] = useState<"hub" | "published">("hub");
+  const [publishedSkills, setPublishedSkills] = useState<PublishedSkill[]>([]);
+  const [publishedLoading, setPublishedLoading] = useState(false);
+  const [installingId, setInstallingId] = useState<string | null>(null);
   const debounceTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const abortRef = useRef<AbortController | null>(null);
 
   const agentId = target?.type === "agent" ? target.agentId : undefined;
   const packageId = target?.type === "package" ? target.packageId : undefined;
+  const showSourceSwitch = target?.type === "agent" && !onPick;
 
   const browseTarget = useMemo<SkillInstallTarget>(() => {
     if (target?.type === "browse") {
@@ -311,6 +321,76 @@ export default function SkillHubTab({
     [installTarget, installingSlug, onInstalled, onPick, t],
   );
 
+  const fetchPublished = useCallback(async () => {
+    setPublishedLoading(true);
+    try {
+      setPublishedSkills(await publishedSkillsApi.list());
+    } catch (err) {
+      message.error(apiErrorMessage(err, t("skills.installFailed"), t));
+    } finally {
+      setPublishedLoading(false);
+    }
+  }, [t]);
+
+  useEffect(() => {
+    if (showSourceSwitch && source === "published") void fetchPublished();
+  }, [showSourceSwitch, source, fetchPublished]);
+
+  const doInstallPublished = useCallback(
+    async (skill: PublishedSkill, overwrite: boolean) => {
+      if (!agentId) return;
+      setInstallingId(skill.id);
+      try {
+        const result = await publishedSkillsApi.install(skill.id, {
+          target_agent_id: agentId,
+          overwrite,
+        });
+        if (result?.installed) {
+          message.success(t("skills.installSuccess"));
+          setInstalledSlugs(
+            (prev) => new Set([...prev, skill.source_skill_slug]),
+          );
+          onInstalled?.();
+        }
+      } catch (err) {
+        message.error(apiErrorMessage(err, t("skills.installFailed"), t));
+      } finally {
+        setInstallingId(null);
+      }
+    },
+    [agentId, onInstalled, t],
+  );
+
+  const handleInstallPublished = useCallback(
+    (skill: PublishedSkill) => {
+      if (!agentId) {
+        message.warning(t("skills.noAgentSelected"));
+        return;
+      }
+      if (installedSlugs.has(skill.source_skill_slug)) {
+        Modal.confirm({
+          title: t("skills.plazaOverwriteTitle"),
+          content: t("skills.plazaOverwriteContent"),
+          onOk: () => doInstallPublished(skill, true),
+        });
+        return;
+      }
+      void doInstallPublished(skill, false);
+    },
+    [agentId, installedSlugs, doInstallPublished, t],
+  );
+
+  const visiblePublishedSkills = useMemo(() => {
+    const keyword = searchKeyword.trim().toLowerCase();
+    if (!keyword) return publishedSkills;
+    return publishedSkills.filter((skill) =>
+      [skill.name, skill.description, skill.creator_username ?? ""]
+        .join(" ")
+        .toLowerCase()
+        .includes(keyword),
+    );
+  }, [publishedSkills, searchKeyword]);
+
   const displaySkills = useMemo(() => {
     const base = searchKeyword ? hubSkills : rankings[activeRanking] ?? [];
     return base.slice().sort((a, b) => {
@@ -324,6 +404,74 @@ export default function SkillHubTab({
     setSelectedSkill(skill);
     setDrawerOpen(true);
   };
+
+  if (showSourceSwitch && source === "published") {
+    return (
+      <div className={styles.skillHubContainer}>
+        <div className={styles.skillHubToolbar}>
+          <Segmented
+            value={source}
+            onChange={(v) => setSource(v as "hub" | "published")}
+            options={[
+              { value: "hub", label: t("skills.plazaSourceHub") },
+              { value: "published", label: t("skills.plazaSourcePublished") },
+            ]}
+            className={styles.plazaSourceTabs}
+          />
+          <Input
+            className={styles.skillHubSearch}
+            placeholder={t("skills.searchSkillHub")}
+            value={searchKeyword}
+            onChange={(e) => setSearchKeyword(e.target.value)}
+            allowClear
+          />
+          <Button
+            icon={<RefreshCw size={14} />}
+            type="text"
+            size="small"
+            style={{ color: "var(--fn-text-tertiary)" }}
+            onClick={() => void fetchPublished()}
+          >
+            {t("common.refresh")}
+          </Button>
+        </div>
+        {publishedLoading ? (
+          <div
+            style={{
+              display: "flex",
+              justifyContent: "center",
+              alignItems: "center",
+              minHeight: 200,
+            }}
+          >
+            <Spin size="large" />
+          </div>
+        ) : visiblePublishedSkills.length === 0 ? (
+          <div
+            style={{
+              color: "var(--fn-text-tertiary)",
+              textAlign: "center",
+              padding: "40px 0",
+            }}
+          >
+            {t("skills.plazaEmpty")}
+          </div>
+        ) : (
+          <div className={styles.hubGrid}>
+            {visiblePublishedSkills.map((skill) => (
+              <PublishedSkillCard
+                key={skill.id}
+                skill={skill}
+                installed={installedSlugs.has(skill.source_skill_slug)}
+                installing={installingId === skill.id}
+                onInstall={() => handleInstallPublished(skill)}
+              />
+            ))}
+          </div>
+        )}
+      </div>
+    );
+  }
 
   if (loading && !searchKeyword) {
     return (
@@ -368,6 +516,17 @@ export default function SkillHubTab({
   return (
     <div className={styles.skillHubContainer}>
       <div className={styles.skillHubToolbar}>
+        {showSourceSwitch ? (
+          <Segmented
+            value={source}
+            onChange={(v) => setSource(v as "hub" | "published")}
+            options={[
+              { value: "hub", label: t("skills.plazaSourceHub") },
+              { value: "published", label: t("skills.plazaSourcePublished") },
+            ]}
+            className={styles.plazaSourceTabs}
+          />
+        ) : null}
         <Input
           className={styles.skillHubSearch}
           placeholder={t("skills.searchSkillHub")}

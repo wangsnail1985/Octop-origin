@@ -33,6 +33,8 @@ export interface SkillSpec {
   emoji?: string;
   /** Persisted SkillHub marketplace icon. */
   iconUrl?: string;
+  /** Set when this workspace skill is published to the skill plaza. */
+  published_skill_id?: string | null;
   /** ``metadata.octop.label`` when the API keeps the localized map. */
   label?:
     | string
@@ -59,6 +61,7 @@ interface ServerSummary {
   kind?: "workspace" | "builtin" | "package";
   emoji?: string;
   icon_url?: string;
+  published_skill_id?: string | null;
   /** ``metadata.octop.label`` map (zh/en) when not yet folded into ``name``. */
   label?:
     | string
@@ -90,6 +93,7 @@ const toSpec = (row: ServerSummary): SkillSpec => ({
       : "workspace",
   emoji: row.emoji,
   iconUrl: row.icon_url,
+  published_skill_id: row.published_skill_id ?? null,
   label: row.label,
   displayName: row.display_name,
 });

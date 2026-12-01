@@ -75,6 +75,11 @@ class PathLayout:
         return self.root / "published_experts"
 
     @property
+    def published_skills_dir(self) -> Path:
+        """User-published skill snapshots: ``~/.octop/published_skills/``."""
+        return self.root / "published_skills"
+
+    @property
     def skill_packages_dir(self) -> Path:
         """Global skill package content: ``~/.octop/skill-packages/``."""
         return self.root / "skill-packages"

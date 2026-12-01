@@ -52,6 +52,21 @@ from octop.infra.agents.manager import (
 )
 from octop.infra.errors import ErrorCode, OctopError
 from octop.infra.skills.presentation import apply_skill_presentation
+from octop.infra.skills.published_skill_share import (
+    assert_can_mutate_published_skill,
+)
+from octop.infra.skills.published_skill_share import (
+    install_published_skill as install_published_skill_snapshot,
+)
+from octop.infra.skills.published_skill_share import (
+    publish_skill as publish_skill_snapshot,
+)
+from octop.infra.skills.published_skill_share import (
+    refresh_published_skill as refresh_published_skill_snapshot,
+)
+from octop.infra.skills.published_skill_share import (
+    unpublish_published_skill as unpublish_published_skill_snapshot,
+)
 from octop.infra.skills.skill_archive import build_skill_zip, build_skills_zip
 from octop.infra.skills.skill_package_store import SkillPackageStore, normalize_copy_policy
 from octop.infra.skills.skill_packages import (
@@ -257,13 +272,21 @@ async def list_skills(
 ) -> list[dict[str, Any]]:
     await _ctx(agent_id, user=user, as_user=as_user, server=server, owner_only=False)
     assert server.app_runtime is not None
-    return cast(
+    summaries = cast(
         list[dict[str, Any]],
         await server.app_runtime.agent_registry.list_skill_summaries(
             agent_id,
             locale=resolve_request_locale(request),
         ),
     )
+    published_by_slug = {
+        row.source_skill_slug: row.id
+        for row in server.services.published_skill_repo.list_by_source_agent(agent_id)
+    }
+    for summary in summaries:
+        if summary.get("kind") == "workspace":
+            summary["published_skill_id"] = published_by_slug.get(summary.get("slug"))
+    return summaries
 
 
 class SkillPackageMountBody(BaseModel):
@@ -1250,3 +1273,194 @@ async def hub_install_skill(
         "enabled": body.enable,
         "transport": transport,
     }
+
+
+# --- published skills (技能广场 · 用户分享) ------------------------------
+
+
+class PublishSkillBody(BaseModel):
+    name: str | None = None
+    description: str | None = None
+    icon_url: str | None = None
+
+
+class InstallPublishedSkillBody(BaseModel):
+    target_agent_id: str
+    overwrite: bool = False
+
+
+def _published_skill_summary(row: Any, server: Any) -> dict[str, Any]:
+    creator_username: str | None = None
+    try:
+        creator = server.services.user_repo.get(int(row.created_by))
+    except ValueError:
+        creator = None
+    if creator is not None:
+        creator_username = creator.username
+    return {
+        "id": row.id,
+        "slug": row.slug,
+        "name": row.name,
+        "description": row.description,
+        "created_by": row.created_by,
+        "creator_username": creator_username,
+        "source_agent_id": row.source_agent_id,
+        "source_skill_slug": row.source_skill_slug,
+        "icon_url": row.icon_url or None,
+        "created_at": row.created_at,
+        "updated_at": row.updated_at,
+    }
+
+
+@router.post(
+    "/agents/{agent_id}/skills/{name}/publish",
+    status_code=201,
+    summary="Publish a workspace skill to the skill plaza",
+)
+async def publish_workspace_skill(
+    agent_id: str,
+    name: str,
+    request: Request,
+    body: PublishSkillBody | None = None,
+    user: Any = Depends(require_permission("skills")),
+    server: Any = Depends(get_server),
+) -> dict[str, Any]:
+    """Snapshot an owned workspace skill; every signed-in user can install it."""
+    locale = resolve_request_locale(request)
+    ctx = await _ctx(agent_id, user=user, as_user=None, server=server)
+    body = body or PublishSkillBody()
+    try:
+        row = await publish_skill_snapshot(
+            repo=server.services.published_skill_repo,
+            control_file_repo=server.services.control_file_repo,
+            workspace=ctx.workspace,
+            source_agent_id=agent_id,
+            source_skill_slug=name,
+            user=user,
+            name=body.name,
+            description=body.description,
+            icon_url=body.icon_url,
+        )
+    except OctopError as exc:
+        if exc.code is ErrorCode.PUBLISHED_SKILL_ALREADY_EXISTS:
+            raise OctopError.localized(
+                exc.code,
+                locale,
+                name=exc.details.get("name", ""),
+                status=409,
+                details=exc.details,
+            ) from exc
+        if exc.code is ErrorCode.NOT_FOUND:
+            raise OctopError(ErrorCode.NOT_FOUND, f"skill '{name}' not found", status=404) from exc
+        raise
+    except SkillTransferNotFound as exc:
+        raise OctopError(ErrorCode.NOT_FOUND, f"skill '{name}' not found", status=404) from exc
+    return _published_skill_summary(row, server)
+
+
+@router.get(
+    "/skills/published",
+    summary="List skills published by users (skill plaza)",
+)
+async def list_published_skills(
+    user: Any = Depends(current_user),
+    server: Any = Depends(get_server),
+) -> list[dict[str, Any]]:
+    """List user-published skill snapshots available for private installation."""
+    return [
+        _published_skill_summary(row, server)
+        for row in server.services.published_skill_repo.list_all()
+    ]
+
+
+@router.post(
+    "/skills/published/{published_skill_id}/install",
+    summary="Install a published skill into an owned agent workspace",
+)
+async def install_published_skill_endpoint(
+    published_skill_id: str,
+    body: InstallPublishedSkillBody,
+    request: Request,
+    user: Any = Depends(require_permission("skills")),
+    server: Any = Depends(get_server),
+) -> dict[str, Any]:
+    from octop.infra.skills.install import (  # noqa: PLC0415
+        SkillAlreadyExistsError,
+    )
+
+    locale = resolve_request_locale(request)
+    repo = server.services.published_skill_repo
+    row = repo.get(published_skill_id)
+    if row is None:
+        raise OctopError(ErrorCode.NOT_FOUND, "published skill not found", status=404)
+    ctx = await _ctx(body.target_agent_id, user=user, as_user=None, server=server)
+    target = _AgentWorkspaceInstallTarget(
+        workspace=ctx.workspace,
+        config=ctx.config,
+        server=server,
+        agent_id=body.target_agent_id,
+    )
+    try:
+        package = await install_published_skill_snapshot(
+            repo=repo,
+            control_file_repo=server.services.control_file_repo,
+            row=row,
+            target=target,
+            overwrite=body.overwrite,
+        )
+    except SkillAlreadyExistsError as exc:
+        raise OctopError.localized(
+            ErrorCode.SKILL_ALREADY_EXISTS,
+            locale,
+            name=exc.slug,
+        ) from exc
+    return {"installed": True, "name": package.slug, "enabled": True}
+
+
+@router.post(
+    "/skills/published/{published_skill_id}/refresh",
+    summary="Refresh a published skill snapshot from its source skill",
+)
+async def refresh_published_skill_endpoint(
+    published_skill_id: str,
+    user: Any = Depends(require_permission("skills")),
+    server: Any = Depends(get_server),
+) -> dict[str, Any]:
+    repo = server.services.published_skill_repo
+    row = repo.get(published_skill_id)
+    if row is None:
+        raise OctopError(ErrorCode.NOT_FOUND, "published skill not found", status=404)
+    assert_can_mutate_published_skill(row, user)
+    if not row.source_agent_id:
+        raise OctopError(ErrorCode.NOT_FOUND, "published skill has no source agent", status=404)
+    ctx = await _ctx(row.source_agent_id, user=user, as_user=None, server=server)
+    row = await refresh_published_skill_snapshot(
+        repo=repo,
+        control_file_repo=server.services.control_file_repo,
+        workspace=ctx.workspace,
+        row=row,
+    )
+    return _published_skill_summary(row, server)
+
+
+@router.delete(
+    "/skills/published/{published_skill_id}",
+    status_code=204,
+    summary="Unpublish a skill",
+)
+async def unpublish_published_skill_endpoint(
+    published_skill_id: str,
+    user: Any = Depends(require_permission("skills")),
+    server: Any = Depends(get_server),
+) -> Response:
+    repo = server.services.published_skill_repo
+    row = repo.get(published_skill_id)
+    if row is None:
+        raise OctopError(ErrorCode.NOT_FOUND, "published skill not found", status=404)
+    unpublish_published_skill_snapshot(
+        repo=repo,
+        control_file_repo=server.services.control_file_repo,
+        row=row,
+        user=user,
+    )
+    return Response(status_code=204)

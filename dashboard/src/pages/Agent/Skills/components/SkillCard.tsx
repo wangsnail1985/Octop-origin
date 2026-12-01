@@ -1,4 +1,4 @@
-import { Checkbox } from "antd";
+import { Checkbox, Dropdown } from "antd";
 import {
   Archive,
   Code2,
@@ -9,6 +9,7 @@ import {
   Presentation,
   Sparkles,
   Trash2,
+  Upload,
 } from "lucide-react";
 import { useTranslation } from "react-i18next";
 import cx from "classnames";
@@ -32,6 +33,12 @@ interface SkillCardProps {
   onToggleSelected?: () => void;
   /** When false, hide the enable/disable action (e.g. package not mounted). */
   showEnableToggle?: boolean;
+  /** Set when this custom skill is published to the skill plaza. */
+  publishedSkillId?: string | null;
+  /** Publish this skill to the skill plaza (custom skills only). */
+  onPublish?: (e: React.MouseEvent) => void;
+  /** Refresh / unpublish an already-published skill. */
+  onPublishedManage?: (action: "refresh" | "unpublish") => void;
 }
 
 /**
@@ -192,6 +199,9 @@ export function SkillCard({
   selected = false,
   onToggleSelected,
   showEnableToggle = true,
+  publishedSkillId,
+  onPublish,
+  onPublishedManage,
 }: SkillCardProps) {
   const { t } = useTranslation();
   const skillDisplayName = useSkillDisplayName();
@@ -297,6 +307,48 @@ export function SkillCard({
 
           {(isCustomized && onDelete) || showEnableToggle ? (
             <div className={styles.footerActions}>
+              {isCustomized && onPublish ? (
+                publishedSkillId ? (
+                  <Dropdown
+                    trigger={["click"]}
+                    menu={{
+                      items: [
+                        { key: "refresh", label: t("skills.publishedRefresh") },
+                        {
+                          key: "unpublish",
+                          label: t("skills.publishedUnpublish"),
+                          danger: true,
+                        },
+                      ],
+                      onClick: ({ key }) =>
+                        onPublishedManage?.(key as "refresh" | "unpublish"),
+                    }}
+                  >
+                    <button
+                      type="button"
+                      className={styles.publishedBtn}
+                      aria-label={t("skills.published")}
+                      title={t("skills.published")}
+                      onClick={(e) => e.stopPropagation()}
+                    >
+                      <Upload size={14} />
+                    </button>
+                  </Dropdown>
+                ) : (
+                  <button
+                    type="button"
+                    className={styles.deleteIconBtn}
+                    aria-label={t("skills.publishAction")}
+                    title={t("skills.publishAction")}
+                    onClick={(e) => {
+                      e.stopPropagation();
+                      onPublish(e);
+                    }}
+                  >
+                    <Upload size={14} />
+                  </button>
+                )
+              ) : null}
               {isCustomized && onDelete && (
                 <button
                   type="button"

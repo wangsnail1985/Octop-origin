@@ -18,7 +18,13 @@ _AVATAR_PATHS = AVATAR_RELPATHS + LEGACY_AVATAR_RELPATHS
 _LOCAL_ADOPTED = "published_experts.local_adopted"
 
 
-def persist_snapshot_dir(repo: ControlFileRepo, expert_id: str, directory: Path) -> None:
+def persist_snapshot_dir(
+    repo: ControlFileRepo,
+    expert_id: str,
+    directory: Path,
+    *,
+    namespace: str = ControlFileRepo.PUBLISHED_EXPERT,
+) -> None:
     """Replace the stored snapshot with the files under *directory*."""
     payloads: list[tuple[str, bytes]] = []
     if directory.is_dir():
@@ -33,12 +39,18 @@ def persist_snapshot_dir(repo: ControlFileRepo, expert_id: str, directory: Path)
                 except OSError:
                     continue
                 payloads.append((path.relative_to(directory).as_posix(), payload))
-    repo.replace_tree(ControlFileRepo.PUBLISHED_EXPERT, expert_id, payloads)
+    repo.replace_tree(namespace, expert_id, payloads)
 
 
-def materialize_snapshot(repo: ControlFileRepo, expert_id: str, dest: Path) -> bool:
+def materialize_snapshot(
+    repo: ControlFileRepo,
+    expert_id: str,
+    dest: Path,
+    *,
+    namespace: str = ControlFileRepo.PUBLISHED_EXPERT,
+) -> bool:
     """Write the stored snapshot to *dest*. Return whether any file existed."""
-    files = repo.list_files(ControlFileRepo.PUBLISHED_EXPERT, expert_id)
+    files = repo.list_files(namespace, expert_id)
     if not files:
         return False
     if dest.exists():
@@ -82,8 +94,13 @@ def published_skill_count(repo: ControlFileRepo, expert_id: str) -> int:
     return count
 
 
-def delete_snapshot(repo: ControlFileRepo, expert_id: str) -> None:
-    repo.delete_owner(ControlFileRepo.PUBLISHED_EXPERT, expert_id)
+def delete_snapshot(
+    repo: ControlFileRepo,
+    expert_id: str,
+    *,
+    namespace: str = ControlFileRepo.PUBLISHED_EXPERT,
+) -> None:
+    repo.delete_owner(namespace, expert_id)
 
 
 def adopt_local_snapshots(repo: ControlFileRepo, settings: SettingsRepo, root: Path) -> None:
