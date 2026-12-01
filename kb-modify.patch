@@ -58607,6 +58607,155 @@ index c4321a13..1dfbdb33 100644
    group_ids?: string[];
    copy_policy?: "snapshot" | "lock" | "deny";
    allow_download?: boolean;
+diff --git a/dashboard/src/components/AgentSelector.module.less b/dashboard/src/components/AgentSelector.module.less
+index 7ff90dcf..36a9ffa6 100644
+--- a/dashboard/src/components/AgentSelector.module.less
++++ b/dashboard/src/components/AgentSelector.module.less
+@@ -255,3 +255,49 @@
+   color: var(--fn-text-tertiary);
+   line-height: 1.3;
+ }
++
++/* dropdown 变体:对话页 sessionScopeCreate 同款触发按钮(按钮+头像+名称+caret) */
++.dropdownTrigger {
++  display: inline-flex;
++  align-items: center;
++  gap: 6px;
++  height: 30px;
++  padding: 0 0.7em 0 10px;
++  border: 1px solid var(--fn-border-secondary, rgba(0, 0, 0, 0.08));
++  border-radius: 8px;
++  background: var(--fn-bg-secondary, rgba(0, 0, 0, 0.04));
++  color: var(--fn-text-secondary);
++  font-size: 12px;
++  line-height: 1;
++  cursor: pointer;
++}
++
++.dropdownTrigger:hover {
++  color: var(--fn-text-primary);
++  border-color: var(--fn-color-brand);
++}
++
++.dropdownTrigger:focus-visible {
++  outline: 2px solid var(--fn-color-brand);
++  outline-offset: 1px;
++}
++
++.dropdownPicked {
++  display: inline-flex;
++  align-items: center;
++  gap: 6px;
++  min-width: 0;
++}
++
++.dropdownName {
++  max-width: 200px;
++  overflow: hidden;
++  color: var(--fn-text-primary);
++  text-overflow: ellipsis;
++  white-space: nowrap;
++}
++
++.dropdownCaret {
++  flex-shrink: 0;
++  color: var(--fn-text-tertiary);
++}
+diff --git a/dashboard/src/components/AgentSelector.tsx b/dashboard/src/components/AgentSelector.tsx
+index e87d1e41..3e7ad05e 100644
+--- a/dashboard/src/components/AgentSelector.tsx
++++ b/dashboard/src/components/AgentSelector.tsx
+@@ -27,8 +27,8 @@ import styles from "./AgentSelector.module.less";
+ interface AgentSelectorProps {
+   style?: React.CSSProperties;
+   className?: string;
+-  /** bar = chip row, more only on overflow; select = dropdown. */
+-  variant?: "auto" | "select" | "bar";
++  /** bar = chip row, more only on overflow; select = dropdown Select; dropdown = chat-style trigger button + menu. */
++  variant?: "auto" | "select" | "bar" | "dropdown";
+   showLabel?: boolean;
+   /**
+    * Include owned team hosts (memory / channels). Other pages stay
+@@ -243,7 +243,7 @@ export default function AgentSelector({
+   const activeIsHiddenManaged = Boolean(
+     hideManaged && activeAgent?.kind === "managed",
+   );
+-  const useBar = variant !== "select";
++  const useBar = variant === "auto" || variant === "bar";
+   const currentId =
+     chosenId ?? (controlled ? undefined : selectable[0]?.agent_id);
+   const barRef = useRef<HTMLDivElement>(null);
+@@ -343,6 +343,22 @@ export default function AgentSelector({
+     }))
+     .filter((group) => group.agents.length > 0);
+   const showMore = overflowGroups.length > 0;
++  const dropdownItems: MenuProps["items"] = showGroupLabels
++    ? labeledGroups.map((group) => ({
++        type: "group",
++        key: `${group.key}-${group.label}`,
++        label: group.disconnected
++          ? `${group.label} · ${disconnectedLabel}`
++          : group.label,
++        children: group.agents.map((agent) => ({
++          key: agent.agent_id,
++          label: moreItemLabel(agent, disconnectedLabel),
++        })),
++      }))
++    : selectable.map((agent) => ({
++        key: agent.agent_id,
++        label: moreItemLabel(agent, disconnectedLabel),
++      }));
+   const moreItems: MenuProps["items"] = showGroupLabels
+     ? overflowGroups.map((group) => ({
+         type: "group",
+@@ -400,7 +416,46 @@ export default function AgentSelector({
+           <span className={styles.label}>{heading}</span>
+         ) : null}
+ 
+-        {useBar ? (
++        {variant === "dropdown" ? (
++          <Dropdown
++            trigger={["click"]}
++            menu={{
++              className: styles.moreMenu,
++              items: dropdownItems,
++              onClick: ({ key }) => commit(key),
++              selectedKeys: currentId ? [currentId] : undefined,
++            }}
++          >
++            <button
++              type="button"
++              className={cx("octop-dropdown-trigger", styles.dropdownTrigger)}
++              aria-haspopup="menu"
++              title={activeAgent?.description ?? activeAgent?.name ?? heading}
++            >
++              <span className={styles.dropdownPicked}>
++                {activeAgent ? (
++                  <>
++                    <AgentIcon
++                      agent={activeAgent}
++                      size={16}
++                      className={styles.chipIcon}
++                    />
++                    <span className={styles.dropdownName}>
++                      {activeAgent.name}
++                    </span>
++                  </>
++                ) : (
++                  <span className={styles.dropdownName}>{heading}</span>
++                )}
++              </span>
++              <ChevronDown
++                size={14}
++                aria-hidden
++                className={styles.dropdownCaret}
++              />
++            </button>
++          </Dropdown>
++        ) : useBar ? (
+           selectable.length > 0 ? (
+             <div className={styles.bar} ref={barRef}>
+               <div className={styles.measure} ref={measureRef} aria-hidden>
 diff --git a/dashboard/src/components/AvatarDropdown.tsx b/dashboard/src/components/AvatarDropdown.tsx
 index 79991fba..01de1496 100644
 --- a/dashboard/src/components/AvatarDropdown.tsx
@@ -58871,6 +59020,38 @@ index 93f79ef5..0344aeeb 100644
        onDeleteActive={handleDeleteActive}
        onRenameActive={handleRenameActive}
        onPinActive={handlePinActive}
+diff --git a/dashboard/src/layouts/PageShell.tsx b/dashboard/src/layouts/PageShell.tsx
+index 95d0313d..b0301aac 100644
+--- a/dashboard/src/layouts/PageShell.tsx
++++ b/dashboard/src/layouts/PageShell.tsx
+@@ -37,6 +37,8 @@ interface PageShellProps {
+   pathTabs?: PathTabsConfig;
+   /** Render agent picker below the title row, outside the scrollable content card. */
+   agentScoped?: boolean;
++  /** Replace the default AgentSelector inside the agent bar (e.g. skills page embeds its tabs there). */
++  agentBarContent?: React.ReactNode;
+   /** Include team hosts in the agent picker (memory / channels). */
+   showTeams?: boolean;
+   /** Omit managed experts from the agent picker (tools / plugins / MBTI). */
+@@ -97,6 +99,7 @@ function PageShell({
+   actions,
+   pathTabs,
+   agentScoped,
++  agentBarContent,
+   showTeams,
+   hideManaged,
+   fill,
+@@ -182,7 +185,9 @@ function PageShell({
+ 
+       {agentScoped && (
+         <div className={styles.agentBar}>
+-          <AgentSelector showTeams={showTeams} hideManaged={hideManaged} />
++          {agentBarContent ?? (
++            <AgentSelector showTeams={showTeams} hideManaged={hideManaged} />
++          )}
+         </div>
+       )}
+ 
 diff --git a/dashboard/src/layouts/Sidebar.module.less b/dashboard/src/layouts/Sidebar.module.less
 index 01b93273..3d9cd523 100644
 --- a/dashboard/src/layouts/Sidebar.module.less
@@ -59403,6 +59584,122 @@ index b20d042e..00db70a1 100644
                      setConnectorGroupIds(
                        next.visibility === "groups" ? next.groupIds : [],
                      );
+diff --git a/dashboard/src/pages/Agent/Personalization/index.module.less b/dashboard/src/pages/Agent/Personalization/index.module.less
+index 2e64718d..33debade 100644
+--- a/dashboard/src/pages/Agent/Personalization/index.module.less
++++ b/dashboard/src/pages/Agent/Personalization/index.module.less
+@@ -14,3 +14,21 @@
+   flex-direction: column;
+   display: flex;
+ }
++
++/* 技能页专家栏:左下拉选专家,右侧四个技能页签 */
++.agentBarSkills {
++  display: flex;
++  align-items: center;
++  gap: 12px;
++  min-width: 0;
++  width: 100%;
++}
++
++.agentBarSkills > :global(.ant-tabs) {
++  margin-left: auto;
++  margin-bottom: 0;
++}
++
++.agentBarSkills > :global(.ant-tabs) .ant-tabs-nav {
++  margin-bottom: 0;
++}
+diff --git a/dashboard/src/pages/Agent/Personalization/index.tsx b/dashboard/src/pages/Agent/Personalization/index.tsx
+index 42590114..c494fd7f 100644
+--- a/dashboard/src/pages/Agent/Personalization/index.tsx
++++ b/dashboard/src/pages/Agent/Personalization/index.tsx
+@@ -1,4 +1,4 @@
+-import { useCallback, useMemo, type ReactNode } from "react";
++import { useCallback, useMemo, useState, type ReactNode } from "react";
+ import { useTranslation } from "react-i18next";
+ import { Alert, Empty } from "antd";
+ import {
+@@ -11,6 +11,8 @@ import {
+   Wrench,
+ } from "lucide-react";
+ import PageShell, { pageShellStyles } from "../../../layouts/PageShell";
++import AgentSelector from "../../../components/AgentSelector";
++import TabBar from "../../../components/TabLabel/TabBar";
+ import { useAgent } from "../../../context/AgentContext";
+ import { useIsMobile } from "../../../hooks/useIsMobile";
+ import { usePathTabs } from "../../../hooks/usePathTabs";
+@@ -20,7 +22,10 @@ import {
+   userCanKey,
+ } from "../../../utils/permissions";
+ import { isTeamAgent } from "../../../utils/teamAgent";
+-import SkillsTabs from "../Skills/components/SkillsTabs";
++import SkillsTabs, {
++  buildSkillsTabs,
++  type SkillsTab,
++} from "../Skills/components/SkillsTabs";
+ import ToolsTabs from "../Tools/ToolsTabs";
+ import SubagentManager from "../../Experts/components/SubagentManager";
+ import MBTISelector from "./components/MBTISelector";
+@@ -101,6 +106,19 @@ export default function PersonalizationPage() {
+   const pageTitle = `${t("personalization.title")} / ${t(
+     `personalization.tabs.${activeTab}`,
+   )}`;
++  // 技能页的四个页签提升到专家栏右侧:页签状态与过滤列表在此统一持有。
++  const [skillsTab, setSkillsTab] = useState<SkillsTab>("custom");
++  const remoteSkillsAgent = Boolean(activeAgentId?.startsWith("bridge:"));
++  const skillTabs = useMemo(
++    () => buildSkillsTabs(user, remoteSkillsAgent),
++    [user, remoteSkillsAgent],
++  );
++  const resolvedSkillsTab: SkillsTab = skillTabs.some(
++    (tab) => tab.key === skillsTab,
++  )
++    ? skillsTab
++    : skillTabs[0]?.key ?? "custom";
++
+   const showTeams = activeTab === "memory" || activeTab === "channels";
+   const hideManaged = activeTab === "mbti";
+   const expertOnlyBlocked = isTeamAgent(activeAgent) && !showTeams;
+@@ -133,6 +151,24 @@ export default function PersonalizationPage() {
+       title={pageTitle}
+       subtitle={t("personalization.description")}
+       agentScoped
++      agentBarContent={
++        activeTab === "skills" ? (
++          <div className={styles.agentBarSkills}>
++            <AgentSelector
++              variant="dropdown"
++              showTeams={showTeams}
++              hideManaged={hideManaged}
++            />
++            {skillTabs.length > 0 ? (
++              <TabBar
++                tabs={skillTabs}
++                activeKey={resolvedSkillsTab}
++                onChange={setSkillsTab}
++              />
++            ) : null}
++          </div>
++        ) : undefined
++      }
+       showTeams={showTeams}
+       hideManaged={hideManaged}
+       fill={!isMobile}
+@@ -166,7 +202,12 @@ export default function PersonalizationPage() {
+           >
+             {expertOnly(
+               <div className={pageShellStyles.fillChild}>
+-                <SkillsTabs agentId={activeAgentId} />
++                <SkillsTabs
++                  agentId={activeAgentId}
++                  tabs={skillTabs}
++                  activeTab={resolvedSkillsTab}
++                  onTabChange={setSkillsTab}
++                />
+               </div>,
+             )}
+           </div>
 diff --git a/dashboard/src/pages/Agent/Skills/components/SkillDrawer.tsx b/dashboard/src/pages/Agent/Skills/components/SkillDrawer.tsx
 index fc7f813f..29571f40 100644
 --- a/dashboard/src/pages/Agent/Skills/components/SkillDrawer.tsx
@@ -59447,6 +59744,112 @@ index c1fe00fc..d147bc87 100644
            </button>
          </Tooltip>
        </div>
+diff --git a/dashboard/src/pages/Agent/Skills/components/SkillsTabs.tsx b/dashboard/src/pages/Agent/Skills/components/SkillsTabs.tsx
+index 8f1020be..3906102c 100644
+--- a/dashboard/src/pages/Agent/Skills/components/SkillsTabs.tsx
++++ b/dashboard/src/pages/Agent/Skills/components/SkillsTabs.tsx
+@@ -24,7 +24,7 @@ import styles from "../index.module.less";
+ import { useCurrentUser } from "../../../../hooks/useCurrentUser";
+ import { userCan, userCanAny, PERM } from "../../../../utils/permissions";
+ 
+-type SkillsTab = "custom" | "builtin" | "skillhub" | "packages";
++export type SkillsTab = "custom" | "builtin" | "skillhub" | "packages";
+ 
+ const SKILL_TABS: TabBarItem<SkillsTab>[] = [
+   { key: "custom", labelKey: "skills.customizedSkills", icon: Sparkles },
+@@ -33,31 +33,50 @@ const SKILL_TABS: TabBarItem<SkillsTab>[] = [
+   { key: "packages", labelKey: "skills.skillPackages", icon: Package },
+ ];
+ 
++/** Permission-filtered tab list, shared with the agent-bar nav on the skills page. */
++export function buildSkillsTabs(
++  currentUser: ReturnType<typeof useCurrentUser>,
++  remoteAgent: boolean,
++): TabBarItem<SkillsTab>[] {
++  const canSkillPackages = userCanAny(currentUser, PERM.skillPackages);
++  return SKILL_TABS.filter((tab) => {
++    if (tab.key === "custom") return userCan(currentUser, "skills");
++    if (tab.key === "builtin") return userCan(currentUser, "skill_builtin");
++    if (tab.key === "skillhub") return userCan(currentUser, "skill_market");
++    return canSkillPackages && !remoteAgent;
++  });
++}
++
+ interface SkillsTabsProps {
+   /** Agent whose skills are shown. */
+   agentId: string | null;
++  /**
++   * Controlled mode: the nav (TabBar) is rendered externally in the agent
++   * bar; pass the filtered list + selection and this component renders the
++   * tab content only.
++   */
++  tabs?: TabBarItem<SkillsTab>[];
++  activeTab?: SkillsTab;
++  onTabChange?: (tab: SkillsTab) => void;
+ }
+ 
+-export default function SkillsTabs({ agentId }: SkillsTabsProps) {
++export default function SkillsTabs({
++  agentId,
++  tabs: controlledTabs,
++  activeTab: controlledTab,
++  onTabChange,
++}: SkillsTabsProps) {
+   const { t } = useTranslation();
+   const currentUser = useCurrentUser();
+-  // Hide the skill-packages tab for users without the `skill_packages` permission.
+-  const canSkillPackages = userCanAny(currentUser, PERM.skillPackages);
+-  const canCustom = userCan(currentUser, "skills");
+-  const canBuiltin = userCan(currentUser, "skill_builtin");
+-  const canMarket = userCan(currentUser, "skill_market");
+   const remoteAgent = Boolean(agentId?.startsWith("bridge:"));
+-  const [activeTab, setActiveTab] = useState<SkillsTab>("custom");
+-  const tabs = useMemo(
+-    () =>
+-      SKILL_TABS.filter((tab) => {
+-        if (tab.key === "custom") return canCustom;
+-        if (tab.key === "builtin") return canBuiltin;
+-        if (tab.key === "skillhub") return canMarket;
+-        return canSkillPackages && !remoteAgent;
+-      }),
+-    [canBuiltin, canCustom, canMarket, canSkillPackages, remoteAgent],
++  const derivedTabs = useMemo(
++    () => buildSkillsTabs(currentUser, remoteAgent),
++    [currentUser, remoteAgent],
+   );
++  const tabs = controlledTabs ?? derivedTabs;
++  const [uncontrolledTab, setUncontrolledTab] = useState<SkillsTab>("custom");
++  const controlled = controlledTab !== undefined && onTabChange !== undefined;
++  const activeTab = controlled ? controlledTab : uncontrolledTab;
+   const resolvedTab = tabs.some((tab) => tab.key === activeTab)
+     ? activeTab
+     : tabs[0]?.key ?? "custom";
+@@ -76,7 +95,13 @@ export default function SkillsTabs({ agentId }: SkillsTabsProps) {
+ 
+   return (
+     <div className={styles.skillsTabs}>
+-      <TabBar tabs={tabs} activeKey={resolvedTab} onChange={setActiveTab} />
++      {controlled ? null : (
++        <TabBar
++          tabs={tabs}
++          activeKey={resolvedTab}
++          onChange={(tab) => setUncontrolledTab(tab as SkillsTab)}
++        />
++      )}
+ 
+       <div className={styles.skillsTabsContent}>
+         {resolvedTab === "custom" || resolvedTab === "builtin" ? (
+@@ -92,7 +117,9 @@ export default function SkillsTabs({ agentId }: SkillsTabsProps) {
+           )
+         ) : resolvedTab === "skillhub" && agentId ? (
+           <SkillHubTab key={agentId} target={{ type: "agent", agentId }} />
+-        ) : resolvedTab === "packages" && agentId && canSkillPackages ? (
++        ) : resolvedTab === "packages" &&
++          agentId &&
++          tabs.some((tab) => tab.key === "packages") ? (
+           <SkillPackagesTab
+             key={agentId}
+             agentId={agentId}
 diff --git a/dashboard/src/pages/Chat/chatInputCore.partial.less b/dashboard/src/pages/Chat/chatInputCore.partial.less
 index d18f1760..04dcb79b 100644
 --- a/dashboard/src/pages/Chat/chatInputCore.partial.less
@@ -66216,17 +66619,17 @@ index 2510f8e7..b10b559e 100644
                      );
 diff --git a/kb-modify.md b/kb-modify.md
 new file mode 100644
-index 00000000..d6c7ada1
+index 00000000..c545c396
 --- /dev/null
 +++ b/kb-modify.md
-@@ -0,0 +1,511 @@
+@@ -0,0 +1,520 @@
 +# Octop 知识库检索改造说明(kb-modify)
 +
 +> 日期:2026-11-28(更新:2026-12-01)
 +> 分支:`octop-qingshan-kb`(自 `octop-qingai` @ `87999e0c` 切出,已推送 origin)
 +> 依据:`kb-1127.md`(锚点体系与多路融合检索设计)+ 追加需求(一般/高级双模式、扫描件 PDF
 +> 逐页 OCR 接入 Qwen、检索模式使用时选择、界面去上游化、全选择器部门共享)
-+> 配套补丁:`kb-modify.patch`(基线 `87999e0c` → `1740e811` 工作区全量 diff,140 个文件,+79552/-3283,
++> 配套补丁:`kb-modify.patch`(基线 `87999e0c` → `fe0d688f` 工作区全量 diff,146 个文件,+80192/-3310,
 +> `--binary` 生成、含登录背景与吉祥物等图片资产;含 kb-modify 文档、不含补丁文件自身——
 +> 本期修正旧管线把上一代补丁全文嵌进新补丁的递归膨胀,362k 行 → 约 7.2 万行)
 +
@@ -66705,6 +67108,15 @@ index 00000000..d6c7ada1
 +操作菜单)。未移植 8100 的组织标签/共享管理门控(独立服务专属概念)。
 +新增 locale 键 `knowledgeBases.baseViewList`。
 +
++### 12.17 技能页专家栏改造:下拉选专家 + 页签右置(`fe0d688f`)
++
++个性化 / 技能页专家栏从「横排 chips」改为对话页同款下拉触发按钮(头像+名称+
++caret,菜单按组列出专家);「已安装技能 / 内置技能 / 技能市场 / 技能包」四个页签
++从面板内提升到专家栏右侧(仅技能页生效,其余个性化页保持原 chips)。实现:
++`AgentSelector` 新增 `dropdown` 变体;`PageShell` 新增 `agentBarContent` 插槽;
++`SkillsTabs` 新增受控模式并导出 `buildSkillsTabs`(权限过滤逻辑共用),页签状态
++提升至个性化页。技能抽屉(SkillCatalogDrawer)等原有使用方不受影响。
++
 +## 13. 已知限制与后续方向
 +
 +- 本地后端 `root_dir` 为非根目录时,**工作区必须位于该根目录之内**,否则专家每轮对话报
@@ -66722,7 +67134,7 @@ index 00000000..d6c7ada1
 +## 14. Patch 使用
 +
 +```bash
-+# 全量补丁(基线 87999e0c → 1740e811 工作区;--binary 生成,含图片资产,不含补丁文件自身)
++# 全量补丁(基线 87999e0c → fe0d688f 工作区;--binary 生成,含图片资产,不含补丁文件自身)
 +git apply kb-modify.patch
 +
 +# 或按提交逐个应用
