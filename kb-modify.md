@@ -1,11 +1,12 @@
 # Octop 知识库检索改造说明(kb-modify)
 
-> 日期:2026-11-28(更新:2026-11-30)
+> 日期:2026-11-28(更新:2026-12-01)
 > 分支:`octop-qingshan-kb`(自 `octop-qingai` @ `87999e0c` 切出,已推送 origin)
 > 依据:`kb-1127.md`(锚点体系与多路融合检索设计)+ 追加需求(一般/高级双模式、扫描件 PDF
 > 逐页 OCR 接入 Qwen、检索模式使用时选择、界面去上游化、全选择器部门共享)
-> 配套补丁:`kb-modify.patch`(基线 `87999e0c` → `66106b87`,134 个文件,+296423/-3112,
-> `--binary` 生成、含登录背景与吉祥物等图片资产;含 kb-modify 文档自身,与上期口径一致)
+> 配套补丁:`kb-modify.patch`(基线 `87999e0c` → `52484715` 工作区全量 diff,138 个文件,+78875/-3153,
+> `--binary` 生成、含登录背景与吉祥物等图片资产;含 kb-modify 文档、不含补丁文件自身——
+> 本期修正旧管线把上一代补丁全文嵌进新补丁的递归膨胀,362k 行 → 约 7.2 万行)
 
 ---
 
@@ -424,8 +425,34 @@ c08f0d60 漏交的 Python 端:存储后端创建/更新入口的 `visibility` �
 `margin-right: 14px`(补偿 brandRow 4px 与导航行 6px+一级缩进的差值),两图标
 左边缘对齐。DOM 实测:两按钮 x 均 174,偏差 <0.5px。
 
+### 12.11 「部门可见」开放给所有角色(`52484715`)
+
+12.3/12.4 的「本部门」此前仅对自定义角色账号显示:内置 admin/user 角色不投影部门
+分组,`audience.my_sync_group_id` 为空,前端隐藏该选项(管理员账号因此看不到)。
+本改动让**所有角色(含内置)都投影部门分组**,任何账号在全部「谁可以使用」处都能
+看到并使用「部门可见」:
+
+- `infra/users/role_groups.py`:移除内置角色排除;懒投影首次建组时,把该角色全部
+  存量用户回填为成员(`user_group_member`,repo upsert 幂等);`sync_user_membership`
+  随角色变更同步内置角色成员;`resolve_department_group` 不再对内置角色报 400
+  (仅角色不存在/分组被停用时仍 400);`disable_role_group` 保留内置守卫(内置角色不可删);
+- `infra/db/repos/users.py` 新增 `user_ids_by_role()` 只读查询供回填;
+- `GET /user-groups/audience` 对内置角色返回 `my_sync_group_id`,前端组件无需改动
+  即显示第 4 个选项;文案「本部门」→「部门可见」(en "Department"),专家/技能包/
+  连接器三处 visibilityHint 末尾补充「部门可见:与你同部门(相同角色)的用户可以使用。」;
+- 权限判定复用 groups 机制,语义不变:部门可见 = 与资源所有者同角色(部门)的用户
+  可以使用。快照库实测:首次调用投影出「管理员」「用户」两组,成员回填正确
+  (admin→管理员、test2→教务处),原有「教务处」分组与成员不受影响;
+- 测试:role_groups 用例按新语义更新并新增内置投影/回填用例;audience 集成测试
+  按新响应(含 `my_sync_group_id`、同步组计入 `group_count`)更新。
+
 ## 13. 已知限制与后续方向
 
+- 本地后端 `root_dir` 为非根目录时,**工作区必须位于该根目录之内**,否则专家每轮对话报
+  「文件路径超出当前专家的存储根目录」(被拒的是专家自身系统文件 `.octop\_builtin_skills`,
+  与 AI 访问什么文件无关;启动日志伴随 `workspace artifacts path ... outside backend root_dir`
+  WARNING)。创建抽屉的「工作区目录」默认落在 `OCTOP_HOME/agents/` 下(根目录之外),
+  选择非根存储根目录时需手动把工作区改到所选根内;
 - 覆盖率拒识阈值(0.30)、RRF k(60)、树打分权重等参数沿用 kb-test 初值,建议用自有语料重调;
 - 词面路 V1 为 LIKE 全表粗筛,单库 chunk 超数万且 p95 超预算时应启用 2-gram 倒排表(设计已预留);
 - 本地 OCR/PDF 渲染依赖 `knowledge-ocr` extra(rapidocr/pymupdf);远程 OCR 仍需 pymupdf
@@ -436,7 +463,7 @@ c08f0d60 漏交的 Python 端:存储后端创建/更新入口的 `visibility` �
 ## 14. Patch 使用
 
 ```bash
-# 全量补丁(基线 87999e0c → 66106b87;--binary 生成,含图片资产)
+# 全量补丁(基线 87999e0c → 52484715 工作区;--binary 生成,含图片资产,不含补丁文件自身)
 git apply kb-modify.patch
 
 # 或按提交逐个应用
