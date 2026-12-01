@@ -63636,7 +63636,7 @@ index c3fd80ec..d905191c 100644
            groupIds={groupIds}
            extra={t("experts.visibilityHint")}
 diff --git a/dashboard/src/pages/Experts/index.tsx b/dashboard/src/pages/Experts/index.tsx
-index c0c4db6c..868c121e 100644
+index c0c4db6c..c707c479 100644
 --- a/dashboard/src/pages/Experts/index.tsx
 +++ b/dashboard/src/pages/Experts/index.tsx
 @@ -19,13 +19,11 @@
@@ -63678,15 +63678,17 @@ index c0c4db6c..868c121e 100644
  import TeamDrawer from "./components/TeamDrawer";
  import type { TeamRecord } from "../../api/modules/teams";
  import { TeamCard } from "./components/TeamCard";
-@@ -70,7 +65,6 @@ import {
+@@ -68,9 +63,7 @@ import {
+   matchesExpertLocation,
+   type ExpertLocationFilter,
  } from "../../utils/resourceAudience";
- import { ResourceAudienceFilter } from "../../components/ResourceAudienceFilter";
+-import { ResourceAudienceFilter } from "../../components/ResourceAudienceFilter";
  import { apiErrorMessage } from "../../utils/apiError";
 -import { navAllowed } from "../../utils/permissions";
  import styles from "./index.module.less";
  
  type TabKey = "my" | "teams" | "market";
-@@ -122,15 +116,9 @@ function installedExpertIdsFromAgents(
+@@ -122,15 +115,9 @@ function installedExpertIdsFromAgents(
  
  export default function ExpertsPage() {
    const { t, i18n } = useTranslation();
@@ -63702,7 +63704,35 @@ index c0c4db6c..868c121e 100644
  
    // ── Tab state ──────────────────────────────────────────────────
    // Deep links may arrive as ?tab=. Apply once, then drop the param so the
-@@ -317,7 +305,6 @@ export default function ExpertsPage() {
+@@ -146,8 +133,8 @@ export default function ExpertsPage() {
+   const [refreshing, setRefreshing] = useState(false);
+   const [searchQuery, setSearchQuery] = useState("");
+   const searchNeedle = searchQuery.trim().toLowerCase();
+-  const [locationFilter, setLocationFilter] =
+-    useState<ExpertLocationFilter>("all");
++  // 「全部/本地/云端/共享」筛选入口已移除,固定为全部。
++  const locationFilter: ExpertLocationFilter = "all";
+ 
+   const handleRefresh = useCallback(async () => {
+     setRefreshing(true);
+@@ -259,16 +246,6 @@ export default function ExpertsPage() {
+     [locationFilter, searchNeedle, teamAgents],
+   );
+ 
+-  const locationFilterControl = useMemo(
+-    () => (
+-      <ResourceAudienceFilter
+-        includeCloud
+-        value={locationFilter}
+-        onChange={(value) => setLocationFilter(value as ExpertLocationFilter)}
+-      />
+-    ),
+-    [locationFilter],
+-  );
+   const pickableExperts = useMemo(
+     () =>
+       agents.filter(
+@@ -317,7 +294,6 @@ export default function ExpertsPage() {
    const [teamDrawer, setTeamDrawer] = useState<
      { mode: "create" } | { mode: "edit"; team: OctopAgent } | null
    >(null);
@@ -63710,7 +63740,7 @@ index c0c4db6c..868c121e 100644
  
    const handleEditSaved = useCallback(
      (
-@@ -487,30 +474,6 @@ export default function ExpertsPage() {
+@@ -487,30 +463,6 @@ export default function ExpertsPage() {
                icon: <Store size={14} />,
                type: "default",
              }}
@@ -63741,7 +63771,20 @@ index c0c4db6c..868c121e 100644
            />
          </div>
        );
-@@ -553,29 +516,6 @@ export default function ExpertsPage() {
+@@ -519,12 +471,6 @@ export default function ExpertsPage() {
+     return (
+       <>
+         <div className={styles.gridToolbar}>
+-          <div className={styles.gridToolbarLeft}>
+-            <span className={styles.gridCount}>
+-              {t("experts.totalAgents", { count: visibleExpertAgents.length })}
+-            </span>
+-            {locationFilterControl}
+-          </div>
+           <div className={styles.gridToolbarRight}>
+             {toolbarSearch}
+             <Segmented
+@@ -553,29 +499,6 @@ export default function ExpertsPage() {
                ]}
              />
              {refreshButton}
@@ -63771,7 +63814,7 @@ index c0c4db6c..868c121e 100644
              <button
                className={styles.toolbarBtnPrimary}
                type="button"
-@@ -647,14 +587,12 @@ export default function ExpertsPage() {
+@@ -647,14 +570,11 @@ export default function ExpertsPage() {
      );
      // eslint-disable-next-line react-hooks/exhaustive-deps
    }, [
@@ -63780,13 +63823,34 @@ index c0c4db6c..868c121e 100644
      expertAgents,
      isMobile,
      locationFilter,
-     locationFilterControl,
+-    locationFilterControl,
      newAgentId,
 -    openCloudCollab,
      openDefaultCreate,
      openExpertMarket,
      publishedByAgentId,
-@@ -850,18 +788,6 @@ export default function ExpertsPage() {
+@@ -712,12 +632,6 @@ export default function ExpertsPage() {
+     return (
+       <>
+         <div className={styles.gridToolbar}>
+-          <div className={styles.gridToolbarLeft}>
+-            <span className={styles.gridCount}>
+-              {t("experts.teams.total", { count: visibleTeamAgents.length })}
+-            </span>
+-            {locationFilterControl}
+-          </div>
+           <div className={styles.gridToolbarRight}>
+             {toolbarSearch}
+             {refreshButton}
+@@ -766,7 +680,6 @@ export default function ExpertsPage() {
+     isMobile,
+     localTeamMembers,
+     locationFilter,
+-    locationFilterControl,
+     pickableExperts,
+     refreshButton,
+     searchNeedle,
+@@ -850,18 +763,6 @@ export default function ExpertsPage() {
          onCreated={handleCreated}
        />
  
@@ -65926,17 +65990,17 @@ index 2510f8e7..b10b559e 100644
                      );
 diff --git a/kb-modify.md b/kb-modify.md
 new file mode 100644
-index 00000000..ebd9d844
+index 00000000..965d0db2
 --- /dev/null
 +++ b/kb-modify.md
-@@ -0,0 +1,488 @@
+@@ -0,0 +1,494 @@
 +# Octop 知识库检索改造说明(kb-modify)
 +
 +> 日期:2026-11-28(更新:2026-12-01)
 +> 分支:`octop-qingshan-kb`(自 `octop-qingai` @ `87999e0c` 切出,已推送 origin)
 +> 依据:`kb-1127.md`(锚点体系与多路融合检索设计)+ 追加需求(一般/高级双模式、扫描件 PDF
 +> 逐页 OCR 接入 Qwen、检索模式使用时选择、界面去上游化、全选择器部门共享)
-+> 配套补丁:`kb-modify.patch`(基线 `87999e0c` → `40e5980c` 工作区全量 diff,139 个文件,+79094/-3230,
++> 配套补丁:`kb-modify.patch`(基线 `87999e0c` → `370c7464` 工作区全量 diff,139 个文件,+79172/-3257,
 +> `--binary` 生成、含登录背景与吉祥物等图片资产;含 kb-modify 文档、不含补丁文件自身——
 +> 本期修正旧管线把上一代补丁全文嵌进新补丁的递归膨胀,362k 行 → 约 7.2 万行)
 +
@@ -66392,6 +66456,12 @@ index 00000000..ebd9d844
 +pageShell.experts.subtitle:「创建与管理你的 AI 专家,也可从模板一键新建」→
 +「创建与管理我的 AI 专家,也可从专家市场中选择模板,一键新建」(en 同步改写)。
 +
++### 12.14 专家页工具栏移除计数与位置筛选(`370c7464`)
++
++「我的专家」「我的团队」工具栏左侧的「共 N 个专家」计数与「全部/本地/云端/共享」
++筛选(Segmented)一并移除;`locationFilter` 改为常量 `all` 并删除
++`ResourceAudienceFilter` 控件引用。表格视图分页器的「共 N 个专家」(showTotal)保留。
++
 +## 13. 已知限制与后续方向
 +
 +- 本地后端 `root_dir` 为非根目录时,**工作区必须位于该根目录之内**,否则专家每轮对话报
@@ -66409,7 +66479,7 @@ index 00000000..ebd9d844
 +## 14. Patch 使用
 +
 +```bash
-+# 全量补丁(基线 87999e0c → 40e5980c 工作区;--binary 生成,含图片资产,不含补丁文件自身)
++# 全量补丁(基线 87999e0c → 370c7464 工作区;--binary 生成,含图片资产,不含补丁文件自身)
 +git apply kb-modify.patch
 +
 +# 或按提交逐个应用
