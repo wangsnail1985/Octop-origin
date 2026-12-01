@@ -58920,7 +58920,7 @@ index 9c663ea7..e5807e0d 100644
    ) : null;
  
 diff --git a/dashboard/src/locales/en.json b/dashboard/src/locales/en.json
-index 7a70650a..4fc6163e 100644
+index 7a70650a..8b66a5ca 100644
 --- a/dashboard/src/locales/en.json
 +++ b/dashboard/src/locales/en.json
 @@ -435,7 +435,7 @@
@@ -59029,8 +59029,17 @@ index 7a70650a..4fc6163e 100644
      "sharedBadge": "Shared",
      "defaultEnabled": "Enable by default",
      "defaultOpen": "Enable by default",
+@@ -7353,7 +7364,7 @@
+   "pageShell": {
+     "experts": {
+       "title": "Experts",
+-      "subtitle": "Create and manage your AI experts, or spin one up from a template"
++      "subtitle": "Create and manage your AI experts, or pick a template from the expert market to create one in one click"
+     },
+     "tasks": {
+       "title": "Automation",
 diff --git a/dashboard/src/locales/zh.json b/dashboard/src/locales/zh.json
-index 3c969f0d..4526aef1 100644
+index 3c969f0d..fc9592ab 100644
 --- a/dashboard/src/locales/zh.json
 +++ b/dashboard/src/locales/zh.json
 @@ -435,7 +435,7 @@
@@ -59166,6 +59175,15 @@ index 3c969f0d..4526aef1 100644
      "sharedBadge": "共享",
      "defaultEnabled": "是否默认开启",
      "defaultOpen": "是否默认开启",
+@@ -7353,7 +7364,7 @@
+   "pageShell": {
+     "experts": {
+       "title": "专家",
+-      "subtitle": "创建与管理你的 AI 专家，也可从模板一键新建"
++      "subtitle": "创建与管理我的 AI 专家，也可从专家市场中选择模板，一键新建"
+     },
+     "tasks": {
+       "title": "自动化",
 diff --git a/dashboard/src/pages/Admin/Plugins/InstalledPluginsPanel.tsx b/dashboard/src/pages/Admin/Plugins/InstalledPluginsPanel.tsx
 index 0fd108ad..9f262268 100644
 --- a/dashboard/src/pages/Admin/Plugins/InstalledPluginsPanel.tsx
@@ -65908,17 +65926,17 @@ index 2510f8e7..b10b559e 100644
                      );
 diff --git a/kb-modify.md b/kb-modify.md
 new file mode 100644
-index 00000000..07f907a3
+index 00000000..ebd9d844
 --- /dev/null
 +++ b/kb-modify.md
-@@ -0,0 +1,483 @@
+@@ -0,0 +1,488 @@
 +# Octop 知识库检索改造说明(kb-modify)
 +
 +> 日期:2026-11-28(更新:2026-12-01)
 +> 分支:`octop-qingshan-kb`(自 `octop-qingai` @ `87999e0c` 切出,已推送 origin)
 +> 依据:`kb-1127.md`(锚点体系与多路融合检索设计)+ 追加需求(一般/高级双模式、扫描件 PDF
 +> 逐页 OCR 接入 Qwen、检索模式使用时选择、界面去上游化、全选择器部门共享)
-+> 配套补丁:`kb-modify.patch`(基线 `87999e0c` → `464c0d61` 工作区全量 diff,139 个文件,+79064/-3228,
++> 配套补丁:`kb-modify.patch`(基线 `87999e0c` → `40e5980c` 工作区全量 diff,139 个文件,+79094/-3230,
 +> `--binary` 生成、含登录背景与吉祥物等图片资产;含 kb-modify 文档、不含补丁文件自身——
 +> 本期修正旧管线把上一代补丁全文嵌进新补丁的递归膨胀,362k 行 → 约 7.2 万行)
 +
@@ -66369,6 +66387,11 @@ index 00000000..07f907a3
 +等孤儿导入;`ManagedDrawer.tsx` 组件文件保留未引用,便于后续恢复。locale 文案键
 +未删(无渲染引用,无害)。
 +
++### 12.13 专家页副标题文案(`40e5980c`)
++
++pageShell.experts.subtitle:「创建与管理你的 AI 专家,也可从模板一键新建」→
++「创建与管理我的 AI 专家,也可从专家市场中选择模板,一键新建」(en 同步改写)。
++
 +## 13. 已知限制与后续方向
 +
 +- 本地后端 `root_dir` 为非根目录时,**工作区必须位于该根目录之内**,否则专家每轮对话报
@@ -66386,7 +66409,7 @@ index 00000000..07f907a3
 +## 14. Patch 使用
 +
 +```bash
-+# 全量补丁(基线 87999e0c → 464c0d61 工作区;--binary 生成,含图片资产,不含补丁文件自身)
++# 全量补丁(基线 87999e0c → 40e5980c 工作区;--binary 生成,含图片资产,不含补丁文件自身)
 +git apply kb-modify.patch
 +
 +# 或按提交逐个应用
