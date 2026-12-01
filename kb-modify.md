@@ -4,7 +4,7 @@
 > 分支:`octop-qingshan-kb`(自 `octop-qingai` @ `87999e0c` 切出,已推送 origin)
 > 依据:`kb-1127.md`(锚点体系与多路融合检索设计)+ 追加需求(一般/高级双模式、扫描件 PDF
 > 逐页 OCR 接入 Qwen、检索模式使用时选择、界面去上游化、全选择器部门共享)
-> 配套补丁:`kb-modify.patch`(基线 `87999e0c` → `370c7464` 工作区全量 diff,139 个文件,+79172/-3257,
+> 配套补丁:`kb-modify.patch`(基线 `87999e0c` → `79b1b259` 工作区全量 diff,139 个文件,+79224/-3263,
 > `--binary` 生成、含登录背景与吉祥物等图片资产;含 kb-modify 文档、不含补丁文件自身——
 > 本期修正旧管线把上一代补丁全文嵌进新补丁的递归膨胀,362k 行 → 约 7.2 万行)
 
@@ -466,6 +466,13 @@ pageShell.experts.subtitle:「创建与管理你的 AI 专家,也可从模板一
 筛选(Segmented)一并移除;`locationFilter` 改为常量 `all` 并删除
 `ResourceAudienceFilter` 控件引用。表格视图分页器的「共 N 个专家」(showTotal)保留。
 
+### 12.15 专家页工具栏三处调整(`79b1b259`)
+
+「卡片/表格」视图切换从工具栏右侧移到左侧新 gridToolbarLeft,与专家卡片左边缘
+对齐;移除「从专家市场新建」按钮(`experts.addFromMarket`,locale 键保留);
+「发现专家」页签更名「专家广场」(en "Expert plaza")。空状态引导页的
+「前往专家市场」(goToMarket)保留。
+
 ## 13. 已知限制与后续方向
 
 - 本地后端 `root_dir` 为非根目录时,**工作区必须位于该根目录之内**,否则专家每轮对话报
@@ -483,7 +490,7 @@ pageShell.experts.subtitle:「创建与管理你的 AI 专家,也可从模板一
 ## 14. Patch 使用
 
 ```bash
-# 全量补丁(基线 87999e0c → 370c7464 工作区;--binary 生成,含图片资产,不含补丁文件自身)
+# 全量补丁(基线 87999e0c → 79b1b259 工作区;--binary 生成,含图片资产,不含补丁文件自身)
 git apply kb-modify.patch
 
 # 或按提交逐个应用
