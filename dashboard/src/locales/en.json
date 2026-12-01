@@ -525,6 +525,7 @@
     "dropToUpload": "Drop files here to upload",
     "dropUploadUnsupported": "Skipped {{count}} unsupported file(s)",
     "viewCard": "Cards",
+    "baseViewList": "List",
     "viewTable": "Table",
     "updatedAt": "Updated",
     "rebuildDocument": "Rebuild index",

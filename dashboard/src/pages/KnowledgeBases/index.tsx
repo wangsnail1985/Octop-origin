@@ -170,6 +170,9 @@ type BaseFormValues = {
 type DocsViewMode = "card" | "table";
 const DOCS_VIEW_STORAGE_KEY = "octop:knowledge-bases-docs-view";
 
+type BaseViewMode = "card" | "list";
+const BASE_VIEW_STORAGE_KEY = "octop:knowledge-bases:base-view";
+
 const BASE_DOCUMENT_TYPES =
   ".md,.markdown,.txt,.rst,.html,.htm,.json,.jsonl,.yaml,.yml,.csv,.tsv,.pdf,.doc,.wps,.docx,.pptx,.xls,.xlsx,.xlsm";
 const OCR_DOCUMENT_TYPES = ".png,.jpg,.jpeg,.webp";
@@ -177,6 +180,12 @@ const OCR_DOCUMENT_TYPES = ".png,.jpg,.jpeg,.webp";
 function loadDocsViewMode(): DocsViewMode {
   const stored = localStorage.getItem(DOCS_VIEW_STORAGE_KEY);
   return stored === "table" ? "table" : "card";
+}
+
+function loadBaseViewMode(): BaseViewMode {
+  return localStorage.getItem(BASE_VIEW_STORAGE_KEY) === "list"
+    ? "list"
+    : "card";
 }
 
 function documentStatusColor(status: KnowledgeDocument["status"]) {
@@ -350,6 +359,8 @@ export default function KnowledgeBasesPage() {
   const [loading, setLoading] = useState(true);
   const [detailLoading, setDetailLoading] = useState(false);
   const [refreshing, setRefreshing] = useState(false);
+  const [baseViewMode, setBaseViewMode] =
+    useState<BaseViewMode>(loadBaseViewMode);
   const [mobilePane, setMobilePane] = useState<"list" | "detail">("list");
   const [baseDrawerOpen, setBaseDrawerOpen] = useState(false);
   const [editingBaseId, setEditingBaseId] = useState<string | null>(null);
@@ -2432,31 +2443,102 @@ export default function KnowledgeBasesPage() {
           {showListPanel ? (
             <aside className={styles.baseList}>
               <div className={styles.listPanelHeader}>
-                <span className={styles.listPanelTitle}>
-                  {t("knowledgeBases.title")}
-                </span>
-              </div>
-              <div className={styles.listActions}>
-                <Button
-                  type="primary"
-                  icon={<Plus size={15} />}
-                  disabled={!usable || atBaseLimit}
-                  onClick={openCreate}
-                >
-                  {t("knowledgeBases.create")}
-                </Button>
-                <Tooltip title={t("common.refresh")}>
-                  <Button
-                    icon={<RefreshCw size={15} />}
-                    loading={refreshing}
-                    onClick={() => void refresh()}
-                  />
-                </Tooltip>
+                <Segmented
+                  size="small"
+                  value={baseViewMode}
+                  onChange={(value) => {
+                    const mode: BaseViewMode =
+                      value === "list" ? "list" : "card";
+                    setBaseViewMode(mode);
+                    localStorage.setItem(BASE_VIEW_STORAGE_KEY, mode);
+                  }}
+                  options={[
+                    {
+                      value: "card",
+                      label: (
+                        <span aria-label={t("knowledgeBases.viewCard", "卡片")}>
+                          <LayoutGrid size={14} />
+                        </span>
+                      ),
+                    },
+                    {
+                      value: "list",
+                      label: (
+                        <span
+                          aria-label={t("knowledgeBases.baseViewList", "列表")}
+                        >
+                          <ListIcon size={14} />
+                        </span>
+                      ),
+                    },
+                  ]}
+                />
+                <div className={styles.listActionsEnd}>
+                  <Tooltip title={t("knowledgeBases.create")}>
+                    <Button
+                      className={styles.listActionIconBtn}
+                      icon={<Plus size={15} />}
+                      aria-label={t("knowledgeBases.create")}
+                      disabled={!usable || atBaseLimit}
+                      onClick={openCreate}
+                    />
+                  </Tooltip>
+                  <Tooltip title={t("common.refresh")}>
+                    <Button
+                      className={styles.listActionIconBtn}
+                      icon={<RefreshCw size={15} />}
+                      loading={refreshing}
+                      onClick={() => void refresh()}
+                    />
+                  </Tooltip>
+                </div>
               </div>
               {loading ? (
                 <div className={styles.centered}>
                   <Spin />
                 </div>
+              ) : baseViewMode === "list" ? (
+                <List
+                  className={styles.list}
+                  split={false}
+                  dataSource={bases}
+                  locale={{
+                    emptyText: (
+                      <Empty
+                        image={Empty.PRESENTED_IMAGE_SIMPLE}
+                        description={t("knowledgeBases.empty")}
+                      />
+                    ),
+                  }}
+                  renderItem={(base) => (
+                    <List.Item
+                      className={styles.listRow}
+                      onClick={() => selectBase(base)}
+                    >
+                      <div
+                        className={cx(
+                          styles.listItem,
+                          base.id === selected?.id && styles.active,
+                        )}
+                      >
+                        <div className={styles.listName}>
+                          <span className={styles.listIcon}>
+                            <KnowledgeBaseAvatar
+                              iconUrl={base.icon_url}
+                              iconName={base.icon_name}
+                              size={18}
+                            />
+                          </span>
+                          <Tooltip title={base.name} placement="topLeft">
+                            <span className={styles.listNameText}>
+                              {base.name}
+                            </span>
+                          </Tooltip>
+                        </div>
+                      </div>
+                    </List.Item>
+                  )}
+                />
               ) : (
                 <List
                   className={styles.list}

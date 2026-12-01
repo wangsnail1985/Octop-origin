@@ -525,6 +525,7 @@
     "dropToUpload": "将文件拖放到此处上传",
     "dropUploadUnsupported": "已跳过 {{count}} 个不支持的文件",
     "viewCard": "卡片",
+    "baseViewList": "列表",
     "viewTable": "表格",
     "updatedAt": "更新时间",
     "rebuildDocument": "重建索引",
