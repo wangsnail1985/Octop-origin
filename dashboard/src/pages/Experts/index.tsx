@@ -63,7 +63,6 @@ import {
   matchesExpertLocation,
   type ExpertLocationFilter,
 } from "../../utils/resourceAudience";
-import { ResourceAudienceFilter } from "../../components/ResourceAudienceFilter";
 import { apiErrorMessage } from "../../utils/apiError";
 import styles from "./index.module.less";
 
@@ -134,8 +133,8 @@ export default function ExpertsPage() {
   const [refreshing, setRefreshing] = useState(false);
   const [searchQuery, setSearchQuery] = useState("");
   const searchNeedle = searchQuery.trim().toLowerCase();
-  const [locationFilter, setLocationFilter] =
-    useState<ExpertLocationFilter>("all");
+  // 「全部/本地/云端/共享」筛选入口已移除,固定为全部。
+  const locationFilter: ExpertLocationFilter = "all";
 
   const handleRefresh = useCallback(async () => {
     setRefreshing(true);
@@ -247,16 +246,6 @@ export default function ExpertsPage() {
     [locationFilter, searchNeedle, teamAgents],
   );
 
-  const locationFilterControl = useMemo(
-    () => (
-      <ResourceAudienceFilter
-        includeCloud
-        value={locationFilter}
-        onChange={(value) => setLocationFilter(value as ExpertLocationFilter)}
-      />
-    ),
-    [locationFilter],
-  );
   const pickableExperts = useMemo(
     () =>
       agents.filter(
@@ -482,12 +471,6 @@ export default function ExpertsPage() {
     return (
       <>
         <div className={styles.gridToolbar}>
-          <div className={styles.gridToolbarLeft}>
-            <span className={styles.gridCount}>
-              {t("experts.totalAgents", { count: visibleExpertAgents.length })}
-            </span>
-            {locationFilterControl}
-          </div>
           <div className={styles.gridToolbarRight}>
             {toolbarSearch}
             <Segmented
@@ -591,7 +574,6 @@ export default function ExpertsPage() {
     expertAgents,
     isMobile,
     locationFilter,
-    locationFilterControl,
     newAgentId,
     openDefaultCreate,
     openExpertMarket,
@@ -650,12 +632,6 @@ export default function ExpertsPage() {
     return (
       <>
         <div className={styles.gridToolbar}>
-          <div className={styles.gridToolbarLeft}>
-            <span className={styles.gridCount}>
-              {t("experts.teams.total", { count: visibleTeamAgents.length })}
-            </span>
-            {locationFilterControl}
-          </div>
           <div className={styles.gridToolbarRight}>
             {toolbarSearch}
             {refreshButton}
@@ -704,7 +680,6 @@ export default function ExpertsPage() {
     isMobile,
     localTeamMembers,
     locationFilter,
-    locationFilterControl,
     pickableExperts,
     refreshButton,
     searchNeedle,
