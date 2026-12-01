@@ -471,8 +471,7 @@ export default function ExpertsPage() {
     return (
       <>
         <div className={styles.gridToolbar}>
-          <div className={styles.gridToolbarRight}>
-            {toolbarSearch}
+          <div className={styles.gridToolbarLeft}>
             <Segmented
               size="small"
               value={viewMode}
@@ -498,6 +497,9 @@ export default function ExpertsPage() {
                 },
               ]}
             />
+          </div>
+          <div className={styles.gridToolbarRight}>
+            {toolbarSearch}
             {refreshButton}
             <button
               className={styles.toolbarBtnPrimary}
@@ -507,9 +509,6 @@ export default function ExpertsPage() {
             >
               <Plus size={14} />
               {t("experts.newExpert")}
-            </button>
-            <button className={styles.toolbarBtn} onClick={openExpertMarket}>
-              {t("experts.addFromMarket")}
             </button>
           </div>
         </div>
