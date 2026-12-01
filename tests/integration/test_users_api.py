@@ -557,7 +557,11 @@ async def test_sharing_audience_counts_enabled_users_and_groups(env):
     c, _, auth = env
     solo = await c.get("/api/user-groups/audience", headers=auth)
     assert solo.status_code == 200, solo.text
-    assert solo.json() == {"user_count": 1, "group_count": 0}
+    # Built-in roles project their own department group (「部门可见」), so the
+    # setup admin already has one synced group before anyone creates a group.
+    assert solo.json()["user_count"] == 1
+    assert solo.json()["group_count"] == 1
+    assert solo.json()["my_sync_group_id"]
 
     created = await c.post(
         "/api/users",
@@ -574,6 +578,8 @@ async def test_sharing_audience_counts_enabled_users_and_groups(env):
     seen = await c.get("/api/user-groups/audience", headers={"Authorization": f"Bearer {tok}"})
     assert seen.status_code == 200, seen.text
     assert seen.json()["user_count"] == 2
+    # Carol's built-in role projects the「用户」department group for her too.
+    assert seen.json()["my_sync_group_id"]
 
     disabled = await c.patch(f"/api/users/{uid}", headers=auth, json={"disabled": True})
     assert disabled.status_code == 200, disabled.text
@@ -582,4 +588,7 @@ async def test_sharing_audience_counts_enabled_users_and_groups(env):
     group = await c.post("/api/user-groups", headers=auth, json={"name": "Engineering"})
     assert group.status_code == 201, group.text
     body = (await c.get("/api/user-groups/audience", headers=auth)).json()
-    assert body == {"user_count": 1, "group_count": 1}
+    assert body["user_count"] == 1
+    # 管理员 + 用户 synced groups + the manual Engineering group.
+    assert body["group_count"] == 3
+    assert body["my_sync_group_id"]

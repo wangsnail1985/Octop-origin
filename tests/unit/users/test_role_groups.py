@@ -74,9 +74,7 @@ def test_ensure_role_group_adopts_manual_group_with_same_name(repos: RepoBundle)
     # The hand-made group is attached to the role, keeping its id and members.
     assert adopted.user_group_id == manual.user_group_id
     assert adopted.sync_role_id == "jwc"
-    assert member_id in repos.user_group_member_repo.user_ids_for_group(
-        manual.user_group_id
-    )
+    assert member_id in repos.user_group_member_repo.user_ids_for_group(manual.user_group_id)
     assert repos.user_group_repo.get_by_sync_role_id("jwc") is not None
 
 
@@ -94,9 +92,11 @@ def test_sync_user_membership_follows_role(repos: RepoBundle) -> None:
     fin = repos.user_group_repo.get_by_sync_role_id("fin")
     assert _member_group_ids(repos, user_id) == {fin.user_group_id}
 
-    # Built-in roles clear synced membership and never join a group.
+    # Built-in roles project their own department group too.
     sync_user_membership(repos, user_id=user_id, role_id="admin")
-    assert _member_group_ids(repos, user_id) == set()
+    admin_group = repos.user_group_repo.get_by_sync_role_id("admin")
+    assert admin_group is not None and admin_group.name == "管理员"
+    assert _member_group_ids(repos, user_id) == {admin_group.user_group_id}
 
 
 def test_sync_user_membership_keeps_manual_groups(repos: RepoBundle) -> None:
@@ -110,7 +110,12 @@ def test_sync_user_membership_keeps_manual_groups(repos: RepoBundle) -> None:
     assert _member_group_ids(repos, user_id) == {jwc.user_group_id, manual.user_group_id}
 
     sync_user_membership(repos, user_id=user_id, role_id="admin")
-    assert _member_group_ids(repos, user_id) == {manual.user_group_id}
+    admin_group = repos.user_group_repo.get_by_sync_role_id("admin")
+    assert admin_group is not None
+    assert _member_group_ids(repos, user_id) == {
+        manual.user_group_id,
+        admin_group.user_group_id,
+    }
 
 
 def test_resolve_department_group_lazy_projects_existing_roles(repos: RepoBundle) -> None:
@@ -120,10 +125,7 @@ def test_resolve_department_group_lazy_projects_existing_roles(repos: RepoBundle
     assert group.sync_role_id == "jwc"
 
 
-def test_resolve_department_group_rejects_builtin_and_unknown(repos: RepoBundle) -> None:
-    with pytest.raises(OctopError) as admin_exc:
-        resolve_department_group(repos, role_id="admin")
-    assert admin_exc.value.status == 400
+def test_resolve_department_group_rejects_none_and_unknown(repos: RepoBundle) -> None:
     with pytest.raises(OctopError) as none_exc:
         resolve_department_group(repos, role_id=None)
     assert none_exc.value.status == 400
@@ -132,12 +134,27 @@ def test_resolve_department_group_rejects_builtin_and_unknown(repos: RepoBundle)
     assert unknown_exc.value.status == 400
 
 
-def test_lazy_lookup_never_projects_builtin_roles(repos: RepoBundle) -> None:
-    # The audience endpoint looks up the caller's group lazily; a built-in
-    # role must resolve to "no group" without creating one.
-    assert _synced_group_for_role(repos, role_id="admin") is None
-    assert _synced_group_for_role(repos, role_id="user") is None
+def test_resolve_department_group_lazy_projects_builtin_roles(repos: RepoBundle) -> None:
+    group = resolve_department_group(repos, role_id="admin")
+    assert group.sync_role_id == "admin"
+    assert group.name == "管理员"
+
+
+def test_lazy_lookup_projects_builtin_roles_with_member_backfill(repos: RepoBundle) -> None:
+    # The audience endpoint looks up the caller's group lazily; built-in roles
+    # project too, backfilling their existing users as members.
+    member_id = _user(repos, "test2", "user")
     assert repos.user_group_repo.list_all() == []
+
+    group = _synced_group_for_role(repos, role_id="user")
+    assert group is not None and group.sync_role_id == "user"
+    assert group.name == "用户"
+    assert member_id in repos.user_group_member_repo.user_ids_for_group(group.user_group_id)
+
+    # Backfill is one-shot at projection time; later membership changes stay.
+    repos.user_group_member_repo.remove(group.user_group_id, member_id)
+    assert _synced_group_for_role(repos, role_id="user") is not None
+    assert member_id not in repos.user_group_member_repo.user_ids_for_group(group.user_group_id)
 
 
 def test_department_share_visible_only_to_role_members(repos: RepoBundle) -> None:

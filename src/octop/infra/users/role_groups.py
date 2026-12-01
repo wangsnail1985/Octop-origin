@@ -1,11 +1,10 @@
-"""Role-template driven user groups (「本部门可见」 support).
+"""Role-template driven user groups (「部门可见」 support).
 
-Each custom role template projects onto one user group with the same name
-(``user_group.sync_role_id``). Group membership follows the role: users gain
-and lose membership automatically as their role changes. Knowledge bases can
-then be shared to the owner's department by resolving the owner's role group.
-
-Built-in roles (``admin`` / ``user``) never project onto a group.
+Each role template — including built-in ``admin`` / ``user`` — projects onto
+one user group with the same name (``user_group.sync_role_id``). Group
+membership follows the role: users gain and lose membership automatically as
+their role changes. Resources can then be shared to the owner's department by
+resolving the owner's role group.
 """
 
 from __future__ import annotations
@@ -68,9 +67,6 @@ def disable_role_group(repos: RepoBundle, *, role_id: str) -> None:
 
 
 def _synced_group_for_role(repos: RepoBundle, *, role_id: str) -> UserGroupRow | None:
-    if _is_builtin_role(role_id):
-        # Built-in roles never project onto a group.
-        return None
     repo = repos.user_group_repo
     group = repo.get_by_sync_role_id(role_id)
     if group is None:
@@ -79,13 +75,24 @@ def _synced_group_for_role(repos: RepoBundle, *, role_id: str) -> UserGroupRow |
         if role is None:
             return None
         group = ensure_role_group(repos, role_id=role_id, role_name=role.user_role_name)
+        _backfill_role_members(repos, role_id=role_id, group_id=group.user_group_id)
     return group
+
+
+def _backfill_role_members(repos: RepoBundle, *, role_id: str, group_id: str) -> None:
+    """Add every user holding ``role_id`` to its freshly projected group.
+
+    Runs only when the group is first projected, so databases that predate
+    role-synced groups still get their existing users as members. The member
+    repo upserts, keeping this idempotent.
+    """
+    members = repos.user_group_member_repo
+    for user_id in repos.user_repo.user_ids_by_role(role_id):
+        members.add(group_id, user_id)
 
 
 def sync_user_membership(repos: RepoBundle, *, user_id: int, role_id: str | None) -> None:
     """Align one user's synced-group memberships with their role."""
-    if _is_builtin_role(role_id):
-        role_id = None
     repo = repos.user_group_repo
     members = repos.user_group_member_repo
     for group_id in sorted(members.group_ids_for_user(user_id)):
@@ -101,12 +108,12 @@ def sync_user_membership(repos: RepoBundle, *, user_id: int, role_id: str | None
 
 
 def resolve_department_group(repos: RepoBundle, *, role_id: str | None) -> UserGroupRow:
-    """Return the group a knowledge base owner's role projects onto.
+    """Return the group a resource owner's role projects onto.
 
-    Raises when the role is built-in or has no synced group, so callers can
-    surface a clear 400 instead of silently widening the audience.
+    Raises when the role no longer exists or its synced group is disabled, so
+    callers can surface a clear 400 instead of silently widening the audience.
     """
-    if _is_builtin_role(role_id):
+    if role_id is None:
         raise OctopError(
             ErrorCode.FORBIDDEN,
             "your role has no department group; ask an admin to assign a custom role",

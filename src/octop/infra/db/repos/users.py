@@ -389,6 +389,11 @@ class UserRepo:
                 conn.execute("SELECT COUNT(*) FROM users WHERE role = ?", (role,)).fetchone()[0]
             )
 
+    def user_ids_by_role(self, role: str) -> builtins.list[int]:
+        with self._db.connect() as conn:
+            rows = conn.execute("SELECT id FROM users WHERE role = ?", (role,)).fetchall()
+        return [int(r["id"]) for r in rows]
+
     def clear_login_lockout(self, user_id: int) -> None:
         with self._db.transaction() as conn:
             conn.execute(
