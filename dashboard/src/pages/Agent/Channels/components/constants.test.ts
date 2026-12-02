@@ -13,8 +13,8 @@ import {
 } from "./constants";
 
 describe("Discord configuration", () => {
-  it("exposes Discord in more channels and keeps configured bots visible", () => {
-    expect(CHANNEL_KEYS).toContain("discord");
+  it("keeps Discord config field definitions though the card is not offered", () => {
+    expect(CHANNEL_KEYS).not.toContain("discord");
     expect(partitionChannelKeys(["discord"], new Set()).more).toEqual([
       "discord",
     ]);
@@ -197,7 +197,7 @@ describe("plugin channel catalogue reconciliation", () => {
       expect((CHANNEL_LABELS as Record<string, string>).acme).toBe("Updated");
       replacePluginChannelKinds([]);
       expect(CHANNEL_KEYS).not.toContain("acme");
-      expect(CHANNEL_KEYS).toContain("telegram");
+      expect(CHANNEL_KEYS).toContain("weixin");
     } finally {
       replacePluginChannelKinds([]);
     }

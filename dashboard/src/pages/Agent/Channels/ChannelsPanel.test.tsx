@@ -7,13 +7,17 @@
  * producing a born-disabled row (created_at == updated_at) with no warning —
  * the bot looked "muted" from then on.
  *
- * Contract under test:
+ * Contract under test (via the QQ card — the surviving kind that opens the
+ * manual create drawer directly):
  *   - create drawer opens with the enable switch ON
  *   - saving a new channel sends exactly one POST (no PATCH churn)
+ *   - a deliberate opt-out (switch off before save) fires the alignment PATCH
+ *
+ * Discord / Telegram flows were removed along with those channel cards.
  */
 
 import { describe, it, expect, vi, beforeEach } from "vitest";
-import { render, screen, waitFor } from "@testing-library/react";
+import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 
 vi.mock("../../../api/request", () => ({
@@ -31,137 +35,13 @@ beforeEach(() => {
   // GET list -> empty; POST create -> server-echoed row with enabled=1
   api.mockImplementation(async (_url: string, init?: RequestInit) => {
     if (init?.method === "POST") {
-      return { id: "c1", kind: "telegram", name: "telegram", enabled: true };
+      return { id: "c1", kind: "qq", name: "qq", enabled: true };
     }
     return [];
   });
 });
 
 describe("<ChannelsPanel /> create-flow default", () => {
-  it("defaults Discord to all channels and saves without channel IDs", async () => {
-    render(<ChannelsPanel agentId="ag1" />);
-    await userEvent.click(
-      await screen.findByRole("button", { name: /channels\.showMoreChannels/ }),
-    );
-    await userEvent.click(
-      (await screen.findAllByText("channels.label_discord"))[0],
-    );
-    expect(
-      await screen.findByLabelText("channels.discordAllowAllChannels"),
-    ).toBeChecked();
-    expect(
-      screen.getByLabelText("channels.discordAllowedChannels"),
-    ).toBeDisabled();
-    expect(screen.getByLabelText("channels.discordAllowedUsers")).toBeEnabled();
-    await userEvent.type(
-      screen.getByLabelText(/Bot Token/i),
-      "fake-discord-token",
-    );
-    await userEvent.click(screen.getByRole("button", { name: "common.save" }));
-    await waitFor(() => {
-      const post = api.mock.calls.find(([, init]) => init?.method === "POST");
-      expect(post).toBeDefined();
-      expect(JSON.parse(String(post![1]!.body)).config).toMatchObject({
-        bot_token: "fake-discord-token",
-        allow_all_channels: true,
-      });
-    });
-  });
-
-  it.each([undefined, true, false])(
-    "loads and saves Discord all-channels setting %s without losing boolean false",
-    async (allowAll) => {
-      const row = { id: "d1", kind: "discord", name: "discord", enabled: true };
-      api.mockImplementation(async (url, init) => {
-        if (init?.method === "PATCH") return row;
-        if (url.endsWith("/d1"))
-          return {
-            ...row,
-            config: {
-              bot_token: "fake",
-              ...(allowAll === undefined
-                ? {}
-                : { allow_all_channels: allowAll }),
-              allowed_channel_ids: ["1234567890123456789"],
-            },
-          };
-        return [row];
-      });
-      render(<ChannelsPanel agentId="ag1" />);
-      await userEvent.click(
-        (await screen.findAllByText("channels.label_discord"))[0],
-      );
-      const toggle = await screen.findByLabelText(
-        "channels.discordAllowAllChannels",
-      );
-      expect(toggle.getAttribute("aria-checked")).toBe(
-        String(allowAll ?? true),
-      );
-      const ids = screen.getByLabelText("channels.discordAllowedChannels");
-      expect(ids).toHaveValue("1234567890123456789");
-      if (allowAll === false) expect(ids).toBeEnabled();
-      else expect(ids).toBeDisabled();
-      await userEvent.click(
-        screen.getByRole("button", { name: "common.save" }),
-      );
-      await waitFor(() => {
-        const patch = api.mock.calls.find(
-          ([, init]) => init?.method === "PATCH",
-        );
-        expect(patch).toBeDefined();
-        expect(JSON.parse(String(patch![1]!.body)).config).toMatchObject({
-          allow_all_channels: allowAll ?? true,
-          allowed_channel_ids: ["1234567890123456789"],
-        });
-      });
-    },
-  );
-
-  it("opens Discord and saves the token with exact channel/user IDs", async () => {
-    render(<ChannelsPanel agentId="ag1" />);
-    await userEvent.click(
-      await screen.findByRole("button", { name: /channels\.showMoreChannels/ }),
-    );
-    await userEvent.click(
-      (await screen.findAllByText("channels.label_discord"))[0],
-    );
-    expect(
-      await screen.findByText("channels.discordSetupHelp"),
-    ).toBeInTheDocument();
-    await userEvent.click(
-      screen.getByLabelText("channels.discordAllowAllChannels"),
-    );
-    expect(
-      screen.getByLabelText("channels.discordAllowedChannels"),
-    ).toBeEnabled();
-    await userEvent.type(
-      await screen.findByLabelText(/Bot Token/i),
-      "fake-discord-token",
-    );
-    await userEvent.type(
-      screen.getByLabelText("channels.discordAllowedChannels"),
-      "1234567890123456789,2345678901234567890",
-    );
-    await userEvent.type(
-      screen.getByLabelText("channels.discordAllowedUsers"),
-      "3456789012345678901",
-    );
-    await userEvent.click(screen.getByRole("button", { name: "common.save" }));
-    await waitFor(() => {
-      const post = api.mock.calls.find(([, init]) => init?.method === "POST");
-      expect(post).toBeDefined();
-      expect(JSON.parse(String(post![1]!.body))).toMatchObject({
-        kind: "discord",
-        config: {
-          bot_token: "fake-discord-token",
-          allow_all_channels: false,
-          allowed_channel_ids: ["1234567890123456789", "2345678901234567890"],
-          allowed_user_ids: ["3456789012345678901"],
-        },
-      });
-    });
-  });
-
   it("renders QQ credentials before the group chat policy", async () => {
     const row = {
       id: "qq-channel-1",
@@ -202,22 +82,29 @@ describe("<ChannelsPanel /> create-flow default", () => {
     expectBefore(displaySettings, groupPolicy);
   });
 
-  async function openTelegramCreateDrawer() {
+  /** QQ 字段标签是纯文本(非 label-for),经 form-item 向下找输入框。 */
+  function typeByFieldLabel(label: string, value: string) {
+    const labelEl = screen.getByText(label) as HTMLLabelElement;
+    const forId = labelEl.getAttribute("for");
+    const input = forId
+      ? document.getElementById(forId)
+      : (labelEl.closest("label")?.querySelector("input") ?? null);
+    if (!input) {
+      throw new Error(`no input for label ${label}`);
+    }
+    fireEvent.change(input, { target: { value } });
+  }
+
+  async function openQqCreateDrawer() {
     render(<ChannelsPanel agentId="ag1" />);
-    // Telegram is collapsed behind "更多通道" until expanded.
-    await userEvent.click(
-      await screen.findByRole("button", {
-        name: /channels\.showMoreChannels/,
-      }),
-    );
-    // telegram has no quick-config path -> clicking its card opens the
-    // manual create drawer directly.
-    const card = (await screen.findAllByText("channels.label_telegram"))[0];
+    const card = (await screen.findAllByText("channels.label_qq"))[0];
     await userEvent.click(card);
+    // QQ 创建默认走快速配置,切到手动配置表单
+    await userEvent.click(await screen.findByText("channels.manualConfig"));
   }
 
   it("opens the create drawer with the enable switch ON", async () => {
-    await openTelegramCreateDrawer();
+    await openQqCreateDrawer();
 
     // the drawer's "Enable channel" switch (Form.Item wires label<->control)
     const sw = await screen.findByLabelText("channels.enableChannel");
@@ -225,19 +112,27 @@ describe("<ChannelsPanel /> create-flow default", () => {
   });
 
   it("saves a new channel with a single POST and no follow-up PATCH", async () => {
-    await openTelegramCreateDrawer();
+    await openQqCreateDrawer();
 
-    await userEvent.type(
-      await screen.findByLabelText(/Bot Token/i),
-      "123456:ABC-token",
-    );
+    typeByFieldLabel("App ID", "1905353226");
+    typeByFieldLabel("App Secret", "test-secret");
     await userEvent.click(screen.getByRole("button", { name: "common.save" }));
 
     await waitFor(() => {
+      // 跳过打开抽屉时快速面板的 qrcode/generate POST,只认创建端点
       const post = api.mock.calls.find(
-        ([, init]) => (init as RequestInit | undefined)?.method === "POST",
+        ([url, init]) =>
+          (init as RequestInit | undefined)?.method === "POST" &&
+          String(url).endsWith("/channels"),
       );
       expect(post).toBeDefined();
+      expect(JSON.parse(String(post![1]!.body))).toMatchObject({
+        kind: "qq",
+        config: {
+          app_id: "1905353226",
+          secret: "test-secret",
+        },
+      });
     });
 
     // server echoes the created row, enabled=1 == requested true ->
@@ -246,70 +141,13 @@ describe("<ChannelsPanel /> create-flow default", () => {
       ([, init]) => (init as RequestInit | undefined)?.method === "PATCH",
     );
     expect(patch).toBeUndefined();
-
-    const [, init] = api.mock.calls.find(
-      ([, i]) => (i as RequestInit | undefined)?.method === "POST",
-    ) as [string, RequestInit];
-    expect(JSON.parse(String(init.body))).toEqual({
-      kind: "telegram",
-      name: "telegram",
-      config: expect.objectContaining({
-        bot_token: "123456:ABC-token",
-        group_activation: "always",
-        topic_isolation: false,
-        edited_messages: false,
-        streaming_mode: "off",
-        allow_unaddressed_commands: true,
-        reply_to_message: true,
-        status_reactions: false,
-        disable_notification: false,
-        protect_content: false,
-        link_preview: true,
-        command_menu: false,
-        albums: false,
-        audio_as_voice: false,
-      }),
-    });
-  });
-
-  it("saves Telegram allowed user IDs as a deduplicated list", async () => {
-    await openTelegramCreateDrawer();
-    expect(
-      screen.getByText("channels.telegramAllowedUsersHelp"),
-    ).toBeInTheDocument();
-
-    await userEvent.type(
-      await screen.findByLabelText(/Bot Token/i),
-      "123456:ABC-token",
-    );
-    await userEvent.type(
-      screen.getByLabelText("channels.telegramAllowedUsers"),
-      "123456789, 111222333\n123456789",
-    );
-    await userEvent.click(screen.getByRole("button", { name: "common.save" }));
-
-    await waitFor(() => {
-      const post = api.mock.calls.find(
-        ([, init]) => (init as RequestInit | undefined)?.method === "POST",
-      );
-      expect(post).toBeDefined();
-      expect(JSON.parse(String(post![1]!.body))).toMatchObject({
-        kind: "telegram",
-        config: {
-          bot_token: "123456:ABC-token",
-          allowed_user_ids: ["123456789", "111222333"],
-        },
-      });
-    });
   });
 
   it("still honors a deliberate opt-out: unchecking fires the alignment PATCH", async () => {
-    await openTelegramCreateDrawer();
+    await openQqCreateDrawer();
 
-    await userEvent.type(
-      await screen.findByLabelText(/Bot Token/i),
-      "123456:ABC-token",
-    );
+    typeByFieldLabel("App ID", "1905353226");
+    typeByFieldLabel("App Secret", "test-secret");
     // user explicitly turns the switch off before saving
     await userEvent.click(screen.getByLabelText("channels.enableChannel"));
     await userEvent.click(screen.getByRole("button", { name: "common.save" }));
@@ -325,48 +163,3 @@ describe("<ChannelsPanel /> create-flow default", () => {
     });
   });
 });
-
-it.each([undefined, false, true])(
-  "preserves Telegram legacy activation and boolean %s on edit",
-  async (enabled) => {
-    const row = { id: "t1", kind: "telegram", name: "telegram", enabled: true };
-    api.mockImplementation(async (url, init) => {
-      if (init?.method === "PATCH") return row;
-      if (url.endsWith("/t1"))
-        return {
-          ...row,
-          config: {
-            bot_token: "fake",
-            allowed_chat_ids: ["-100123"],
-            allowed_user_ids: ["42"],
-            ...(enabled === undefined
-              ? {}
-              : { topic_isolation: enabled, edited_messages: enabled }),
-          },
-        };
-      return [row];
-    });
-    render(<ChannelsPanel agentId="ag1" />);
-    await userEvent.click(
-      (await screen.findAllByText("channels.label_telegram"))[0],
-    );
-    expect(
-      await screen.findByLabelText("channels.telegram_topic_isolation"),
-    ).toHaveAttribute("aria-checked", String(enabled ?? false));
-    expect(
-      screen.getByLabelText("channels.telegram_allowed_chat_ids"),
-    ).toHaveValue("-100123");
-    await userEvent.click(screen.getByRole("button", { name: "common.save" }));
-    await waitFor(() => {
-      const patch = api.mock.calls.find(([, init]) => init?.method === "PATCH");
-      expect(patch).toBeDefined();
-      expect(JSON.parse(String(patch![1]!.body)).config).toMatchObject({
-        group_activation: "always",
-        topic_isolation: enabled ?? false,
-        edited_messages: enabled ?? false,
-        allowed_chat_ids: ["-100123"],
-        allowed_user_ids: ["42"],
-      });
-    });
-  },
-);

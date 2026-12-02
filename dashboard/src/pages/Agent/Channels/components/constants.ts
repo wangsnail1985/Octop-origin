@@ -42,10 +42,7 @@ export const CHANNEL_KEYS: ChannelKey[] = [
   "feishu",
   "yuanbao",
   "dingtalk",
-  "telegram",
-  "discord",
   "xiaoyi",
-  "mqtt",
 ];
 
 /** Overseas / less-common kinds hidden behind "更多通道" until expanded. */
