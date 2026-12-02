@@ -1,12 +1,19 @@
-import { useCallback, useMemo, useState, type ReactNode } from "react";
+import {
+  useCallback,
+  useEffect,
+  useMemo,
+  useState,
+  type ReactNode,
+} from "react";
 import { useTranslation } from "react-i18next";
-import { Alert, Empty } from "antd";
+import { Alert, Empty, Input } from "antd";
 import {
   Bot,
   Download,
   Notebook,
   Plus,
   Puzzle,
+  Search,
   Sparkles,
   Waypoints,
   Wrench,
@@ -18,6 +25,7 @@ import { useAgent } from "../../../context/AgentContext";
 import { useIsMobile } from "../../../hooks/useIsMobile";
 import { usePathTabs } from "../../../hooks/usePathTabs";
 import { useCurrentUser } from "../../../hooks/useCurrentUser";
+import { isAgentChatReady } from "../../../utils/agentError";
 import {
   PERSONALIZATION_TAB_PERMISSIONS,
   userCanKey,
@@ -27,7 +35,7 @@ import SkillsTabs, {
   buildSkillsTabs,
   type SkillsTab,
 } from "../Skills/components/SkillsTabs";
-import ToolsTabs from "../Tools/ToolsTabs";
+import ToolsTabs, { TOOL_TABS, type ToolsTab } from "../Tools/ToolsTabs";
 import SubagentManager from "../../Experts/components/SubagentManager";
 import AgentPluginsPanel from "./components/AgentPluginsPanel";
 import MemoryPanel from "../Memory/MemoryPanel";
@@ -114,6 +122,14 @@ export default function PersonalizationPage() {
   )
     ? skillsTab
     : skillTabs[0]?.key ?? "custom";
+  // 工具页两个页签同样提升到专家栏;子智能体的搜索/新增工具栏亦然。
+  const [toolsTab, setToolsTab] = useState<ToolsTab>("builtin");
+  const [subagentSearch, setSubagentSearch] = useState("");
+  const [subagentCreateId, setSubagentCreateId] = useState(0);
+  // 切换专家时清空子智能体搜索(与 SubagentManager 原有重置行为一致)
+  useEffect(() => {
+    setSubagentSearch("");
+  }, [activeAgentId]);
 
   const showTeams = activeTab === "memory" || activeTab === "channels";
   const hideManaged = false; // MBTI 选项已移除
@@ -129,6 +145,10 @@ export default function PersonalizationPage() {
     ) : (
       node
     );
+  const subagentCreateDisabled =
+    !activeAgentId ||
+    expertOnlyBlocked ||
+    !isAgentChatReady(activeAgent?.state ?? "stopped");
 
   return (
     <PageShell
@@ -137,7 +157,7 @@ export default function PersonalizationPage() {
       agentScoped
       agentBarContent={
         activeTab === "skills" ? (
-          <div className={styles.agentBarSkills}>
+          <div className={styles.agentBarRow}>
             <AgentSelector
               variant="dropdown"
               showLabel={false}
@@ -184,8 +204,51 @@ export default function PersonalizationPage() {
               </>
             ) : null}
           </div>
+        ) : activeTab === "tools" ? (
+          /* 工具页:两个页签提升到专家栏,与技能页布局对齐 */
+          <div className={styles.agentBarRow}>
+            <AgentSelector
+              variant="dropdown"
+              showLabel={false}
+              showTeams={showTeams}
+              hideManaged={hideManaged}
+            />
+            <TabBar
+              tabs={TOOL_TABS}
+              activeKey={toolsTab}
+              onChange={setToolsTab}
+            />
+          </div>
+        ) : activeTab === "subagents" ? (
+          /* 子智能体页:搜索框与新增按钮提升到专家栏 */
+          <div className={styles.agentBarRow}>
+            <AgentSelector
+              variant="dropdown"
+              showLabel={false}
+              showTeams={showTeams}
+              hideManaged={hideManaged}
+            />
+            <Input
+              allowClear
+              prefix={<Search size={14} />}
+              placeholder={t("subagents.searchPlaceholder")}
+              value={subagentSearch}
+              onChange={(e) => setSubagentSearch(e.target.value)}
+              className={styles.agentBarSearch}
+            />
+            <button
+              type="button"
+              className={styles.skillActionBtnPrimary}
+              style={{ marginLeft: "auto" }}
+              disabled={subagentCreateDisabled}
+              onClick={() => setSubagentCreateId((id) => id + 1)}
+            >
+              <Plus size={14} />
+              {t("subagents.createSubagent")}
+            </button>
+          </div>
         ) : (
-          /* 其余子页签(工具/插件/子智能体/记忆/通道)同用下拉选择专家 */
+          /* 其余子页签(插件/记忆/通道)同用下拉选择专家 */
           <AgentSelector
             variant="dropdown"
             showLabel={false}
@@ -246,7 +309,12 @@ export default function PersonalizationPage() {
           >
             {expertOnly(
               <div className={pageShellStyles.fillChild}>
-                <ToolsTabs agentId={activeAgentId} managed={managedAgent} />
+                <ToolsTabs
+                  agentId={activeAgentId}
+                  managed={managedAgent}
+                  activeTab={toolsTab}
+                  onTabChange={setToolsTab}
+                />
               </div>,
             )}
           </div>
@@ -285,6 +353,9 @@ export default function PersonalizationPage() {
                 agentId={activeAgentId}
                 agentState={activeAgent?.state ?? "stopped"}
                 fillHeight={isMobile}
+                hideToolbar
+                search={subagentSearch}
+                createRequestId={subagentCreateId}
               />
             )}
           </div>

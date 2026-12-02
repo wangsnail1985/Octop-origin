@@ -1,7 +1,10 @@
-<svg width="33" height="33" viewBox="0 0 33 33" fill="none" xmlns="http://www.w3.org/2000/svg">
-<rect x="0.3" y="0.3" width="32.4" height="32.4" rx="8" fill="#130033"/>
-<g transform="translate(6.5,6.5) scale(0.2)">
-<circle cx="50" cy="50" r="30" fill="none" stroke="#FFFFFF" stroke-width="16"/>
-<line x1="54" y1="54" x2="78" y2="78" stroke="#4A8CF5" stroke-width="16" stroke-linecap="round"/>
-</g>
+<svg width="34" height="34" viewBox="0 0 34 34" fill="none" xmlns="http://www.w3.org/2000/svg">
+<rect width="34" height="34" rx="9" fill="#FAF7FF"/>
+<path d="M13.8008 24.1313H12.0996V17.6948H21.8623V22.519C21.8623 23.5177 21.3545 24.0467 20.3389 24.106C19.8818 24.1398 19.0693 24.1567 17.9014 24.1567C17.7913 23.6997 17.6644 23.2511 17.5205 22.811C18.4092 22.8618 19.082 22.8872 19.5391 22.8872C19.9538 22.8872 20.1611 22.6841 20.1611 22.2778V21.605H13.8008V24.1313ZM10.8047 15.9302H16.0859V15.3335H11.5664V14.2417H16.0859V13.645H11.1221V12.5532H16.0859V11.6265H17.9014V12.5532H22.8779V13.645H17.9014V14.2417H22.4336V15.3335H17.9014V15.9302H23.1953V17.022H10.8047V15.9302ZM20.1611 18.8628H17.8252V20.437H20.1611V18.8628ZM13.8008 20.437H16.124V18.8628H13.8008V20.437Z" fill="url(#paint0_linear_30_224)"/>
+<defs>
+<linearGradient id="paint0_linear_30_224" x1="17" y1="8.5" x2="17" y2="25.5" gradientUnits="userSpaceOnUse">
+<stop stop-color="#654F80"/>
+<stop offset="1" stop-color="#150033"/>
+</linearGradient>
+</defs>
 </svg>

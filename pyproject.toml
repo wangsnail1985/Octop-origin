@@ -106,6 +106,7 @@ dev = [
 
 [project.scripts]
 octop = "octop.cli.main:cli"
+coxwork = "octop.cli.main:cli"
 
 [tool.hatch.build.targets.wheel]
 packages = ["src/octop"]

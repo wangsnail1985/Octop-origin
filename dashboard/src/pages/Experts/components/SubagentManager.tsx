@@ -6,6 +6,7 @@ import {
   useCallback,
   useEffect,
   useMemo,
+  useRef,
   useState,
   type CSSProperties,
 } from "react";
@@ -113,6 +114,12 @@ export interface SubagentManagerProps {
   fillHeight?: boolean;
   /** Opening tab: installed list or the full catalog. */
   initialTab?: string;
+  /** Hide the internal search + create toolbar when rendered in the agent bar. */
+  hideToolbar?: boolean;
+  /** Controlled search query when the toolbar is rendered externally. */
+  search?: string;
+  /** Monotonic trigger incremented by external "create" button. */
+  createRequestId?: number;
 }
 
 export default function SubagentManager({
@@ -122,6 +129,9 @@ export default function SubagentManager({
   onInstalled,
   fillHeight = false,
   initialTab = INSTALLED_TAB,
+  hideToolbar = false,
+  search: controlledSearch,
+  createRequestId = 0,
 }: SubagentManagerProps) {
   const { t, i18n } = useTranslation();
   const { modal, message } = App.useApp();
@@ -134,7 +144,8 @@ export default function SubagentManager({
   const [loading, setLoading] = useState(false);
   const [loadingInstalled, setLoadingInstalled] = useState(false);
   const [activeTab, setActiveTab] = useState(initialTab);
-  const [search, setSearch] = useState("");
+  const [internalSearch, setInternalSearch] = useState("");
+  const search = controlledSearch ?? internalSearch;
   const [debouncedSearch, setDebouncedSearch] = useState("");
   const [installingSlug, setInstallingSlug] = useState<string | null>(null);
   const [installedSlugs, setInstalledSlugs] = useState<Set<string>>(
@@ -203,7 +214,7 @@ export default function SubagentManager({
 
   useEffect(() => {
     setActiveTab(initialTab);
-    setSearch("");
+    setInternalSearch("");
     setDebouncedSearch("");
     void loadCatalog();
     void loadInstalled();
@@ -317,7 +328,7 @@ export default function SubagentManager({
     }
   };
 
-  const handleCreate = () => {
+  const handleCreate = useCallback(() => {
     if (!agentReady) {
       message.warning(t("subagents.agentNotReady"));
       return;
@@ -325,7 +336,15 @@ export default function SubagentManager({
     setEditingSubagent(null);
     form.resetFields();
     setDrawerOpen(true);
-  };
+  }, [agentReady, form, message, t]);
+
+  const lastCreateRequestRef = useRef(createRequestId);
+  useEffect(() => {
+    if (createRequestId > lastCreateRequestRef.current) {
+      lastCreateRequestRef.current = createRequestId;
+      handleCreate();
+    }
+  }, [createRequestId, handleCreate]);
 
   const openFileEditor = async (subagent: AgentSubagentSummary) => {
     const path = subagentFilePath(subagent.path);
@@ -623,27 +642,29 @@ export default function SubagentManager({
           />
         )}
 
-        <div className={styles.catalogToolbar}>
-          <Input
-            allowClear
-            prefix={<Search size={14} />}
-            placeholder={t("subagents.searchPlaceholder")}
-            value={search}
-            onChange={(e) => setSearch(e.target.value)}
-            className={styles.catalogSearch}
-          />
-          {activeTab === INSTALLED_TAB ? (
-            <button
-              type="button"
-              className={styles.toolbarBtnPrimary}
-              onClick={handleCreate}
-              disabled={!agentReady}
-            >
-              <Plus size={14} />
-              {t("subagents.createSubagent")}
-            </button>
-          ) : null}
-        </div>
+        {hideToolbar ? null : (
+          <div className={styles.catalogToolbar}>
+            <Input
+              allowClear
+              prefix={<Search size={14} />}
+              placeholder={t("subagents.searchPlaceholder")}
+              value={search}
+              onChange={(e) => setInternalSearch(e.target.value)}
+              className={styles.catalogSearch}
+            />
+            {activeTab === INSTALLED_TAB ? (
+              <button
+                type="button"
+                className={styles.toolbarBtnPrimary}
+                onClick={handleCreate}
+                disabled={!agentReady}
+              >
+                <Plus size={14} />
+                {t("subagents.createSubagent")}
+              </button>
+            ) : null}
+          </div>
+        )}
 
         <Tabs
           activeKey={activeTab}

@@ -3,8 +3,8 @@ import { useTranslation } from "react-i18next";
 import styles from "../index.module.less";
 
 // Animated WebP keeps alpha on Safari; VP9 WebM alpha is unreliable there.
-const MASCOT_PEEK = "/octop-mascot-peek.webp";
-const MASCOT_TYPE = "/octop-mascot-type.webp";
+const MASCOT_PEEK = "/coxwork-mascot-peek.webp";
+const MASCOT_TYPE = "/coxwork-mascot-type.webp";
 const MASCOT_IMAGES = [MASCOT_PEEK, MASCOT_TYPE];
 
 function getRandomMascot(current?: string): string {

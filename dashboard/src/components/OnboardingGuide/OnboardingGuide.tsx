@@ -200,7 +200,7 @@ export default function OnboardingGuide({
       >
         <div className={styles.intro}>
           <img
-            src={publicUrl("octop-mascot-peek.webp")}
+            src={publicUrl("coxwork-mascot-peek.webp")}
             alt=""
             className={styles.mascot}
             draggable={false}

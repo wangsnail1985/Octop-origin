@@ -1,65 +1,59 @@
 /**
- * ToolsTabs — three-tab tools surface for Personalization:
+ * ToolsTabs — two-tab tools surface for Personalization:
  *   1. Built-in tools
  *   2. Plugin tools
- *   3. ACP tools (admin only)
  */
 
-import { useMemo, useState } from "react";
-import { Puzzle, Share2, Wrench } from "lucide-react";
-import cx from "classnames";
+import { useState } from "react";
+import { Puzzle, Wrench } from "lucide-react";
 import TabBar, { type TabBarItem } from "../../../components/TabLabel/TabBar";
-import { useCurrentUser } from "../../../hooks/useCurrentUser";
-import { canAccessKeys } from "../../../utils/permissions";
-import { ACPPanel } from "../ACP";
 import ToolsPanel from "./ToolsPanel";
 import styles from "./ToolsTabs.module.less";
 
-type ToolsTab = "builtin" | "plugin" | "acp";
+export type ToolsTab = "builtin" | "plugin";
 
-const TOOL_TABS: TabBarItem<ToolsTab>[] = [
+export const TOOL_TABS: TabBarItem<ToolsTab>[] = [
   { key: "builtin", labelKey: "toolSettings.tabs.builtin", icon: Wrench },
   { key: "plugin", labelKey: "toolSettings.tabs.plugin", icon: Puzzle },
-  { key: "acp", labelKey: "toolSettings.tabs.acp", icon: Share2 },
 ];
 
 interface ToolsTabsProps {
   agentId: string | null;
   /** Managed experts only list tools Octop can attach, plus plugin tools. */
   managed?: boolean;
+  /**
+   * Controlled mode: the nav (TabBar) is rendered externally in the agent bar;
+   * pass activeTab + onTabChange and this component renders tab content only.
+   */
+  activeTab?: ToolsTab;
+  onTabChange?: (tab: ToolsTab) => void;
 }
 
 export default function ToolsTabs({
   agentId,
   managed = false,
+  activeTab: controlledTab,
+  onTabChange,
 }: ToolsTabsProps) {
-  const user = useCurrentUser();
-  const canAcp = canAccessKeys(user, "admin") && !managed;
-  const [activeTab, setActiveTab] = useState<ToolsTab>("builtin");
-
-  const tabs = useMemo(
-    () => TOOL_TABS.filter((tab) => tab.key !== "acp" || canAcp),
-    [canAcp],
-  );
-
-  const resolvedTab = activeTab === "acp" && !canAcp ? "builtin" : activeTab;
+  const [uncontrolledTab, setUncontrolledTab] = useState<ToolsTab>("builtin");
+  const controlled = controlledTab !== undefined && onTabChange !== undefined;
+  const activeTab = controlled ? controlledTab : uncontrolledTab;
 
   return (
     <div className={styles.toolsTabs}>
-      <TabBar tabs={tabs} activeKey={resolvedTab} onChange={setActiveTab} />
+      {controlled ? null : (
+        <TabBar
+          tabs={TOOL_TABS}
+          activeKey={activeTab}
+          onChange={setUncontrolledTab}
+        />
+      )}
 
-      <div
-        className={cx(
-          styles.toolsTabsContent,
-          resolvedTab === "acp" && styles.toolsTabsContentPadded,
-        )}
-      >
-        {resolvedTab === "builtin" ? (
+      <div className={styles.toolsTabsContent}>
+        {activeTab === "builtin" ? (
           <ToolsPanel agentId={agentId} source="builtin" managed={managed} />
-        ) : resolvedTab === "plugin" ? (
-          <ToolsPanel agentId={agentId} source="plugin" />
         ) : (
-          <ACPPanel agentId={agentId} />
+          <ToolsPanel agentId={agentId} source="plugin" />
         )}
       </div>
     </div>

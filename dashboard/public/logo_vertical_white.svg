@@ -1,9 +1,10 @@
 <svg width="512" height="512" viewBox="0 0 512 512" fill="none" xmlns="http://www.w3.org/2000/svg">
-<g transform="translate(166,85) scale(1.8)">
-<circle cx="50" cy="50" r="30" fill="none" stroke="#FFFFFF" stroke-width="16"/>
-<line x1="54" y1="54" x2="78" y2="78" stroke="#4A8CF5" stroke-width="16" stroke-linecap="round"/>
-</g>
-<text x="256" y="410" text-anchor="middle" font-family="'Century Gothic','Trebuchet MS',Arial,sans-serif" font-weight="bold" font-size="112" letter-spacing="2">
-<tspan fill="#4A8CF5">Q</tspan><tspan fill="#FFFFFF">ingAi</tspan>
-</text>
+<rect width="512" height="512" rx="126" fill="#26222E"/>
+<path d="M209.242 355.343H184.379V261.271H327.064V331.778C327.064 346.375 319.643 354.106 304.799 354.972C298.119 355.466 286.244 355.714 269.174 355.714C267.566 349.034 265.71 342.478 263.607 336.046C276.596 336.788 286.43 337.159 293.109 337.159C299.171 337.159 302.201 334.19 302.201 328.253V318.419H209.242V355.343ZM165.453 235.479H242.641V226.759H176.586V210.802H242.641V202.081H170.092V186.124H242.641V172.579H269.174V186.124H341.908V202.081H269.174V210.802H335.414V226.759H269.174V235.479H346.547V251.437H165.453V235.479ZM302.201 278.341H268.061V301.349H302.201V278.341ZM209.242 301.349H243.197V278.341H209.242V301.349Z" fill="url(#paint0_linear_30_271)"/>
+<defs>
+<linearGradient id="paint0_linear_30_271" x1="256" y1="130.5" x2="256" y2="381.5" gradientUnits="userSpaceOnUse">
+<stop stop-color="#FCFAFF"/>
+<stop offset="1" stop-color="#D3C4E6"/>
+</linearGradient>
+</defs>
 </svg>

@@ -1,9 +1,11 @@
 import { useCallback, useEffect, useRef, useState } from "react";
-import { Check, ChevronRight } from "lucide-react";
+import { Check } from "lucide-react";
 
+import { publicUrl } from "../../utils/publicUrl";
 import styles from "./Login.module.less";
 
 const THUMB_SIZE = 34;
+const THUMB_INSET = 6;
 const COMPLETE_RATIO = 0.92;
 
 export type SlideCaptchaProps = {
@@ -16,7 +18,10 @@ export type SlideCaptchaProps = {
 
 function trackMaxOffset(track: HTMLElement | null): number {
   if (!track) return 0;
-  return Math.max(0, track.getBoundingClientRect().width - THUMB_SIZE);
+  return Math.max(
+    0,
+    track.getBoundingClientRect().width - THUMB_SIZE - THUMB_INSET * 2,
+  );
 }
 
 function clientXFromEvent(e: MouseEvent | TouchEvent): number {
@@ -156,11 +161,11 @@ export default function SlideCaptcha({
         {verified ? verifiedLabel : hint}
       </div>
 
-      {!verified && (
+      {!verified && offset > 0 && (
         <div
           aria-hidden
           className={styles.captchaFill}
-          style={{ width: offset + THUMB_SIZE / 2 }}
+          style={{ width: THUMB_INSET + offset + THUMB_SIZE / 2 }}
         />
       )}
 
@@ -178,15 +183,21 @@ export default function SlideCaptcha({
         className={styles.captchaThumb}
         data-dragging={dragging}
         style={{
-          left: verified
-            ? maxOffset || trackMaxOffset(trackRef.current)
-            : offset,
+          left:
+            THUMB_INSET +
+            (verified ? maxOffset || trackMaxOffset(trackRef.current) : offset),
         }}
       >
         {verified ? (
-          <Check size={18} strokeWidth={2.5} />
+          <Check size={17} strokeWidth={2.75} />
         ) : (
-          <ChevronRight size={18} />
+          <img
+            src={publicUrl("login/slider-thumb.png")}
+            alt=""
+            aria-hidden="true"
+            draggable={false}
+            className={styles.captchaThumbImg}
+          />
         )}
       </div>
     </div>

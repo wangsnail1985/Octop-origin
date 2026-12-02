@@ -532,7 +532,7 @@ export default function Sidebar({
     >
       <img
         src={publicUrl("logo_mark.svg")}
-        alt="Octop"
+        alt="Coxwork"
         style={{
           height: 26,
           width: "auto",
@@ -545,7 +545,7 @@ export default function Sidebar({
   ) : (
     <img
       src={wordmarkSrc}
-      alt="Octop"
+      alt="Coxwork"
       style={{
         height: isMobile ? 38 : 36,
         width: "auto",

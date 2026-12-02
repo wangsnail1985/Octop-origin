@@ -3,7 +3,7 @@ import { useNavigate, useSearchParams } from "react-router-dom";
 import { Input, Button, Checkbox } from "antd";
 import { message } from "@/utils/antdMessage";
 
-import { Fingerprint, Lock, User } from "lucide-react";
+import { Fingerprint, Lock } from "lucide-react";
 import { useTranslation } from "react-i18next";
 import { clearAuthToken, setAuthToken } from "../../api";
 import {
@@ -63,19 +63,54 @@ function mfaHintKey(methods: MfaMethod[], mode: MfaStepMode): string {
   return "login.mfaHintTotp";
 }
 
-/**
- * Full-page background: the reference mockup artwork with the CSDN
- * watermark inpainted out, sized for a laptop browser viewport.
- */
+/** Full-page light futuristic city backdrop from the design package. */
 function Backdrop() {
   return (
-    <>
-      <div
-        className={styles.art}
-        style={{ backgroundImage: `url("${publicUrl("login-bg.jpg")}")` }}
+    <div
+      className={styles.art}
+      style={{ backgroundImage: `url("${publicUrl("login/bg.webp")}")` }}
+      aria-hidden="true"
+    />
+  );
+}
+
+function BrandMark({ title, subtitle }: { title: string; subtitle: string }) {
+  return (
+    <header className={styles.brand}>
+      <img
+        className={styles.brandLogo}
+        src={publicUrl("login/logo.png")}
+        alt={title}
+      />
+      <div className={styles.brandText}>
+        <span className={styles.brandTitle}>{title}</span>
+        <span className={styles.brandSub}>{subtitle}</span>
+      </div>
+    </header>
+  );
+}
+
+function HeroCopy({
+  org,
+  platform,
+  brandName,
+}: {
+  org: string;
+  platform: string;
+  brandName: string;
+}) {
+  return (
+    <section className={styles.hero} aria-label={platform}>
+      <p className={styles.heroOrg}>{org}</p>
+      <h1 className={styles.heroPlatform}>{platform}</h1>
+      <img
+        className={styles.heroDivider}
+        src={publicUrl("login/divider.png")}
+        alt=""
         aria-hidden="true"
       />
-    </>
+      <p className={styles.heroSub}>{brandName}</p>
+    </section>
   );
 }
 
@@ -344,11 +379,14 @@ export default function LoginPage() {
     return null;
   }
 
-  const logo = (
-    <img
-      className={styles.logo}
-      src={publicUrl("logo_horizontal_dark.png")}
-      alt="Octop"
+  const brand = (
+    <BrandMark title={t("login.brandName")} subtitle={t("login.brandEn")} />
+  );
+  const hero = (
+    <HeroCopy
+      org={t("login.heroOrg")}
+      platform={t("login.heroPlatform")}
+      brandName={t("login.brandName")}
     />
   );
 
@@ -370,20 +408,25 @@ export default function LoginPage() {
     return (
       <div className={styles.stage}>
         <Backdrop />
-        {logo}
-        <div className={styles.login}>
-          <div className={styles.inner}>
-            <h1 className={styles.title}>{t("login.mfaTitle")}</h1>
-            {mfaChallenge.user_hint ? (
-              <p className={styles.hint}>{mfaChallenge.user_hint}</p>
-            ) : null}
-            <p className={styles.hint}>{t(mfaHintKey(methods, mfaMode))}</p>
+        {brand}
+        <div className={styles.layout}>
+          {hero}
+          <section className={styles.card}>
+            <div className={styles.cardHeader}>
+              <h2 className={styles.cardTitle}>{t("login.mfaTitle")}</h2>
+              {mfaChallenge.user_hint ? (
+                <p className={styles.cardSubtitle}>{mfaChallenge.user_hint}</p>
+              ) : null}
+              <p className={styles.cardSubtitle}>
+                {t(mfaHintKey(methods, mfaMode))}
+              </p>
+            </div>
 
             <div className={styles.form}>
               {showCodeField ? (
                 <>
                   <Input
-                    prefix={<Lock size={19} />}
+                    prefix={<Lock size={18} className={styles.mfaLockIcon} />}
                     placeholder={codePlaceholder}
                     aria-label={codeLabel}
                     size="large"
@@ -397,6 +440,7 @@ export default function LoginPage() {
                     type="primary"
                     size="large"
                     block
+                    className={styles.submitBtn}
                     loading={loading}
                     onClick={() => void handleMfaVerify()}
                     disabled={!mfaCode.trim()}
@@ -411,6 +455,7 @@ export default function LoginPage() {
                   type="primary"
                   size="large"
                   block
+                  className={styles.submitBtn}
                   icon={<Fingerprint size={18} />}
                   loading={loading}
                   onClick={() => void handleMfaPasskey()}
@@ -449,7 +494,7 @@ export default function LoginPage() {
                 </Button>
               </div>
             </div>
-          </div>
+          </section>
         </div>
       </div>
     );
@@ -458,13 +503,27 @@ export default function LoginPage() {
   return (
     <div className={styles.stage}>
       <Backdrop />
-      {logo}
+      {brand}
 
-      <div className={styles.login}>
-        <div className={styles.inner}>
+      <div className={styles.layout}>
+        {hero}
+
+        <section className={styles.card}>
+          <div className={styles.cardHeader}>
+            <h2 className={styles.cardTitle}>{t("login.welcomeTitle")}</h2>
+            <p className={styles.cardSubtitle}>{t("login.welcomeSubtitle")}</p>
+          </div>
+
           <div className={styles.form}>
             <Input
-              prefix={<User size={17} />}
+              prefix={
+                <img
+                  src={publicUrl("login/icon-user.png")}
+                  alt=""
+                  aria-hidden="true"
+                  className={styles.fieldIcon}
+                />
+              }
               placeholder={t("login.username")}
               size="large"
               value={username}
@@ -477,7 +536,27 @@ export default function LoginPage() {
             />
 
             <Input.Password
-              prefix={<Lock size={17} />}
+              prefix={
+                <img
+                  src={publicUrl("login/icon-password.png")}
+                  alt=""
+                  aria-hidden="true"
+                  className={styles.fieldIcon}
+                />
+              }
+              iconRender={(visible) => (
+                <img
+                  src={publicUrl(
+                    visible
+                      ? "login/icon-eye-open.png"
+                      : "login/icon-eye-hide.png",
+                  )}
+                  alt=""
+                  aria-hidden="true"
+                  className={styles.eyeIcon}
+                  style={{ width: 20, height: 20 }}
+                />
+              )}
               placeholder={t("login.password")}
               size="large"
               value={password}
@@ -527,6 +606,7 @@ export default function LoginPage() {
               type="primary"
               size="large"
               block
+              className={styles.submitBtn}
               loading={loading}
               onClick={handleLogin}
               disabled={!username || !password || !captchaReady}
@@ -555,7 +635,7 @@ export default function LoginPage() {
               </button>
             ) : null}
           </div>
-        </div>
+        </section>
       </div>
     </div>
   );

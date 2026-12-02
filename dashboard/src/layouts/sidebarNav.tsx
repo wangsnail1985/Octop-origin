@@ -9,7 +9,6 @@ import {
   Cpu,
   Users as UsersIcon,
   Activity,
-  Share2,
   Sparkles,
   Puzzle,
   Package,
@@ -63,7 +62,7 @@ export interface NavSection {
 
 /**
  * Every nav item key the sidebar can show. Keep in sync with `SIDEBAR_NAV_KEYS`
- * in `octop.infra.users.preferences` — "bridge" and "connectors" are
+ * in `octop.infra.users.preferences` — "bridge", "connectors", and "acp" are
  * deliberately dashboard-hidden (nav entries removed) yet kept server-side so
  * legacy stored layouts still validate.
  */
@@ -78,7 +77,6 @@ export const SIDEBAR_NAV_KEYS = [
   "knowledge-bases",
   "workbench",
   "remote-desktop",
-  "acp",
   "admin-users",
   "models",
   "admin-storage",
@@ -251,15 +249,7 @@ export function buildNavSections(
       labelKey: "nav.remoteDesktop",
     });
   }
-  // ACP: no module key this round — admin role only.
-  if (navAllowed(user, "acp")) {
-    controlItems.push({
-      key: "acp",
-      path: "/acp",
-      icon: <Share2 size={iconSize} strokeWidth={iconStroke} />,
-      labelKey: "nav.acp",
-    });
-  }
+  // acp (智能体协作) nav entry hidden by product request.
   if (controlItems.length > 0) {
     sections.push({
       id: "control",

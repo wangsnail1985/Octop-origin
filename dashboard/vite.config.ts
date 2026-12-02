@@ -197,8 +197,9 @@ export default defineConfig(({ mode }) => {
           navigateFallback: null,
           // Take control on first activation so Chrome can fire beforeinstallprompt.
           clientsClaim: true,
-          // Do not activate updated workers until the user confirms (SKIP_WAITING).
-          skipWaiting: false,
+          // Activate new workers silently without showing an update banner;
+          // sw-register.ts intentionally avoids auto-reloading on controllerchange.
+          skipWaiting: true,
           runtimeCaching: [
             {
               // Always revalidate the HTML shell so a new deploy is picked up
