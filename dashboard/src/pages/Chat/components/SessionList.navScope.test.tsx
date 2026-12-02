@@ -88,6 +88,7 @@ async function pickFromSelector(label: RegExp, option: string) {
 
 describe("SessionList expert selector", () => {
   beforeEach(() => {
+    localStorage.clear();
     vi.spyOn(octopThreadsApi, "list").mockResolvedValue([
       { thread_id: "thr_c1", title: "云端会话", last_active: 1 },
     ]);
@@ -124,6 +125,7 @@ describe("SessionList expert selector", () => {
 
 describe("MinimalAgentSessionNav expert selector", () => {
   beforeEach(() => {
+    localStorage.clear();
     vi.spyOn(octopThreadsApi, "list").mockResolvedValue([
       { thread_id: "thr_c1", title: "云端会话", last_active: 1 },
     ]);

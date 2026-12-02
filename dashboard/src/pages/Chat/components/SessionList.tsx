@@ -36,6 +36,7 @@ import {
   matchesChatNavScope,
   type ChatNavScope,
 } from "../utils/chatNavScope";
+import { usePickedByScope } from "../hooks/usePickedByScope";
 import ChatNavScopeTabs, { ChatNavCreateDropdown } from "./ChatNavScopeTabs";
 import { useChatNavDrawers } from "./ChatNavDrawers";
 import {
@@ -322,10 +323,9 @@ export default function SessionList({
   );
 
   /** Picked expert/team per scope. Until one is picked the rail shows no
-      list at all; after picking it shows only that agent's chat history. */
-  const [pickedByScope, setPickedByScope] = useState<
-    Partial<Record<ChatNavScope, string>>
-  >({});
+      list at all; after picking it shows only that agent's chat history.
+      Persisted so the last pick is restored after a reload. */
+  const [pickedByScope, setPickedByScope] = usePickedByScope();
   const pickedAgentId = pickedByScope[navScope] ?? null;
   const pickAgent = useCallback(
     (id: string | null) =>

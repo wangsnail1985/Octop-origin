@@ -32,6 +32,7 @@ import {
   matchesChatNavScope,
   type ChatNavScope,
 } from "../utils/chatNavScope";
+import { usePickedByScope } from "../hooks/usePickedByScope";
 import ChatNavScopeTabs, { ChatNavCreateDropdown } from "./ChatNavScopeTabs";
 import { isOwnedExpert } from "../../../utils/sharedExpert";
 import { matchesNavQuery } from "../utils/navSessionSearch";
@@ -349,10 +350,9 @@ export default function MinimalAgentSessionNav({
   );
   const searching = searchQuery.trim().length > 0;
 
-  /** Picked expert/team per scope — the rail shows only that agent's history. */
-  const [pickedByScope, setPickedByScope] = useState<
-    Partial<Record<ChatNavScope, string>>
-  >({});
+  /** Picked expert/team per scope — the rail shows only that agent's history.
+      Persisted so the last pick is restored after a reload. */
+  const [pickedByScope, setPickedByScope] = usePickedByScope();
   const pickedAgentId = pickedByScope[navScope] ?? null;
   const pickAgent = useCallback(
     (id: string | null) =>
