@@ -78,11 +78,9 @@ async def test_envs_redacts_captcha_secret_and_put_keeps_sentinel(env: Any) -> N
 
 async def test_envs_non_admin_forbidden(env: Any) -> None:
     c, _srv, admin_auth = env
-    await c.post(
-        "/api/users",
-        headers=admin_auth,
-        json={"username": "bob", "password": "TestPass12", "role": "user"},
-    )
+    from tests.support.auth import create_plain_user
+
+    await create_plain_user(c, admin_auth, username="bob", password="TestPass12")
     bob_tok = (
         await c.post("/api/auth/login", json={"username": "bob", "password": "TestPass12"})
     ).json()["access_token"]

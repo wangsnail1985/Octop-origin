@@ -282,6 +282,39 @@ def _can_manage_users(row: Any) -> bool:
     return "users" in (getattr(row, "permissions", None) or [])
 
 
+USER_MANAGEMENT_PERMISSIONS = frozenset({"users", "user_roles", "user_groups"})
+
+
+def _is_department_manager(actor: Any) -> bool:
+    """部门管理员：非系统管理员角色但持有 ``users`` 权限。"""
+    if bool(getattr(actor, "is_admin", False)):
+        return False
+    return "users" in expand_permission_grants(list(getattr(actor, "permissions", None) or []))
+
+
+def _strip_user_management(permissions: list[str]) -> list[str]:
+    """剥离用户管理家族权限；部门管理员创建的永远是普通用户，不能再造管理者。"""
+    return [key for key in permissions if key not in USER_MANAGEMENT_PERMISSIONS]
+
+
+def _assert_department_scope(actor: Any, row: Any) -> None:
+    """部门管理员只能操作本部门（同角色）且非系统管理员的用户。"""
+    if actor.is_admin:
+        return
+    if not _is_department_manager(actor):
+        raise OctopError(ErrorCode.FORBIDDEN, "user management permission required")
+    if str(row.role) == Role.ADMIN:
+        raise OctopError(
+            ErrorCode.FORBIDDEN,
+            "department managers cannot manage administrator accounts",
+        )
+    if str(row.role) != str(actor.role):
+        raise OctopError(
+            ErrorCode.FORBIDDEN,
+            "department managers can only manage users of their own department",
+        )
+
+
 def _assert_not_last_user_manager(
     server: Any,
     *,
@@ -334,9 +367,12 @@ async def list_permission_catalog(
 
 @router.get("")
 async def list_users(
-    _: Any = Depends(require_permission("users")), server: Any = Depends(get_server)
+    actor: Any = Depends(require_permission("users")), server: Any = Depends(get_server)
 ) -> list[dict[str, Any]]:
     rows = server.user_manager.list_all(include_disabled=True)
+    if not actor.is_admin:
+        # 部门管理员只看本部门；系统管理员账户角色不同，自然排除。
+        rows = [row for row in rows if str(row.role) == str(actor.role)]
     policy_map = server.services.user_policy_repo.list_by_user_ids([r.id for r in rows])
     ldap_id = _directory_provider_id(server)
     return [
@@ -369,16 +405,35 @@ async def create_user(
         server, body.role
     )
     _require_admin_to_grant_admin(actor, role_id)
-    if role_id == Role.ADMIN:
-        permissions: list[str] = []
-    elif "permissions" in body.model_fields_set:
-        permissions = list(body.permissions)
+    if actor.is_admin:
+        # 管理员只能创建系统管理员（admin 角色）或部门管理员（部门角色 + users 权限）。
+        if role_id == Role.USER:
+            raise OctopError(
+                ErrorCode.FORBIDDEN,
+                "administrators can only create administrator or department manager accounts",
+                status=400,
+            )
+        if role_id == Role.ADMIN:
+            permissions: list[str] = []
+        else:
+            # 部门管理员：强制持有 ``users`` 权限（忽略请求体里的 permissions）。
+            permissions = list(dict.fromkeys([*template_perms, "users"]))
     else:
-        permissions = list(template_perms)
-    _assert_can_assign(actor, permissions)
-    # Template is a full replace; request body fields overlay on top.
+        if not _is_department_manager(actor):
+            raise OctopError(ErrorCode.FORBIDDEN, "user management permission required")
+        # 部门管理员只能创建本部门普通用户；权限取部门模板并剥离 admin 类目。
+        if role_id != str(actor.role):
+            raise OctopError(
+                ErrorCode.FORBIDDEN,
+                "department managers can only create users of their own department",
+            )
+        permissions = _strip_user_management(template_perms)
+        _assert_can_assign(actor, permissions)
+    # Template is a full replace; admin may overlay request body fields on top,
+    # department managers always inherit the role template's policies.
     policy_kwargs = _policy_kwargs_replace_from_pairs(template_policies)
-    policy_kwargs.update(_policy_kwargs_from_body(body))
+    if actor.is_admin:
+        policy_kwargs.update(_policy_kwargs_from_body(body))
     if "workspace_root_dir" in policy_kwargs:
         normalize_workspace_root_dir(policy_kwargs["workspace_root_dir"])
     if "token_quota" in policy_kwargs:
@@ -388,7 +443,9 @@ async def create_user(
     if "allowed_backend_types" in policy_kwargs:
         normalize_allowed_backend_types(policy_kwargs["allowed_backend_types"])
     role_name = (
-        _clean_role_name(body.role_name) if "role_name" in body.model_fields_set else template_name
+        _clean_role_name(body.role_name)
+        if actor.is_admin and "role_name" in body.model_fields_set
+        else template_name
     )
     directory_provider_id = None
     password = body.password
@@ -456,6 +513,20 @@ async def _batch_apply_one(
             code=ErrorCode.NOT_FOUND.value,
             error="user not found",
         )
+    if not actor.is_admin:
+        # 部门管理员只能批量停用/启用本部门用户；删除等其余动作留给管理员。
+        if action not in ("enable", "disable"):
+            return _batch_fail(
+                user_id,
+                code=ErrorCode.FORBIDDEN.value,
+                error="department managers may only enable or disable users",
+            )
+        if str(row.role) == Role.ADMIN or str(row.role) != str(actor.role):
+            return _batch_fail(
+                user_id,
+                code=ErrorCode.FORBIDDEN.value,
+                error="user outside your department",
+            )
     try:
         if action == "enable":
             await server.user_manager.enable(row.username)
@@ -542,12 +613,13 @@ async def batch_users(
 @router.get("/{user_id}")
 async def get_user(
     user_id: int,
-    _: Any = Depends(require_permission("users")),
+    actor: Any = Depends(require_permission("users")),
     server: Any = Depends(get_server),
 ) -> dict[str, Any]:
     row = server.user_manager.get_row(user_id)
     if row is None:
         raise OctopError(ErrorCode.NOT_FOUND, "user not found")
+    _assert_department_scope(actor, row)
     return _row_to_dict(
         row,
         server.services.user_policy_repo.list_for_user(row.id),
@@ -566,6 +638,16 @@ async def patch_user(
     row = server.user_manager.get_row(user_id)
     if row is None:
         raise OctopError(ErrorCode.NOT_FOUND, "user not found")
+    _assert_department_scope(actor, row)
+    if not actor.is_admin:
+        # 部门管理员只能停用/启用本部门用户，其余编辑动作留给管理员。
+        if body.disabled is None or set(body.model_fields_set) - {"disabled"}:
+            raise OctopError(
+                ErrorCode.FORBIDDEN,
+                "department managers may only enable or disable users",
+            )
+        if user_id == actor.id:
+            raise OctopError(ErrorCode.FORBIDDEN, "cannot disable yourself")
     if body.permissions is not None:
         _assert_can_assign(actor, body.permissions)
         # An administrator account keeps full access. The form stores that as
@@ -586,6 +668,13 @@ async def patch_user(
         )
         if user_id == actor.id and role_id != Role.ADMIN:
             raise OctopError(ErrorCode.FORBIDDEN, "cannot demote yourself")
+        if role_id == Role.USER:
+            # 部门普通用户只能由部门管理员创建，不能改派为无部门账户。
+            raise OctopError(
+                ErrorCode.FORBIDDEN,
+                "administrators can only assign administrator or department roles",
+                status=400,
+            )
         _require_admin_to_grant_admin(actor, role_id)
         await server.user_manager.set_role(row.username, role_id)
         if "role_name" not in body.model_fields_set:
@@ -632,13 +721,14 @@ async def patch_user(
 @router.post("/{user_id}/unlock-login", status_code=204, summary="Clear login lockout")
 async def unlock_user_login(
     user_id: int,
-    _: Any = Depends(require_permission("users")),
+    actor: Any = Depends(require_permission("users")),
     server: Any = Depends(get_server),
 ) -> None:
     """Clear failed-login counter and temporary lock for a user."""
     row = server.user_manager.get_row(user_id)
     if row is None:
         raise OctopError(ErrorCode.NOT_FOUND, "user not found")
+    _assert_department_scope(actor, row)
     await server.user_manager.unlock_login(row.username)
 
 
@@ -649,6 +739,8 @@ async def admin_reset_mfa(
     server: Any = Depends(get_server),
 ) -> Response:
     """Clear TOTP, passkeys, and recovery codes for ``user_id``; bump their mfa_version."""
+    if not actor.is_admin:
+        raise OctopError(ErrorCode.FORBIDDEN, "only an administrator can reset MFA factors")
     row = server.user_manager.get_row(user_id)
     if row is None:
         raise OctopError(ErrorCode.NOT_FOUND, "user not found")
@@ -660,12 +752,13 @@ async def admin_reset_mfa(
 async def reset_password(
     user_id: int,
     body: ResetPasswordBody,
-    _: Any = Depends(require_permission("users")),
+    actor: Any = Depends(require_permission("users")),
     server: Any = Depends(get_server),
 ) -> None:
     row = server.user_manager.get_row(user_id)
     if row is None:
         raise OctopError(ErrorCode.NOT_FOUND, "user not found")
+    _assert_department_scope(actor, row)
     await server.user_manager.reset_password(row.username, body.new_password)
 
 
@@ -675,6 +768,8 @@ async def delete_user(
     actor: Any = Depends(require_permission("users")),
     server: Any = Depends(get_server),
 ) -> None:
+    if not actor.is_admin:
+        raise OctopError(ErrorCode.FORBIDDEN, "only an administrator can delete users")
     if user_id == actor.id:
         raise OctopError(ErrorCode.FORBIDDEN, "cannot delete yourself")
     row = server.user_manager.get_row(user_id)
@@ -688,9 +783,11 @@ async def delete_user(
 async def upload_user_avatar(
     user_id: int,
     file: UploadFile = File(...),  # noqa: B008
-    _: Any = Depends(require_permission("users")),
+    actor: Any = Depends(require_permission("users")),
     server: Any = Depends(get_server),
 ) -> dict[str, str | None]:
+    if not actor.is_admin:
+        raise OctopError(ErrorCode.FORBIDDEN, "only an administrator can edit profiles")
     if server.user_manager.get_row(user_id) is None:
         raise OctopError(ErrorCode.NOT_FOUND, "user not found")
     from octop.infra.users.profile_avatar import write_profile_avatar
@@ -720,9 +817,11 @@ async def get_user_avatar(
 @router.delete("/{user_id}/avatar", status_code=204)
 async def delete_user_avatar(
     user_id: int,
-    _: Any = Depends(require_permission("users")),
+    actor: Any = Depends(require_permission("users")),
     server: Any = Depends(get_server),
 ) -> None:
+    if not actor.is_admin:
+        raise OctopError(ErrorCode.FORBIDDEN, "only an administrator can edit profiles")
     if server.user_manager.get_row(user_id) is None:
         raise OctopError(ErrorCode.NOT_FOUND, "user not found")
     from octop.infra.users.profile_avatar import delete_profile_avatar

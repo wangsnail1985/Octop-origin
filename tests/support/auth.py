@@ -126,6 +126,131 @@ async def create_agent(
     return data.get("agent_id") or data["id"]
 
 
+async def ensure_department_role(
+    client: httpx.AsyncClient,
+    admin_auth: dict[str, str],
+    *,
+    name: str = "QA Dept",
+    permissions: list[str] | None = None,
+) -> str:
+    """Create (or reuse) a department role and return its public id.
+
+    Department plain users must be created by a department manager (admins
+    cannot create them directly), so user fixtures resolve through a role.
+    """
+    from octop.infra.users.permissions import BASELINE_PERMISSIONS
+
+    listed = await client.get("/api/users/roles", headers=admin_auth)
+    listed.raise_for_status()
+    for row in listed.json():
+        if row.get("user_role_name") == name:
+            return row["user_role_id"]
+    body: dict[str, object] = {
+        "user_role_name": name,
+        "permissions": (
+            sorted(permissions) if permissions is not None else sorted(BASELINE_PERMISSIONS)
+        ),
+    }
+    created = await client.post("/api/users/roles", headers=admin_auth, json=body)
+    created.raise_for_status()
+    return created.json()["user_role_id"]
+
+
+async def _department_manager_auth(
+    client: httpx.AsyncClient,
+    admin_auth: dict[str, str],
+    role_id: str,
+    password: str,
+) -> dict[str, str]:
+    """Auth header for the manager fixture of ``role_id`` (admin-created)."""
+    username = f"mgr-{role_id.lower()[:12]}"
+    listed = await client.get("/api/users", headers=admin_auth)
+    listed.raise_for_status()
+    for row in listed.json():
+        if row["username"] == username:
+            if row.get("disabled"):
+                reenable = await client.patch(
+                    f"/api/users/{row['id']}",
+                    headers=admin_auth,
+                    json={"disabled": False},
+                )
+                reenable.raise_for_status()
+            return await auth_header(client, username=username, password=password)
+    r = await client.post(
+        "/api/users",
+        headers=admin_auth,
+        json={"username": username, "password": password, "role": role_id},
+    )
+    r.raise_for_status()
+    return await auth_header(client, username=username, password=password)
+
+
+async def create_plain_user(
+    client: httpx.AsyncClient,
+    admin_auth: dict[str, str],
+    *,
+    username: str,
+    password: str = TEST_PASSWORD,
+    display_name: str | None = None,
+    permissions: list[str] | None = None,
+) -> dict[str, Any]:
+    """Create a department plain user (two-hop: role → manager → member).
+
+    Admins can only create administrators / department managers, so the
+    member is created by the department manager of the resolved role and
+    inherits the role template's permissions (minus admin-category keys).
+    Returns the created user row.
+    """
+    role_id = await ensure_department_role(
+        client,
+        admin_auth,
+        name=(
+            f"QA Dept {abs(hash(tuple(sorted(permissions)))) % 10000}"
+            if permissions is not None
+            else "QA Dept"
+        ),
+        permissions=permissions,
+    )
+    manager_auth = await _department_manager_auth(client, admin_auth, role_id, password)
+    member_body: dict[str, object] = {
+        "username": username,
+        "password": password,
+        "role": role_id,
+    }
+    if display_name is not None:
+        member_body["display_name"] = display_name
+    r = await client.post(
+        "/api/users",
+        headers=manager_auth,
+        json=member_body,
+    )
+    r.raise_for_status()
+    created = r.json()
+    # 停用脚手架管理员，让成员账户数（如 audience 统计）只算真实成员。
+    listed = await client.get("/api/users", headers=admin_auth)
+    listed.raise_for_status()
+    for row in listed.json():
+        if row["username"] == username:
+            member_row = row
+            break
+    else:
+        member_row = None
+    if member_row is not None:
+        for row in listed.json():
+            if (
+                row["username"].startswith("mgr-")
+                and row["role"] == role_id
+                and not row["disabled"]
+            ):
+                await client.patch(
+                    f"/api/users/{row['id']}",
+                    headers=admin_auth,
+                    json={"disabled": True},
+                )
+                break
+    return member_row if member_row is not None else created
+
+
 async def create_user(
     client: httpx.AsyncClient,
     admin_auth: dict[str, str],
@@ -135,15 +260,19 @@ async def create_user(
     role: str = "user",
     permissions: list[str] | None = None,
 ) -> dict[str, str]:
-    from octop.infra.users.permissions import BASELINE_PERMISSIONS
-
+    if role == "user":
+        await create_plain_user(
+            client,
+            admin_auth,
+            username=username,
+            password=password,
+            permissions=permissions,
+        )
+        return await auth_header(client, username=username, password=password)
     body: dict[str, object] = {
         "username": username,
         "password": password,
         "role": role,
-        "permissions": (
-            list(permissions) if permissions is not None else sorted(BASELINE_PERMISSIONS)
-        ),
     }
     r = await client.post(
         "/api/users",

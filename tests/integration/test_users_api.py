@@ -2,16 +2,13 @@
 
 from __future__ import annotations
 
+from tests.support.auth import create_plain_user, ensure_department_role
+
 
 async def test_create_list_get_delete(env):
     c, srv, auth = env
-    r = await c.post(
-        "/api/users",
-        headers=auth,
-        json={"username": "alice", "password": "TestPass12", "role": "user"},
-    )
-    assert r.status_code == 201
-    uid = r.json()["id"]
+    alice = await create_plain_user(c, auth, username="alice", password="TestPass12")
+    uid = alice["id"]
 
     r = await c.get("/api/users", headers=auth)
     usernames = [u["username"] for u in r.json()]
@@ -55,11 +52,7 @@ async def test_admin_can_save_own_account_with_empty_permissions(env):
 async def test_non_admin_gets_403(env):
     c, srv, _ = env
     admin_auth = env[2]
-    await c.post(
-        "/api/users",
-        headers=admin_auth,
-        json={"username": "bob", "password": "TestPass12", "role": "user"},
-    )
+    await create_plain_user(c, admin_auth, username="bob", password="TestPass12")
     tok = (
         await c.post("/api/auth/login", json={"username": "bob", "password": "TestPass12"})
     ).json()["access_token"]
@@ -84,13 +77,8 @@ async def test_admin_cannot_demote_self(env):
 
 async def test_admin_can_enable_disabled_user(env):
     c, srv, auth = env
-    r = await c.post(
-        "/api/users",
-        headers=auth,
-        json={"username": "disabled_user", "password": "TestPass12", "role": "user"},
-    )
-    assert r.status_code == 201
-    uid = r.json()["id"]
+    row = await create_plain_user(c, auth, username="disabled_user", password="TestPass12")
+    uid = row["id"]
 
     r = await c.patch(f"/api/users/{uid}", headers=auth, json={"disabled": True})
     assert r.status_code == 200
@@ -103,12 +91,8 @@ async def test_admin_can_enable_disabled_user(env):
 
 async def test_admin_can_unlock_login(env):
     c, srv, auth = env
-    r = await c.post(
-        "/api/users",
-        headers=auth,
-        json={"username": "lock_user", "password": "TestPass12", "role": "user"},
-    )
-    uid = r.json()["id"]
+    row = await create_plain_user(c, auth, username="lock_user", password="TestPass12")
+    uid = row["id"]
     max_attempts = srv.services.config.login_max_attempts
     for _ in range(max_attempts):
         await c.post("/api/auth/login", json={"username": "lock_user", "password": "bad"})
@@ -129,6 +113,7 @@ async def test_admin_can_create_user_with_resource_policy(env, tmp_path, monkeyp
     c, _srv, auth = env
     jail = tmp_path / "jail"
     jail.mkdir()
+    role_id = await ensure_department_role(c, auth)
 
     r = await c.post(
         "/api/users",
@@ -136,7 +121,7 @@ async def test_admin_can_create_user_with_resource_policy(env, tmp_path, monkeyp
         json={
             "username": "policy_create",
             "password": "TestPass12",
-            "role": "user",
+            "role": role_id,
             "workspace_root_dir": jail.as_posix(),
             "token_quota": 2000,
         },
@@ -157,6 +142,7 @@ async def test_create_user_rejects_workspace_root_in_container(env, tmp_path, mo
     c, _srv, auth = env
     jail = tmp_path / "jail"
     jail.mkdir()
+    role_id = await ensure_department_role(c, auth)
 
     r = await c.post(
         "/api/users",
@@ -164,7 +150,7 @@ async def test_create_user_rejects_workspace_root_in_container(env, tmp_path, mo
         json={
             "username": "policy_container",
             "password": "TestPass12",
-            "role": "user",
+            "role": role_id,
             "workspace_root_dir": jail.as_posix(),
         },
     )
@@ -178,6 +164,7 @@ async def test_create_user_rejects_invalid_workspace_root(env, tmp_path, monkeyp
     monkeypatch.setenv("OCTOP_IN_CONTAINER", "0")
     c, _srv, auth = env
     missing = tmp_path / "no-such-dir"
+    role_id = await ensure_department_role(c, auth)
 
     r = await c.post(
         "/api/users",
@@ -185,7 +172,7 @@ async def test_create_user_rejects_invalid_workspace_root(env, tmp_path, monkeyp
         json={
             "username": "bad_root",
             "password": "TestPass12",
-            "role": "user",
+            "role": role_id,
             "workspace_root_dir": missing.as_posix(),
         },
     )
@@ -398,13 +385,8 @@ async def test_batch_enable_disable_delete_and_token_quota(env):
 
     created_ids: list[int] = []
     for name in ("batch_a", "batch_b", "batch_c"):
-        r = await c.post(
-            "/api/users",
-            headers=auth,
-            json={"username": name, "password": "TestPass12", "role": "user"},
-        )
-        assert r.status_code == 201, r.text
-        created_ids.append(r.json()["id"])
+        row = await create_plain_user(c, auth, username=name, password="TestPass12")
+        created_ids.append(row["id"])
 
     r = await c.post(
         "/api/users/batch",
@@ -481,12 +463,8 @@ async def test_batch_enable_disable_delete_and_token_quota(env):
 async def test_batch_disable_skips_self(env):
     c, _srv, auth = env
     me = (await c.get("/api/auth/me", headers=auth)).json()
-    r = await c.post(
-        "/api/users",
-        headers=auth,
-        json={"username": "batch_other", "password": "TestPass12", "role": "user"},
-    )
-    other_id = r.json()["id"]
+    other = await create_plain_user(c, auth, username="batch_other", password="TestPass12")
+    other_id = other["id"]
 
     r = await c.post(
         "/api/users/batch",
@@ -563,13 +541,8 @@ async def test_sharing_audience_counts_enabled_users_and_groups(env):
     assert solo.json()["group_count"] == 1
     assert solo.json()["my_sync_group_id"]
 
-    created = await c.post(
-        "/api/users",
-        headers=auth,
-        json={"username": "carol", "password": "TestPass12", "role": "user"},
-    )
-    assert created.status_code == 201, created.text
-    uid = created.json()["id"]
+    created = await create_plain_user(c, auth, username="carol", password="TestPass12")
+    uid = created["id"]
     assert (await c.get("/api/user-groups/audience", headers=auth)).json()["user_count"] == 2
 
     tok = (

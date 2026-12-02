@@ -23,11 +23,9 @@ async def test_admin_create_and_list(env):
 
 async def test_admin_only_admin_can_create(env):
     c, _, admin_auth = env
-    await c.post(
-        "/api/users",
-        headers=admin_auth,
-        json={"username": "regular", "password": "TestPass12", "role": "user"},
-    )
+    from tests.support.auth import create_plain_user
+
+    await create_plain_user(c, admin_auth, username="regular", password="TestPass12")
     tok = (
         await c.post("/api/auth/login", json={"username": "regular", "password": "TestPass12"})
     ).json()["access_token"]

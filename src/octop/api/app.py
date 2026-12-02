@@ -251,7 +251,6 @@ def build_app(server: OctopServer) -> FastAPI:
             _RouterMount(preferences.router, "/api", ["auth"]),
             _RouterMount(i18n.router, "/api", ["i18n"]),
             _RouterMount(health.router, "/api/health", ["health"]),
-            _RouterMount(invites.admin_router, "/api/users/invites", ["users"]),
             _RouterMount(user_roles.router, "/api/users/roles", ["users"]),
             _RouterMount(user_groups.router, "/api/user-groups", ["users"]),
             _RouterMount(users.router, "/api/users", ["users"]),

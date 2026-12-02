@@ -34,18 +34,13 @@ async def test_full_golden_path(env: Any) -> None:
     tok = r.json()["access_token"]
     auth = {"Authorization": f"Bearer {tok}"}
 
-    # 3) admin creates a regular user
-    r = await c.post(
-        "/api/users",
-        headers=auth,
-        json={
-            "username": "alice",
-            "password": "TestPass12",
-            "role": "user",
-            "display_name": "Alice",
-        },
+    # 3) admin creates a department plain user (two-hop via the dept manager)
+    from tests.support.auth import create_plain_user
+
+    alice = await create_plain_user(
+        c, auth, username="alice", password="TestPass12", display_name="Alice"
     )
-    assert r.status_code == 201
+    assert alice["display_name"] == "Alice"
 
     # 4) admin creates a shared provider
     r = await c.post(
@@ -139,11 +134,10 @@ async def test_expert_to_chat_golden_path(env: Any) -> None:
     assert r.status_code == 201
 
     # 2) create user + login
-    await c.post(
-        "/api/users",
-        headers=admin_auth,
-        json={"username": "bob", "password": "TestPass12", "role": "user", "display_name": "Bob"},
-    )
+    from tests.support.auth import create_plain_user
+
+    bob = await create_plain_user(c, admin_auth, username="bob", password="TestPass12")
+    assert bob["username"] == "bob"
     r = await c.post("/api/auth/login", json={"username": "bob", "password": "TestPass12"})
     bob_auth = {"Authorization": f"Bearer {r.json()['access_token']}"}
 

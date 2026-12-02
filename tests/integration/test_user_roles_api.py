@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from tests.support.auth import TEST_PASSWORD, bearer, login
+from tests.support.auth import TEST_PASSWORD, bearer, ensure_department_role, login
 
 
 async def test_builtin_roles_invite_reads_role_at_redeem(env):
@@ -57,6 +57,8 @@ async def test_builtin_roles_invite_reads_role_at_redeem(env):
     assert user.json()["role_name"] == "分析师"
     assert "user_role_id" not in user.json()
     uid = user.json()["id"]
+    # 管理员创建的部门角色用户是部门管理员：body permissions 被忽略，users 强制注入。
+    assert set(user.json()["permissions"]) == {"browser", "users"}
 
     renamed = await c.patch(
         f"/api/users/roles/{role['user_role_id']}",
@@ -70,7 +72,8 @@ async def test_builtin_roles_invite_reads_role_at_redeem(env):
     assert renamed.status_code == 200, renamed.text
     kept = await c.get(f"/api/users/{uid}", headers=auth)
     assert kept.json()["role_name"] == "分析师"
-    assert kept.json()["permissions"] == ["browser"]
+    # 角色模板重命名不回写已存用户：权限与配额保持创建时的快照。
+    assert kept.json()["permissions"] == ["browser", "users"]
     assert kept.json()["token_quota"] == 1000
 
     # Still assigned — delete must be refused.
@@ -78,30 +81,27 @@ async def test_builtin_roles_invite_reads_role_at_redeem(env):
     assert blocked.status_code == 409, blocked.text
     assert blocked.json()["error"]["code"] == "USER_ROLE_IN_USE"
 
-    # Switch to built-in user (clears template policies), then delete template.
+    # Switch to another department role (builtin "user" is not assignable
+    # anymore; template switch replaces policies), then delete the template.
+    second = await c.post(
+        "/api/users/roles",
+        headers=auth,
+        json={"user_role_name": "运营", "permissions": []},
+    )
+    assert second.status_code == 201, second.text
     reassigned = await c.patch(
         f"/api/users/{uid}",
         headers=auth,
-        json={"role": "user"},
+        json={"role": second.json()["user_role_id"]},
     )
     assert reassigned.status_code == 200, reassigned.text
-    assert reassigned.json()["role"] == "user"
+    assert reassigned.json()["role"] == second.json()["user_role_id"]
     assert reassigned.json()["token_quota"] is None
 
     deleted = await c.delete(f"/api/users/roles/{role['user_role_id']}", headers=auth)
     assert deleted.status_code == 204
 
-    invite = await c.post(
-        "/api/users/invites",
-        headers=auth,
-        json={"role": "user", "note": "later"},
-    )
-    assert invite.status_code == 201, invite.text
-    assert invite.json()["role_name"] == "用户"
-    assert invite.json()["role"] == "user"
-    assert "user_role_id" not in invite.json()
-    assert "system_role" not in invite.json()
-
+    # Built-in role templates stay editable.
     patched = await c.patch(
         "/api/users/roles/user",
         headers=auth,
@@ -109,27 +109,10 @@ async def test_builtin_roles_invite_reads_role_at_redeem(env):
     )
     assert patched.status_code == 200, patched.text
 
-    redeem = await c.post(
-        "/api/auth/invite/redeem",
-        json={
-            "code": invite.json()["code"],
-            "username": "invited_one",
-            "password": "InvitePass12",
-        },
-    )
-    assert redeem.status_code == 200, redeem.text
-    assert redeem.json()["user"]["role"] == "user"
-    assert redeem.json()["user"]["permissions"] == ["browser"]
-
-    invited = await c.get("/api/users", headers=auth)
-    row = next(item for item in invited.json() if item["username"] == "invited_one")
-    assert row["role"] == "user"
-    assert row["role_name"] == "普通用户"
-    assert row["permissions"] == ["browser"]
-
+    listed = await c.get("/api/users", headers=auth)
     me = await c.get("/api/auth/me", headers=auth)
     admin_id = me.json()["id"]
-    admin_row = next(item for item in invited.json() if item["id"] == admin_id)
+    admin_row = next(item for item in listed.json() if item["id"] == admin_id)
     assert admin_row["role"] == "admin"
     assert admin_row["role_name"] == "管理员"
 
@@ -162,7 +145,9 @@ async def test_role_patch_without_policies_keeps_existing_policies(env):
 
 
 async def test_redeem_fails_when_named_role_is_gone(env):
-    c, _srv, auth = env
+    c, srv, auth = env
+    from octop.infra.users.invites import InviteService
+
     created = await c.post(
         "/api/users/roles",
         headers=auth,
@@ -170,19 +155,20 @@ async def test_redeem_fails_when_named_role_is_gone(env):
     )
     assert created.status_code == 201, created.text
     role_id = created.json()["user_role_id"]
-    invite = await c.post(
-        "/api/users/invites",
-        headers=auth,
-        json={"role": role_id},
+    # 邀请创建 API 已下线；服务层造一条遗留邀请来覆盖兑换路径。
+    invite = InviteService(srv.services).create(
+        created_by=1,
+        actor_username="admin",
+        role_name="临时",
+        role=role_id,
     )
-    assert invite.status_code == 201, invite.text
     deleted = await c.delete(f"/api/users/roles/{role_id}", headers=auth)
     assert deleted.status_code == 204, deleted.text
 
     redeem = await c.post(
         "/api/auth/invite/redeem",
         json={
-            "code": invite.json()["code"],
+            "code": invite.code,
             "username": "missing_role",
             "password": "InvitePass12",
         },
@@ -195,17 +181,15 @@ async def test_redeem_fails_when_named_role_is_gone(env):
 
 async def test_non_admin_cannot_grant_administrator(env):
     c, _srv, auth = env
+    # 部门管理员夹具：管理员创建部门角色用户，users 权限自动注入。
+    role_id = await ensure_department_role(c, auth)
     created = await c.post(
         "/api/users",
         headers=auth,
-        json={
-            "username": "clerk",
-            "password": TEST_PASSWORD,
-            "role": "user",
-            "permissions": ["users"],
-        },
+        json={"username": "clerk", "password": TEST_PASSWORD, "role": role_id},
     )
     assert created.status_code == 201, created.text
+    assert "users" in created.json()["permissions"]
     clerk = bearer(await login(c, username="clerk", password=TEST_PASSWORD))
 
     denied_user = await c.post(
@@ -215,12 +199,13 @@ async def test_non_admin_cannot_grant_administrator(env):
     )
     assert denied_user.status_code == 403, denied_user.text
 
+    # 邀请创建路由已下线（路径被 users /{user_id} 占用、无 POST 方法）。
     denied_invite = await c.post(
         "/api/users/invites",
         headers=clerk,
         json={"role": "admin"},
     )
-    assert denied_invite.status_code == 403, denied_invite.text
+    assert denied_invite.status_code == 405, denied_invite.text
 
     target = created.json()["id"]
     denied_patch = await c.patch(
@@ -366,13 +351,14 @@ async def test_create_role_accepts_caller_role_id(env):
 
 async def test_create_user_bootstraps_selected_expert(env):
     c, _srv, auth = env
+    role_id = await ensure_department_role(c, auth)
     created = await c.post(
         "/api/users",
         headers=auth,
         json={
             "username": "with_expert",
             "password": TEST_PASSWORD,
-            "role": "user",
+            "role": role_id,
             "create_default_expert": True,
             "expert_template_id": "general-assistant",
         },
@@ -388,13 +374,14 @@ async def test_create_user_bootstraps_selected_expert(env):
 
 async def test_create_user_keeps_user_when_expert_template_missing(env):
     c, _srv, auth = env
+    role_id = await ensure_department_role(c, auth)
     created = await c.post(
         "/api/users",
         headers=auth,
         json={
             "username": "no_expert",
             "password": TEST_PASSWORD,
-            "role": "user",
+            "role": role_id,
             "create_default_expert": True,
             "expert_template_id": "not-a-real-template",
         },
@@ -527,7 +514,7 @@ async def test_allowed_backend_types_limit_expert_create(env):
     cleared = await c.patch(
         f"/api/users/{user.json()['id']}",
         headers=auth,
-        json={"role": "user"},
+        json={"allowed_backend_types": None},
     )
     assert cleared.status_code == 200, cleared.text
     assert cleared.json()["allowed_backend_types"] is None

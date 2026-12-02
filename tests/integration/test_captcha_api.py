@@ -343,11 +343,9 @@ async def test_admin_captcha_get_put_and_null_delete(env: Any) -> None:
 
 async def test_admin_captcha_forbidden_without_permission(env: Any) -> None:
     c, _srv, admin_auth = env
-    await c.post(
-        "/api/users",
-        headers=admin_auth,
-        json={"username": "bob", "password": "TestPass12", "role": "user"},
-    )
+    from tests.support.auth import create_plain_user
+
+    await create_plain_user(c, admin_auth, username="bob", password="TestPass12")
     bob_tok = (
         await c.post("/api/auth/login", json={"username": "bob", "password": "TestPass12"})
     ).json()["access_token"]

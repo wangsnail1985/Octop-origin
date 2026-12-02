@@ -49,7 +49,6 @@ import {
   IdCard,
   KeyRound,
   LayoutGrid,
-  Link2,
   List,
   Lock,
   LockOpen,
@@ -94,7 +93,6 @@ import {
 import type { OctopAgent } from "../../../context/AgentContext";
 import { AgentCard } from "../../Experts/components/AgentCard";
 import EditAgentDrawer from "../../Experts/components/EditAgentDrawer";
-import InviteDrawer from "./InviteDrawer";
 import RootDirSelect from "../../Experts/components/RootDirSelect";
 import { getStorageLogo } from "../../../assets/storage";
 import {
@@ -102,7 +100,6 @@ import {
   fetchFilesystemDefaults,
 } from "../../Experts/components/agentBackendForm";
 import { HOST_FS_ROOT } from "../../Experts/components/rootDirTree";
-import { ExpertIcon } from "../../Experts/components/iconForName";
 import expertStyles from "../../Experts/index.module.less";
 import styles from "./index.module.less";
 import {
@@ -166,120 +163,6 @@ export interface PolicyFormValues {
   max_agents?: number | null;
   limit_allowed_backend_types?: boolean;
   allowed_backend_types?: string[];
-}
-
-const DEFAULT_EXPERT_TEMPLATE_ID = "general-assistant";
-
-interface ExpertTemplateOption {
-  id: string;
-  label: string;
-  description?: string;
-  icon_url?: string | null;
-  icon_name?: string | null;
-}
-
-function ExpertTemplatePicker({
-  value,
-  onChange,
-  options,
-}: {
-  value?: string;
-  onChange?: (id: string) => void;
-  options: ExpertTemplateOption[];
-}) {
-  const { t } = useTranslation();
-  const [query, setQuery] = useState("");
-  const listRef = useRef<HTMLDivElement>(null);
-  const scrolledFor = useRef<string | null>(null);
-  const needle = query.trim().toLowerCase();
-  const visible = useMemo(() => {
-    if (!needle) return options;
-    return options.filter((item) =>
-      `${item.label} ${item.description ?? ""}`.toLowerCase().includes(needle),
-    );
-  }, [needle, options]);
-
-  useEffect(() => {
-    const list = listRef.current;
-    if (!list || !value || scrolledFor.current === value) return;
-    const selected = list.querySelector<HTMLElement>("[aria-selected='true']");
-    if (!selected) return;
-    const listRect = list.getBoundingClientRect();
-    const itemRect = selected.getBoundingClientRect();
-    if (itemRect.top < listRect.top) {
-      list.scrollTop -= listRect.top - itemRect.top;
-    } else if (itemRect.bottom > listRect.bottom) {
-      list.scrollTop += itemRect.bottom - listRect.bottom;
-    }
-    scrolledFor.current = value;
-  }, [value, visible]);
-
-  return (
-    <div className={styles.expertTemplatePicker}>
-      <Input
-        allowClear
-        value={query}
-        prefix={<Search size={14} />}
-        placeholder={t("experts.searchPlaceholder")}
-        onChange={(event) => setQuery(event.target.value)}
-      />
-      <div
-        ref={listRef}
-        className={styles.expertTemplateList}
-        role="listbox"
-        aria-label={t("adminUsers.expertTemplate")}
-      >
-        {visible.length === 0 ? (
-          <div className={styles.expertTemplateEmpty}>
-            {t("experts.searchEmpty")}
-          </div>
-        ) : (
-          visible.map((item) => {
-            const selected = item.id === value;
-            return (
-              <button
-                key={item.id}
-                type="button"
-                role="option"
-                aria-selected={selected}
-                className={cx(
-                  styles.expertTemplateRow,
-                  selected && styles.expertTemplateRowSelected,
-                )}
-                onClick={() => onChange?.(item.id)}
-              >
-                <span className={styles.expertTemplateAvatar}>
-                  <ExpertIcon
-                    iconUrl={item.icon_url}
-                    iconName={item.icon_name}
-                    size={40}
-                  />
-                </span>
-                <span className={styles.expertTemplateMeta}>
-                  <span className={styles.expertTemplateName}>
-                    {item.label}
-                  </span>
-                  {item.description ? (
-                    <span className={styles.expertTemplateDesc}>
-                      {item.description}
-                    </span>
-                  ) : null}
-                </span>
-                {selected ? (
-                  <Check
-                    size={16}
-                    strokeWidth={2.5}
-                    className={styles.expertTemplateCheck}
-                    aria-hidden
-                  />
-                ) : null}
-              </button>
-            );
-          })
-        )}
-      </div>
-    </div>
-  );
 }
 
 interface CreateValues extends PolicyFormValues {
@@ -359,7 +242,8 @@ function UserRoleField({
   const visibleRoles =
     actorIsAdmin === false
       ? roles.filter((role) => role.system_role !== "admin")
-      : roles;
+      : /* system_role 对自定义角色也是 "user"，只能按内置 id 过滤掉「用户」角色 */
+        roles.filter((role) => role.user_role_id !== "user");
   const committedId = useRef<string | null>(
     (form.getFieldValue("role") as string | null | undefined) ?? null,
   );
@@ -507,8 +391,12 @@ function RoleNameMark({
       <span className={styles.roleNameText}>
         {label || t("adminUsers.roleNameMissing")}
       </span>
-      {drift === "changed" ? (
-        <Tag>{t("adminUsers.roleNameChanged")}</Tag>
+      {row.role !== "admin" ? (
+        <Tag>
+          {row.permissions?.includes("users")
+            ? t("adminUsers.typeDeptManager")
+            : t("adminUsers.typeMember")}
+        </Tag>
       ) : null}
       {drift === "missing" && label ? (
         <Tag>{t("adminUsers.roleNameMissing")}</Tag>
@@ -558,6 +446,7 @@ interface UserCardGridProps {
   loading: boolean;
   agentsByUserId: Map<number, OctopAgent[]>;
   agentsLoading: boolean;
+  actorIsAdmin: boolean;
   currentUserId: number | null;
   permLabelByKey: Map<string, string>;
   selectedIds: number[];
@@ -1388,6 +1277,7 @@ function UserCardGrid({
   loading,
   agentsByUserId,
   agentsLoading,
+  actorIsAdmin,
   currentUserId,
   permLabelByKey,
   selectedIds,
@@ -1552,16 +1442,18 @@ function UserCardGrid({
                 }
                 aria-label={t("common.enabled")}
               />
-              <Tooltip title={t("common.edit")} mouseEnterDelay={0.5}>
-                <button
-                  type="button"
-                  className={styles.userCardIconBtn}
-                  onClick={() => onEdit(row)}
-                  aria-label={t("common.edit")}
-                >
-                  <Pencil size={15} />
-                </button>
-              </Tooltip>
+              {actorIsAdmin ? (
+                <Tooltip title={t("common.edit")} mouseEnterDelay={0.5}>
+                  <button
+                    type="button"
+                    className={styles.userCardIconBtn}
+                    onClick={() => onEdit(row)}
+                    aria-label={t("common.edit")}
+                  >
+                    <Pencil size={15} />
+                  </button>
+                </Tooltip>
+              ) : null}
 
               <Tooltip
                 title={t("adminUsers.resetPassword")}
@@ -1577,49 +1469,56 @@ function UserCardGrid({
                 </button>
               </Tooltip>
 
-              <Popconfirm
-                title={t("adminUsers.mfaResetConfirm", {
-                  username: row.username,
-                })}
-                onConfirm={() => void onResetMfa(row)}
-              >
-                <Tooltip title={t("adminUsers.mfaReset")} mouseEnterDelay={0.5}>
-                  <button
-                    type="button"
-                    className={styles.userCardIconBtn}
-                    aria-label={t("adminUsers.mfaReset")}
-                  >
-                    <ShieldCheck size={15} />
-                  </button>
-                </Tooltip>
-              </Popconfirm>
-
-              <Popconfirm
-                title={t("adminUsers.deleteConfirm", {
-                  username: row.username,
-                })}
-                onConfirm={() => void onDelete(row)}
-                disabled={isSelf}
-              >
-                <Tooltip
-                  title={
-                    isSelf ? t("adminUsers.deleteSelf") : t("common.delete")
-                  }
-                  mouseEnterDelay={0.5}
+              {actorIsAdmin ? (
+                <Popconfirm
+                  title={t("adminUsers.mfaResetConfirm", {
+                    username: row.username,
+                  })}
+                  onConfirm={() => void onResetMfa(row)}
                 >
-                  <button
-                    type="button"
-                    className={cx(
-                      styles.userCardIconBtn,
-                      styles.userCardIconBtnDanger,
-                    )}
-                    disabled={isSelf}
-                    aria-label={t("common.delete")}
+                  <Tooltip
+                    title={t("adminUsers.mfaReset")}
+                    mouseEnterDelay={0.5}
                   >
-                    <Trash2 size={15} />
-                  </button>
-                </Tooltip>
-              </Popconfirm>
+                    <button
+                      type="button"
+                      className={styles.userCardIconBtn}
+                      aria-label={t("adminUsers.mfaReset")}
+                    >
+                      <ShieldCheck size={15} />
+                    </button>
+                  </Tooltip>
+                </Popconfirm>
+              ) : null}
+
+              {actorIsAdmin ? (
+                <Popconfirm
+                  title={t("adminUsers.deleteConfirm", {
+                    username: row.username,
+                  })}
+                  onConfirm={() => void onDelete(row)}
+                  disabled={isSelf}
+                >
+                  <Tooltip
+                    title={
+                      isSelf ? t("adminUsers.deleteSelf") : t("common.delete")
+                    }
+                    mouseEnterDelay={0.5}
+                  >
+                    <button
+                      type="button"
+                      className={cx(
+                        styles.userCardIconBtn,
+                        styles.userCardIconBtnDanger,
+                      )}
+                      disabled={isSelf}
+                      aria-label={t("common.delete")}
+                    >
+                      <Trash2 size={15} />
+                    </button>
+                  </Tooltip>
+                </Popconfirm>
+              ) : null}
               <span className={styles.userCardIdBadge}>#{row.id}</span>
             </div>
           </div>
@@ -1689,7 +1588,7 @@ function UserLoginLock({
 }
 
 export default function UsersListPanel() {
-  const { t, i18n } = useTranslation();
+  const { t } = useTranslation();
   const setCurrentUser = useSetCurrentUser();
   const timeZone = useServerTimezone();
   const isMobile = useIsMobile();
@@ -1698,12 +1597,8 @@ export default function UsersListPanel() {
   const [rows, setRows] = useState<UserRow[]>([]);
   const [loading, setLoading] = useState(true);
   const [createOpen, setCreateOpen] = useState(false);
-  const [expertTemplates, setExpertTemplates] = useState<
-    ExpertTemplateOption[]
-  >([]);
   const [pendingUserAvatar, setPendingUserAvatar] = useState<File | null>(null);
   const [pendingUserIcon, setPendingUserIcon] = useState<string | null>(null);
-  const [inviteOpen, setInviteOpen] = useState(false);
   const [submitting, setSubmitting] = useState(false);
   const [form] = Form.useForm<CreateValues>();
   const directoryAccount = Form.useWatch("directory", form) === true;
@@ -1715,6 +1610,7 @@ export default function UsersListPanel() {
   const [resetForm] = Form.useForm<ResetValues>();
   const [currentUserId, setCurrentUserId] = useState<number | null>(null);
   const [actorIsAdmin, setActorIsAdmin] = useState(true);
+  const [actorRole, setActorRole] = useState<string>("admin");
   const [agentDrawerUser, setAgentDrawerUser] = useState<UserRow | null>(null);
   const [editAgent, setEditAgent] = useState<OctopAgent | null>(null);
   const [searchQuery, setSearchQuery] = useState("");
@@ -1737,14 +1633,6 @@ export default function UsersListPanel() {
     }
     return map;
   }, [permCatalog]);
-
-  const baselinePermissions = useMemo(
-    () =>
-      permCatalog
-        .filter((p) => p.category === "settings" || p.category === "nav")
-        .map((p) => p.key),
-    [permCatalog],
-  );
 
   const syncSelfAvatar = useCallback(
     (
@@ -2063,6 +1951,7 @@ export default function UsersListPanel() {
       .then((u) => {
         setCurrentUserId(u.id);
         setActorIsAdmin(u.role === "admin");
+        setActorRole(u.role);
       })
       .catch(() => {
         setCurrentUserId(null);
@@ -2090,49 +1979,6 @@ export default function UsersListPanel() {
       });
   }, [refreshAll]);
 
-  useEffect(() => {
-    if (!createOpen) return;
-    let cancelled = false;
-    const lang = i18n.language.startsWith("zh") ? "zh" : "en";
-    void request<{
-      items: Array<{
-        slug: string;
-        label: { zh: string; en: string };
-        description?: { zh?: string; en?: string };
-        icon_url?: string | null;
-        icon_name?: string | null;
-      }>;
-    }>("/experts/hub")
-      .then((body) => {
-        if (cancelled) return;
-        const rows = Array.isArray(body.items) ? body.items : [];
-        setExpertTemplates(
-          rows.map((row) => ({
-            id: row.slug,
-            label: row.label?.[lang] || row.label?.en || row.slug,
-            description:
-              row.description?.[lang] || row.description?.en || undefined,
-            icon_url: row.icon_url,
-            icon_name: row.icon_name,
-          })),
-        );
-        const ids = new Set(rows.map((row) => row.slug));
-        const current = form.getFieldValue("expert_template_id");
-        if (typeof current !== "string" || !ids.has(current)) {
-          const next = ids.has(DEFAULT_EXPERT_TEMPLATE_ID)
-            ? DEFAULT_EXPERT_TEMPLATE_ID
-            : rows[0]?.slug;
-          form.setFieldValue("expert_template_id", next);
-        }
-      })
-      .catch(() => {
-        if (!cancelled) setExpertTemplates([]);
-      });
-    return () => {
-      cancelled = true;
-    };
-  }, [createOpen, form, i18n.language]);
-
   const onCreate = async (values: CreateValues) => {
     setSubmitting(true);
     try {
@@ -2146,13 +1992,12 @@ export default function UsersListPanel() {
             ? { directory: true }
             : { password: values.password }),
           role: values.role,
-          permissions: values.role === "admin" ? [] : values.permissions ?? [],
+          permissions: [],
           role_name: values.role_name?.trim() || null,
           ...policyPayload(values, { workspaceRootAllowed }),
           create_default_expert: Boolean(values.create_default_expert),
-          expert_template_id: values.create_default_expert
-            ? values.expert_template_id || DEFAULT_EXPERT_TEMPLATE_ID
-            : null,
+          // 模板固定用后端缺省的通用助手（general-assistant）
+          expert_template_id: null,
         }),
       });
       if (pendingUserAvatar) {
@@ -2191,13 +2036,7 @@ export default function UsersListPanel() {
   };
 
   const openCreate = () => {
-    const userRole = userRoles.find((role) => role.user_role_id === "user");
-    form.setFieldsValue({
-      role: userRole?.user_role_id ?? "user",
-      permissions: userRole
-        ? [...userRole.permissions]
-        : [...baselinePermissions],
-      role_name: userRole?.user_role_name,
+    const resetFields = {
       username: undefined,
       display_name: undefined,
       email: undefined,
@@ -2213,9 +2052,31 @@ export default function UsersListPanel() {
       limit_allowed_backend_types: false,
       allowed_backend_types: undefined,
       create_default_expert: true,
-      expert_template_id: DEFAULT_EXPERT_TEMPLATE_ID,
-      ...(userRole ? policyFieldsFromRole(userRole, workspaceRootAllowed) : {}),
-    });
+    };
+    if (!actorIsAdmin) {
+      // 部门管理员：只能创建本部门普通用户，部门锁死、权限由部门模板决定。
+      const deptRole = userRoles.find(
+        (role) => role.user_role_id === actorRole,
+      );
+      form.setFieldsValue({
+        ...resetFields,
+        role: actorRole,
+        permissions: [],
+        role_name: deptRole?.user_role_name,
+      });
+    } else {
+      // 管理员：创建系统管理员或部门管理员（选部门角色，users 权限由后端注入）。
+      const adminRole = userRoles.find((role) => role.user_role_id === "admin");
+      form.setFieldsValue({
+        ...resetFields,
+        role: adminRole?.user_role_id ?? "admin",
+        permissions: [],
+        role_name: adminRole?.user_role_name,
+        ...(adminRole
+          ? policyFieldsFromRole(adminRole, workspaceRootAllowed)
+          : {}),
+      });
+    }
     setPendingUserAvatar(null);
     setPendingUserIcon(null);
     setCreateOpen(true);
@@ -2413,12 +2274,6 @@ export default function UsersListPanel() {
               {t("common.refresh")}
             </Button>
             <Button
-              icon={<Link2 size={14} />}
-              onClick={() => setInviteOpen(true)}
-            >
-              {t("adminUsers.inviteUsers")}
-            </Button>
-            <Button
               type="primary"
               icon={<Plus size={14} />}
               onClick={openCreate}
@@ -2451,31 +2306,35 @@ export default function UsersListPanel() {
             >
               {t("adminUsers.batchDisable")}
             </Button>
-            <Button
-              size="small"
-              icon={<Coins size={14} />}
-              loading={batchSubmitting}
-              onClick={openBatchToken}
-            >
-              {t("adminUsers.batchSetToken")}
-            </Button>
-            <Button
-              size="small"
-              icon={<Bot size={14} />}
-              loading={batchSubmitting}
-              onClick={openBatchMaxAgents}
-            >
-              {t("adminUsers.batchSetMaxAgents")}
-            </Button>
-            <Button
-              size="small"
-              danger
-              icon={<Trash2 size={14} />}
-              loading={batchSubmitting}
-              onClick={() => confirmBatchAction("delete")}
-            >
-              {t("common.delete")}
-            </Button>
+            {actorIsAdmin ? (
+              <>
+                <Button
+                  size="small"
+                  icon={<Coins size={14} />}
+                  loading={batchSubmitting}
+                  onClick={openBatchToken}
+                >
+                  {t("adminUsers.batchSetToken")}
+                </Button>
+                <Button
+                  size="small"
+                  icon={<Bot size={14} />}
+                  loading={batchSubmitting}
+                  onClick={openBatchMaxAgents}
+                >
+                  {t("adminUsers.batchSetMaxAgents")}
+                </Button>
+                <Button
+                  size="small"
+                  danger
+                  icon={<Trash2 size={14} />}
+                  loading={batchSubmitting}
+                  onClick={() => confirmBatchAction("delete")}
+                >
+                  {t("common.delete")}
+                </Button>
+              </>
+            ) : null}
             <Button
               size="small"
               type="text"
@@ -2495,6 +2354,7 @@ export default function UsersListPanel() {
           loading={loading}
           agentsByUserId={agentsByUserId}
           agentsLoading={agentsLoading}
+          actorIsAdmin={actorIsAdmin}
           currentUserId={currentUserId}
           permLabelByKey={permLabelByKey}
           selectedIds={selectedIds}
@@ -2680,76 +2540,94 @@ export default function UsersListPanel() {
               title: t("adminUsers.colActions"),
               width: 120,
               fixed: isMobile ? undefined : "right",
-              render: (_, row) => (
-                <Space size={4}>
-                  <Tooltip title={t("common.edit")}>
-                    <button
-                      type="button"
-                      className={styles.userCardIconBtn}
-                      onClick={() => openEdit(row)}
-                      aria-label={t("common.edit")}
-                    >
-                      <Pencil size={14} />
-                    </button>
-                  </Tooltip>
-                  <Tooltip title={t("adminUsers.resetPassword")}>
-                    <button
-                      type="button"
-                      className={styles.userCardIconBtn}
-                      onClick={() => {
-                        setResetTarget(row);
-                        resetForm.resetFields();
-                      }}
-                      aria-label={t("adminUsers.resetPassword")}
-                    >
-                      <KeyRound size={14} />
-                    </button>
-                  </Tooltip>
-                  <Popconfirm
-                    title={t("adminUsers.mfaResetConfirm", {
-                      username: row.username,
-                    })}
-                    onConfirm={() => void onResetMfa(row)}
-                  >
-                    <Tooltip title={t("adminUsers.mfaReset")}>
+              render: (_, row) =>
+                !actorIsAdmin ? (
+                  // 部门管理员：只有重置密码；停用/启用走开关列，解锁走锁定列。
+                  <Space size={4}>
+                    <Tooltip title={t("adminUsers.resetPassword")}>
                       <button
                         type="button"
                         className={styles.userCardIconBtn}
-                        aria-label={t("adminUsers.mfaReset")}
+                        onClick={() => {
+                          setResetTarget(row);
+                          resetForm.resetFields();
+                        }}
+                        aria-label={t("adminUsers.resetPassword")}
                       >
-                        <ShieldCheck size={14} />
+                        <KeyRound size={14} />
                       </button>
                     </Tooltip>
-                  </Popconfirm>
-                  <Popconfirm
-                    title={t("adminUsers.deleteConfirm", {
-                      username: row.username,
-                    })}
-                    onConfirm={() => onDelete(row)}
-                    disabled={row.id === currentUserId}
-                  >
-                    <Tooltip
-                      title={
-                        row.id === currentUserId
-                          ? t("adminUsers.deleteSelf")
-                          : t("common.delete")
-                      }
-                    >
+                  </Space>
+                ) : (
+                  <Space size={4}>
+                    <Tooltip title={t("common.edit")}>
                       <button
                         type="button"
-                        className={cx(
-                          styles.userCardIconBtn,
-                          styles.userCardIconBtnDanger,
-                        )}
-                        disabled={row.id === currentUserId}
-                        aria-label={t("common.delete")}
+                        className={styles.userCardIconBtn}
+                        onClick={() => openEdit(row)}
+                        aria-label={t("common.edit")}
                       >
-                        <Trash2 size={14} />
+                        <Pencil size={14} />
                       </button>
                     </Tooltip>
-                  </Popconfirm>
-                </Space>
-              ),
+                    <Tooltip title={t("adminUsers.resetPassword")}>
+                      <button
+                        type="button"
+                        className={styles.userCardIconBtn}
+                        onClick={() => {
+                          setResetTarget(row);
+                          resetForm.resetFields();
+                        }}
+                        aria-label={t("adminUsers.resetPassword")}
+                      >
+                        <KeyRound size={14} />
+                      </button>
+                    </Tooltip>
+                    <Popconfirm
+                      title={t("adminUsers.mfaResetConfirm", {
+                        username: row.username,
+                      })}
+                      onConfirm={() => void onResetMfa(row)}
+                    >
+                      <Tooltip title={t("adminUsers.mfaReset")}>
+                        <button
+                          type="button"
+                          className={styles.userCardIconBtn}
+                          aria-label={t("adminUsers.mfaReset")}
+                        >
+                          <ShieldCheck size={14} />
+                        </button>
+                      </Tooltip>
+                    </Popconfirm>
+                    <Popconfirm
+                      title={t("adminUsers.deleteConfirm", {
+                        username: row.username,
+                      })}
+                      onConfirm={() => onDelete(row)}
+                      disabled={row.id === currentUserId}
+                    >
+                      <Tooltip
+                        title={
+                          row.id === currentUserId
+                            ? t("adminUsers.deleteSelf")
+                            : t("common.delete")
+                        }
+                      >
+                        <button
+                          type="button"
+                          className={cx(
+                            styles.userCardIconBtn,
+                            styles.userCardIconBtnDanger,
+                          )}
+                          disabled={row.id === currentUserId}
+                          aria-label={t("common.delete")}
+                        >
+                          <Trash2 size={14} />
+                        </button>
+                      </Tooltip>
+                    </Popconfirm>
+                  </Space>
+                ),
             },
           ]}
         />
@@ -2808,8 +2686,6 @@ export default function UsersListPanel() {
         onSaved={handleEditSaved}
       />
 
-      <InviteDrawer open={inviteOpen} onClose={() => setInviteOpen(false)} />
-
       <Drawer
         title={t("adminUsers.modalNewTitle")}
         placement="right"
@@ -2858,7 +2734,6 @@ export default function UsersListPanel() {
             limit_max_agents: false,
             limit_allowed_backend_types: false,
             create_default_expert: true,
-            expert_template_id: DEFAULT_EXPERT_TEMPLATE_ID,
           }}
           className={styles.createUserForm}
         >
@@ -2969,32 +2844,53 @@ export default function UsersListPanel() {
             <div className={styles.createSectionTitle}>
               {t("adminUsers.createSectionAccess")}
             </div>
-            <div className={cx(styles.permAdminHint, styles.permSectionHint)}>
-              <CircleHelp size={15} strokeWidth={2} />
-              <span>{t("adminUsers.permEditHint")}</span>
-            </div>
-            <UserRoleField
-              roles={userRoles}
-              workspaceRootAllowed={workspaceRootAllowed}
-              actorIsAdmin={actorIsAdmin}
-            />
-            <Form.Item
-              noStyle
-              shouldUpdate={(prev, cur) => prev.role !== cur.role}
-            >
-              {({ getFieldValue }) => {
-                const isAdminRole = getFieldValue("role") === "admin";
-                if (isAdminRole) {
-                  return (
-                    <div className={styles.permAdminHint}>
-                      <ShieldCheck size={15} strokeWidth={2} />
-                      <span>{t("adminUsers.permAllHint")}</span>
-                    </div>
-                  );
-                }
-                return <CollapsiblePermissionsField catalog={permCatalog} />;
-              }}
-            </Form.Item>
+            {actorIsAdmin ? (
+              <>
+                <UserRoleField
+                  roles={userRoles}
+                  workspaceRootAllowed={workspaceRootAllowed}
+                  actorIsAdmin={actorIsAdmin}
+                />
+                <Form.Item
+                  noStyle
+                  shouldUpdate={(prev, cur) => prev.role !== cur.role}
+                >
+                  {({ getFieldValue }) => {
+                    const isAdminRole = getFieldValue("role") === "admin";
+                    if (isAdminRole) {
+                      return (
+                        <div className={styles.permAdminHint}>
+                          <ShieldCheck size={15} strokeWidth={2} />
+                          <span>{t("adminUsers.permAllHint")}</span>
+                        </div>
+                      );
+                    }
+                    return (
+                      <div className={styles.permAdminHint}>
+                        <ShieldCheck size={15} strokeWidth={2} />
+                        <span>{t("adminUsers.deptManagerPermHint")}</span>
+                      </div>
+                    );
+                  }}
+                </Form.Item>
+              </>
+            ) : (
+              <>
+                <Form.Item label={t("adminUsers.colRoleName")}>
+                  <Input
+                    value={
+                      userRoles.find((role) => role.user_role_id === actorRole)
+                        ?.user_role_name ?? actorRole
+                    }
+                    disabled
+                  />
+                </Form.Item>
+                <div className={styles.permAdminHint}>
+                  <CircleHelp size={15} strokeWidth={2} />
+                  <span>{t("adminUsers.deptMemberPermHint")}</span>
+                </div>
+              </>
+            )}
           </div>
 
           <div className={styles.createSection}>
@@ -3009,39 +2905,22 @@ export default function UsersListPanel() {
             >
               <Switch />
             </Form.Item>
-            <Form.Item
-              noStyle
-              shouldUpdate={(prev, cur) =>
-                prev.create_default_expert !== cur.create_default_expert
-              }
-            >
-              {({ getFieldValue }) =>
-                getFieldValue("create_default_expert") ? (
-                  <Form.Item
-                    label={t("adminUsers.expertTemplate")}
-                    name="expert_template_id"
-                    rules={
-                      expertTemplates.length > 0
-                        ? [
-                            {
-                              required: true,
-                              message: t("adminUsers.expertTemplateRequired"),
-                            },
-                          ]
-                        : []
-                    }
-                  >
-                    <ExpertTemplatePicker options={expertTemplates} />
-                  </Form.Item>
-                ) : null
-              }
-            </Form.Item>
+            {/* 专家模板固定为通用助手，不再提供选择器 */}
           </div>
 
-          <ResourcePolicyFields
-            fsTreeRoots={fsTreeRoots}
-            workspaceRootAllowed={workspaceRootAllowed}
-          />
+          <Form.Item
+            noStyle
+            shouldUpdate={(prev, cur) => prev.role !== cur.role}
+          >
+            {({ getFieldValue }) =>
+              actorIsAdmin && getFieldValue("role") === "admin" ? (
+                <ResourcePolicyFields
+                  fsTreeRoots={fsTreeRoots}
+                  workspaceRootAllowed={workspaceRootAllowed}
+                />
+              ) : null
+            }
+          </Form.Item>
         </Form>
       </Drawer>
 

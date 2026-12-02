@@ -47,11 +47,9 @@ async def test_duplicate_provider_name_is_conflict(env):
 async def test_regular_user_cannot_create_provider(env):
     """POST /admin/providers is admin-only."""
     c, _, admin_auth = env
-    await c.post(
-        "/api/users",
-        headers=admin_auth,
-        json={"username": "regular", "password": "TestPass12", "role": "user"},
-    )
+    from tests.support.auth import create_plain_user
+
+    await create_plain_user(c, admin_auth, username="regular", password="TestPass12")
     tok = (
         await c.post("/api/auth/login", json={"username": "regular", "password": "TestPass12"})
     ).json()["access_token"]
@@ -210,11 +208,9 @@ async def test_magpie_discovery_is_typed_and_permissioned(env, monkeypatch):
     assert quiet.json()["version"] is None
     assert "error" not in quiet.json()
 
-    await c.post(
-        "/api/users",
-        headers=auth,
-        json={"username": "magpie-user", "password": "TestPass12", "role": "user"},
-    )
+    from tests.support.auth import create_plain_user
+
+    await create_plain_user(c, auth, username="magpie-user", password="TestPass12")
     token = (
         await c.post(
             "/api/auth/login",

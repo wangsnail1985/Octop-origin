@@ -1,29 +1,13 @@
 import { request } from "../request";
 
-export type InviteStatus = "pending" | "used" | "expired" | "revoked";
+/** Public validate/redeem payloads. Invite admin CRUD was removed — users
+ * are created by admins (system administrators / department managers); the
+ * redeem endpoint stays so codes issued before removal still resolve. */
 
-export interface InviteRow {
-  id: number;
-  code: string;
-  note: string | null;
-  created_by: number;
-  created_at: number;
-  expires_at: number;
-  used_at: number | null;
-  used_by_user_id: number | null;
-  revoked_at: number | null;
-  status: InviteStatus;
-  invite_path: string;
-  invite_url: string;
+export interface InviteValidateResponse {
+  ok: boolean;
+  expires_at?: number;
   role_name?: string | null;
-  /** Role-template public id applied at redeem time. */
-  role?: string | null;
-}
-
-export interface InviteCreateBody {
-  note?: string | null;
-  expires_in_days?: number;
-  role?: string | null;
 }
 
 export interface InviteRedeemBody {
@@ -48,26 +32,9 @@ export interface InviteRedeemResponse {
   };
 }
 
-/** Prefer the browser origin so copied links match how admins reach the UI. */
-export function localInviteUrl(code: string): string {
-  const origin = typeof window !== "undefined" ? window.location.origin : "";
-  return `${origin}/invite?code=${encodeURIComponent(code)}`;
-}
-
 export const invitesApi = {
-  list: () => request<InviteRow[]>("/users/invites"),
-
-  create: (body: InviteCreateBody = {}) =>
-    request<InviteRow>("/users/invites", {
-      method: "POST",
-      body: JSON.stringify(body),
-    }),
-
-  revoke: (id: number) =>
-    request<InviteRow>(`/users/invites/${id}/revoke`, { method: "POST" }),
-
   validate: (code: string) =>
-    request<{ ok: boolean; expires_at: number }>("/auth/invite/validate", {
+    request<InviteValidateResponse>("/auth/invite/validate", {
       method: "POST",
       body: JSON.stringify({ code }),
     }),

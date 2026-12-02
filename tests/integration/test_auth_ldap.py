@@ -210,11 +210,15 @@ async def test_precreated_directory_account_signs_in_without_auto_provision(
     """
     client, _srv, auth = env
     del directory
+    # 新创建矩阵下管理员不能再建内置 user 角色账户，目录预留账户改用部门角色。
+    from tests.support.auth import ensure_department_role
+
+    dept_role = await ensure_department_role(client, auth)
 
     missing = await client.post(
         "/api/users",
         headers=auth,
-        json={"username": "carol", "directory": True, "role": "user"},
+        json={"username": "carol", "directory": True, "role": dept_role},
     )
     assert missing.status_code == 400
     assert missing.json()["error"]["code"] == "LDAP_NOT_CONFIGURED"
@@ -223,7 +227,7 @@ async def test_precreated_directory_account_signs_in_without_auto_provision(
     created = await client.post(
         "/api/users",
         headers=auth,
-        json={"username": "Alice", "directory": True, "role": "user"},
+        json={"username": "Alice", "directory": True, "role": dept_role},
     )
     assert created.status_code == 201, created.text
     assert created.json()["has_password"] is False
@@ -237,7 +241,7 @@ async def test_precreated_directory_account_signs_in_without_auto_provision(
     logged = await _login(client, "alice", "alicepw")
     assert logged.status_code == 200, logged.text
     assert logged.json()["user"]["username"] == "Alice"
-    assert logged.json()["user"]["role"] == "user"
+    assert logged.json()["user"]["role"] == dept_role
 
     listed = await client.get("/api/users", headers=auth)
     alice = next(item for item in listed.json() if item["username"] == "Alice")

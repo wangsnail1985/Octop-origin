@@ -272,11 +272,9 @@ async def test_grep_after_seeding(env: Any) -> None:
 async def test_non_owner_cannot_access_workspace(env: Any) -> None:
     """Non-owners cannot read another user's agent workspace."""
     c, _srv, admin_auth, _aid = env
-    await c.post(
-        "/api/users",
-        headers=admin_auth,
-        json={"username": "bob", "password": "TestPass12", "role": "user"},
-    )
+    from tests.support.auth import create_plain_user
+
+    await create_plain_user(c, admin_auth, username="bob", password="TestPass12")
     bob_tok = (
         await c.post(
             "/api/auth/login",
