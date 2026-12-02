@@ -156,6 +156,7 @@ export default function PersonalizationPage() {
           <div className={styles.agentBarSkills}>
             <AgentSelector
               variant="dropdown"
+              showLabel={false}
               showTeams={showTeams}
               hideManaged={hideManaged}
             />

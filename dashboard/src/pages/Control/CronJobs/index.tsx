@@ -29,6 +29,7 @@ import { showConfirmModal } from "../../../utils/confirmModal";
 import { OctopEmptyMascot } from "../../../components/EmptyState";
 import { ResizableTable } from "../../../components/ResizableTable";
 import PageShell from "../../../layouts/PageShell";
+import AgentSelector from "../../../components/AgentSelector";
 import { useAgent } from "../../../context/AgentContext";
 import { taskExampleColumns } from "./taskExamples";
 import { useTaskExamples } from "./useTaskExamples";
@@ -253,6 +254,7 @@ function CronJobsPage() {
         title={t("pageShell.tasks.title")}
         subtitle={t("pageShell.tasks.subtitle")}
         agentScoped
+        agentBarContent={<AgentSelector variant="dropdown" showLabel={false} />}
       >
         <Card>
           <Empty description={t("cronJobs.noAgentSelected")} />
@@ -274,6 +276,7 @@ function CronJobsPage() {
       title={t("pageShell.tasks.title")}
       subtitle={t("pageShell.tasks.subtitle")}
       agentScoped
+      agentBarContent={<AgentSelector variant="dropdown" showLabel={false} />}
     >
       {activeAgent?.bridge ? (
         <Alert

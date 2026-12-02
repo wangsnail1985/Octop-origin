@@ -733,26 +733,26 @@ export default function SkillPackagesPage() {
         >
           {showListPanel ? (
             <aside className={styles.packageList}>
+              {/* 知识库页同款头部:右上角悬浮阴影图标按钮 */}
               <div className={styles.listPanelHeader}>
-                <span className={styles.listPanelTitle}>
-                  {t("skillPackages.title")}
-                </span>
-              </div>
-              <div className={styles.packageListActions}>
-                <Button
-                  type="primary"
-                  icon={<Plus size={15} />}
-                  onClick={openCreatePackage}
-                >
-                  {t("skillPackages.createPackage")}
-                </Button>
-                <Tooltip title={t("skillPackages.fromSkillHub")}>
-                  <Button
-                    icon={<Store size={15} />}
-                    aria-label={t("skillPackages.fromSkillHub")}
-                    onClick={() => setSkillsetHubOpen(true)}
-                  />
-                </Tooltip>
+                <div className={styles.listActionsEnd}>
+                  <Tooltip title={t("skillPackages.createPackage")}>
+                    <Button
+                      className={styles.listActionIconBtn}
+                      icon={<Plus size={15} />}
+                      aria-label={t("skillPackages.createPackage")}
+                      onClick={openCreatePackage}
+                    />
+                  </Tooltip>
+                  <Tooltip title={t("skillPackages.fromSkillHub")}>
+                    <Button
+                      className={styles.listActionIconBtn}
+                      icon={<Store size={15} />}
+                      aria-label={t("skillPackages.fromSkillHub")}
+                      onClick={() => setSkillsetHubOpen(true)}
+                    />
+                  </Tooltip>
+                </div>
               </div>
               {loading && packages.length === 0 ? (
                 <div className={styles.centered}>

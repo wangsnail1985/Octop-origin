@@ -15,7 +15,7 @@
   display: flex;
 }
 
-/* 技能页专家栏:左下拉选专家,右侧四个技能页签 */
+/* 技能页专家栏:左下拉选专家,其后紧跟四个技能页签(不折叠、与下拉对齐) */
 .agentBarSkills {
   display: flex;
   align-items: center;
@@ -24,11 +24,40 @@
   width: 100%;
 }
 
-.agentBarSkills > :global(.ant-tabs) {
-  margin-left: auto;
+/* 本 fork 的 antd 前缀是 octop-;页签组件不参与压缩,避免溢出折叠 */
+.agentBarSkills > :global(.octop-tabs) {
+  flex: none;
+  height: 30px; /* 与专家下拉等高 */
   margin-bottom: 0;
 }
 
-.agentBarSkills > :global(.ant-tabs) .ant-tabs-nav {
-  margin-bottom: 0;
+/* 专家选择器容器默认 width:100%,会把页签挤到最右;改回内容宽度,页签紧随其后 */
+.agentBarSkills > :first-child {
+  width: auto;
+}
+
+/* nav/wrap/list 三层撑满 30px 并垂直居中(antd nav 本身是 flex) */
+.agentBarSkills > :global(.octop-tabs .octop-tabs-nav),
+.agentBarSkills > :global(.octop-tabs .octop-tabs-nav .octop-tabs-nav-wrap),
+.agentBarSkills > :global(.octop-tabs .octop-tabs-nav .octop-tabs-nav-wrap .octop-tabs-nav-list) {
+  height: 100%;
+  align-items: center;
+}
+
+/* 四段类名压过 antd css-in-js 的三段同名规则;页签无上下留白,文字与下拉文字同中线 */
+.agentBarSkills > :global(.octop-tabs .octop-tabs-nav .octop-tabs-nav-wrap .octop-tabs-nav-list .octop-tabs-tab) {
+  display: flex;
+  align-items: center;
+  padding: 0;
+  font-size: 13px;
+}
+
+/* 空 Tabs 无内容,内容占位会把页签顶高、与左侧下拉错位 */
+.agentBarSkills > :global(.octop-tabs) .octop-tabs-content-holder {
+  display: none;
+}
+
+/* 去掉激活页签底部的墨条线(四段类名压过 antd 同权重规则,注入顺序不再影响) */
+.agentBarSkills > :global(.octop-tabs .octop-tabs-nav .octop-tabs-ink-bar) {
+  display: none !important;
 }
