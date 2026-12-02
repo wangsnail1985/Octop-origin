@@ -36,6 +36,33 @@
   width: auto;
 }
 
+/* 创建/导入技能按钮:整体靠右,导入在创建左侧 */
+.skillActionBtn,
+.skillActionBtnPrimary {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 14px;
+  font-size: 13px;
+  font-weight: 500;
+  border-radius: var(--fn-radius-md, 8px);
+  cursor: pointer;
+}
+
+.skillActionBtn {
+  border: 1px solid var(--fn-color-brand);
+  background: var(--fn-color-brand-bg, rgba(232, 93, 117, 0.08));
+  color: var(--fn-color-brand);
+  margin-left: auto;
+}
+
+.skillActionBtnPrimary {
+  border: 1px solid var(--fn-color-brand);
+  background: var(--fn-color-brand);
+  color: #fff;
+}
+
 /* nav/wrap/list 三层撑满 30px 并垂直居中(antd nav 本身是 flex) */
 .agentBarSkills > :global(.octop-tabs .octop-tabs-nav),
 .agentBarSkills > :global(.octop-tabs .octop-tabs-nav .octop-tabs-nav-wrap),
@@ -60,4 +87,9 @@
 /* 去掉激活页签底部的墨条线(四段类名压过 antd 同权重规则,注入顺序不再影响) */
 .agentBarSkills > :global(.octop-tabs .octop-tabs-nav .octop-tabs-ink-bar) {
   display: none !important;
+}
+
+/* 去掉整条页签基线(antd nav::before 的全宽 border-bottom 长横线) */
+.agentBarSkills > :global(.octop-tabs .octop-tabs-nav)::before {
+  display: none;
 }

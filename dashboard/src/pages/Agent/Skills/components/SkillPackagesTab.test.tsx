@@ -1,6 +1,7 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { act, render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
+import { MemoryRouter } from "react-router-dom";
 
 vi.mock("../../../../api/modules/skillPackages", () => ({
   skillPackagesApi: {
@@ -89,12 +90,14 @@ function makeDetail(
 
 function renderTab() {
   return render(
-    <SkillPackagesTab
-      agentId="a1"
-      skills={[]}
-      fetchSkills={vi.fn().mockResolvedValue(undefined)}
-      toggleEnabled={vi.fn().mockResolvedValue(true)}
-    />,
+    <MemoryRouter>
+      <SkillPackagesTab
+        agentId="a1"
+        skills={[]}
+        fetchSkills={vi.fn().mockResolvedValue(undefined)}
+        toggleEnabled={vi.fn().mockResolvedValue(true)}
+      />
+    </MemoryRouter>,
   );
 }
 
@@ -140,7 +143,7 @@ describe("<SkillPackagesTab /> detail request gate", () => {
     await screen.findByText("Alpha Package");
 
     const detailButtons = await screen.findAllByRole("button", {
-      name: "common.viewDetail",
+      name: "skills.packageSkillList",
     });
     await user.click(detailButtons[0]);
     await user.click(detailButtons[1]);
@@ -188,7 +191,7 @@ describe("<SkillPackagesTab /> detail request gate", () => {
     await screen.findByText("Alpha Package");
 
     const detailButtons = await screen.findAllByRole("button", {
-      name: "common.viewDetail",
+      name: "skills.packageSkillList",
     });
     await user.click(detailButtons[0]);
 

@@ -834,9 +834,47 @@
   margin-bottom: 8px;
 }
 
+/* 页签内容容器:+ 按钮悬浮右上,与首行卡片顶边齐平;提示置底 */
+.tabContent {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  /* 父容器为块级,用 min-height 撑满,提示才能贴到区域底部 */
+  min-height: 100%;
+}
+
+.tabHeader {
+  position: absolute;
+  top: 0;
+  right: 0;
+  z-index: 1;
+  display: flex;
+  justify-content: flex-end;
+}
+
+.alertsBottom {
+  margin-top: auto;
+}
+
+.plusBtn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 32px;
+  height: 32px;
+  border: none;
+  border-radius: 8px;
+  background: var(--fn-bg-primary, #fff);
+  color: var(--fn-text-secondary);
+  box-shadow: 0 2px 10px rgba(0, 0, 0, 0.12);
+  cursor: pointer;
+}
+
 .skillHubSearch {
-  flex: 1;
-  max-width: 480px;
+  /* 与专家市场 toolbarSearch 同款:固定宽度 */
+  width: 220px;
+  min-width: 140px;
+  max-width: 100%;
 }
 
 .communityNote {
@@ -924,17 +962,6 @@
   font-size: 15px;
 }
 
-// Full-width segmented control for the 4 ranking tabs (equal quarters,
-// centered text). `block` already makes it span the row; this just adds
-// breathing room and slightly larger labels.
-.rankingTabs {
-  width: 100%;
-  margin-bottom: 16px;
-
-  :global(.ant-segmented-item-label) {
-    font-weight: 500;
-  }
-}
 
 .importHintBlock {
   margin-bottom: 16px;
@@ -1078,6 +1105,3 @@
 }
 
 /* 技能市场页签:SkillHub / 用户分享 来源切换 */
-.plazaSourceTabs {
-  flex-shrink: 0;
-}

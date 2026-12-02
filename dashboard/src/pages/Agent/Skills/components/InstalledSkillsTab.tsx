@@ -164,6 +164,19 @@ export default function InstalledSkillsTab({
     setDrawerOpen(true);
   };
 
+  // 专家栏的「创建/导入技能」按钮(Personalization 页)通过事件桥接触发本面板
+  useEffect(() => {
+    if (kind !== "custom") return;
+    const handler = (event: Event) => {
+      const action = (event as CustomEvent<string>).detail;
+      if (action === "create") handleCreate();
+      else if (action === "import") setImportModalOpen(true);
+    };
+    window.addEventListener("octop:skills-installed-action", handler);
+    return () =>
+      window.removeEventListener("octop:skills-installed-action", handler);
+  }, [kind, handleCreate]);
+
   const handleEdit = async (skill: SkillSpec) => {
     const detail = await getDetail(skill.slug);
     if (detail) {
@@ -415,22 +428,8 @@ export default function InstalledSkillsTab({
                 <FileDown size={14} />
                 {t("skills.exportSelected", { count: selectedSkills.length })}
               </button>
-              <button
-                type="button"
-                className={styles.toolbarBtn}
-                onClick={() => setImportModalOpen(true)}
-              >
-                <Download size={14} />
-                {t("skills.importSkills")}
-              </button>
-              <button
-                type="button"
-                className={styles.toolbarBtnPrimary}
-                onClick={handleCreate}
-              >
-                <Plus size={14} />
-                {t("skills.createSkill")}
-              </button>
+"
+
             </>
           ) : null}
         </div>

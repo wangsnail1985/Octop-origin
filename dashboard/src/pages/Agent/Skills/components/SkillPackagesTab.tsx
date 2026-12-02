@@ -1,7 +1,8 @@
 import { useEffect, useMemo, useRef, useState } from "react";
-import { Alert, Checkbox, Drawer, Empty, Modal, Spin, Switch } from "antd";
-import { Copy, Info, Plus } from "lucide-react";
+import { Alert, Checkbox, Drawer, Empty, Modal, Select, Spin, Switch, Tooltip } from "antd";
+import { Copy, ListIcon, PencilLine, Plus } from "lucide-react";
 import { useNavigate } from "react-router-dom";
+import { request } from "../../../../api/request";
 import { message } from "@/utils/antdMessage";
 import { useTranslation } from "react-i18next";
 import { skillPackagesApi } from "../../../../api/modules/skillPackages";
@@ -98,7 +99,6 @@ export default function SkillPackagesTab({
   const [copyOverwrite, setCopyOverwrite] = useState(false);
   // The drawer and the copy modal fetch the same endpoint for different surfaces,
   // so each keeps its own gate: one opening must not invalidate the other.
-  const detailRequestGate = useRef(createDetailRequestGate());
   const copyRequestGate = useRef(createDetailRequestGate());
 
   useEffect(() => {
@@ -163,22 +163,48 @@ export default function SkillPackagesTab({
   };
 
   const openDetail = async (pack: SkillPackage) => {
-    const requestId = detailRequestGate.current.begin();
     setDetailOpen(true);
     setDetailLoading(true);
     setDetailPackage(null);
     try {
       const detail = await skillPackagesApi.get(pack.id);
-      if (!detailRequestGate.current.isCurrent(requestId)) return;
       setDetailPackage(detail);
     } catch (error) {
-      if (!detailRequestGate.current.isCurrent(requestId)) return;
       showApiError(error, t("skills.packagesLoadFailed"), t);
       setDetailOpen(false);
     } finally {
-      if (detailRequestGate.current.isCurrent(requestId)) {
-        setDetailLoading(false);
-      }
+      setDetailLoading(false);
+    }
+  };
+
+  /** 详情抽屉内的「我的技能」下拉:把当前专家已安装的 workspace 技能加入包 */
+  const detailPackageSlugs = new Set(
+    (detailPackage?.skills ?? []).map((s) => s.slug),
+  );
+  const mySkillOptions = skills.filter(
+    (s) => s.kind === "workspace" && !detailPackageSlugs.has(s.slug),
+  );
+  const [addingSkillToPackage, setAddingSkillToPackage] = useState(false);
+
+  const addInstalledSkillToPackage = async (slug: string) => {
+    const pack = detailPackage;
+    if (!pack) return;
+    setAddingSkillToPackage(true);
+    try {
+      const row = await request<Record<string, unknown>>(
+        `/agents/${encodeURIComponent(agentId)}/skills/${encodeURIComponent(
+          slug,
+        )}`,
+        { cache: "no-store" },
+      );
+      const content = String(row.raw ?? row.body ?? "");
+      await skillPackagesApi.createSkill(pack.id, { name: slug, content });
+      message.success(t("skillPackages.skillSaved"));
+      await openDetail(pack);
+    } catch (error) {
+      showApiError(error, t("skillPackages.saveFailed"), t);
+    } finally {
+      setAddingSkillToPackage(false);
     }
   };
 
@@ -274,27 +300,20 @@ export default function SkillPackagesTab({
     detailPackage != null && mountedSet.has(detailPackage.id);
 
   return (
-    <>
-      {lostIds.length > 0 ? (
-        <Alert
-          type="warning"
-          showIcon
-          className={styles.packageMountAlert}
-          message={t("skills.packagesLostAccess", { ids: lostIds.join(", ") })}
-        />
-      ) : null}
-      {packagesSupported ? (
-        <p className={styles.packageMountHint}>
-          {t("skills.mountBackendHint")}
-        </p>
-      ) : (
-        <Alert
-          type="info"
-          showIcon
-          className={styles.packageMountAlert}
-          message={t("skills.skillPackagesUnsupportedHint")}
-        />
-      )}
+    <div className={styles.tabContent}>
+      <div className={styles.tabHeader}>
+        <Tooltip title={t("skillPackages.createPackage")}>
+          <button
+            type="button"
+            className={styles.plusBtn}
+            aria-label={t("skillPackages.createPackage")}
+            onClick={() => navigate("/skill-packages?create=1")}
+          >
+            <Plus size={15} />
+          </button>
+        </Tooltip>
+      </div>
+
       <div className={styles.skillsGrid}>
         {catalog.map((pack) => {
           const mounted = mountedSet.has(pack.id);
@@ -302,10 +321,6 @@ export default function SkillPackagesTab({
             <div
               key={pack.id}
               className={styles.skillCard}
-              onClick={() => void openDetail(pack)}
-              role="button"
-              tabIndex={0}
-              onKeyDown={(e) => e.key === "Enter" && void openDetail(pack)}
             >
               <div className={styles.cardBody}>
                 <div className={styles.cardHeader}>
@@ -369,11 +384,24 @@ export default function SkillPackagesTab({
                     className={styles.detailBtn}
                     onClick={(e) => {
                       e.stopPropagation();
+                      navigate(
+                        `/skill-packages?edit=${encodeURIComponent(pack.id)}`,
+                      );
+                    }}
+                  >
+                    <PencilLine size={14} />
+                    {t("common.edit")}
+                  </button>
+                  <button
+                    type="button"
+                    className={styles.detailBtn}
+                    onClick={(e) => {
+                      e.stopPropagation();
                       void openDetail(pack);
                     }}
                   >
-                    <Info size={14} />
-                    {t("common.viewDetail")}
+                    <ListIcon size={14} />
+                    {t("skills.packageSkillList")}
                   </button>
                   <div
                     className={styles.footerActions}
@@ -401,6 +429,31 @@ export default function SkillPackagesTab({
         })}
       </div>
 
+      <div className={styles.alertsBottom}>
+        {lostIds.length > 0 ? (
+          <Alert
+            type="warning"
+            showIcon
+            className={styles.packageMountAlert}
+            message={t("skills.packagesLostAccess", {
+              ids: lostIds.join(", "),
+            })}
+          />
+        ) : null}
+        {packagesSupported ? (
+          <p className={styles.packageMountHint}>
+            {t("skills.mountBackendHint")}
+          </p>
+        ) : (
+          <Alert
+            type="info"
+            showIcon
+            className={styles.packageMountAlert}
+            message={t("skills.skillPackagesUnsupportedHint")}
+          />
+        )}
+      </div>
+
       <Drawer
         title={detailPackage?.name ?? t("skills.skillPackages")}
         open={detailOpen}
@@ -425,6 +478,29 @@ export default function SkillPackagesTab({
                 {t("skills.mountPackageToToggleSkills")}
               </p>
             ) : null}
+            {/* 从我的技能添加:始终显示,选项为空时无可添加项 */}
+            <Select
+              placeholder={t("skillPackages.addFromMySkills")}
+              value={null}
+              loading={addingSkillToPackage}
+              style={{ width: "100%", marginBottom: 12 }}
+              options={mySkillOptions.map((s) => ({
+                value: s.slug,
+                label: s.name,
+              }))}
+              optionRender={(opt) => {
+                const skill = mySkillOptions.find((x) => x.slug === opt.value);
+                return (
+                  <span
+                    style={{ display: "inline-flex", alignItems: "center", gap: 8 }}
+                  >
+                    <span style={{ fontSize: 15 }}>{skill?.emoji || "✨"}</span>
+                    <span>{skill?.name ?? opt.value}</span>
+                  </span>
+                );
+              }}
+              onChange={(slug) => void addInstalledSkillToPackage(String(slug))}
+            />
             {detailPackage.skills.length === 0 ? (
               <StreamSetupGuide
                 plain
@@ -586,6 +662,6 @@ export default function SkillPackagesTab({
           </Checkbox>
         ) : null}
       </Modal>
-    </>
+    </div>
   );
 }

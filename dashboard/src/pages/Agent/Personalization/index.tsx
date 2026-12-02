@@ -3,8 +3,9 @@ import { useTranslation } from "react-i18next";
 import { Alert, Empty } from "antd";
 import {
   Bot,
-  Brain,
+  Download,
   Notebook,
+  Plus,
   Puzzle,
   Sparkles,
   Waypoints,
@@ -28,7 +29,6 @@ import SkillsTabs, {
 } from "../Skills/components/SkillsTabs";
 import ToolsTabs from "../Tools/ToolsTabs";
 import SubagentManager from "../../Experts/components/SubagentManager";
-import MBTISelector from "./components/MBTISelector";
 import AgentPluginsPanel from "./components/AgentPluginsPanel";
 import MemoryPanel from "../Memory/MemoryPanel";
 import ChannelsPanel from "../Channels/ChannelsPanel";
@@ -39,7 +39,6 @@ export type PersonalizationTab =
   | "subagents"
   | "tools"
   | "plugins"
-  | "mbti"
   | "memory"
   | "channels";
 
@@ -48,7 +47,6 @@ const PERSONALIZATION_TABS = [
   "subagents",
   "tools",
   "plugins",
-  "mbti",
   "memory",
   "channels",
 ] as const satisfies readonly PersonalizationTab[];
@@ -58,7 +56,6 @@ const TAB_ICONS = {
   subagents: Bot,
   tools: Wrench,
   plugins: Puzzle,
-  mbti: Brain,
   memory: Notebook,
   channels: Waypoints,
 } as const;
@@ -103,9 +100,8 @@ export default function PersonalizationPage() {
     [activeTab, handleTabChange, isAllowed, t],
   );
 
-  const pageTitle = `${t("personalization.title")} / ${t(
-    `personalization.tabs.${activeTab}`,
-  )}`;
+  // 路径页签已展示当前分区,标题固定为「个性化」
+  const pageTitle = t("personalization.title");
   // 技能页的四个页签提升到专家栏右侧:页签状态与过滤列表在此统一持有。
   const [skillsTab, setSkillsTab] = useState<SkillsTab>("custom");
   const remoteSkillsAgent = Boolean(activeAgentId?.startsWith("bridge:"));
@@ -120,28 +116,16 @@ export default function PersonalizationPage() {
     : skillTabs[0]?.key ?? "custom";
 
   const showTeams = activeTab === "memory" || activeTab === "channels";
-  const hideManaged = activeTab === "mbti";
+  const hideManaged = false; // MBTI 选项已移除
   const expertOnlyBlocked = isTeamAgent(activeAgent) && !showTeams;
   const managedAgent = activeAgent?.kind === "managed";
   const teamNeedsExpert = t("agentSelector.teamNeedsExpert", {
     name: activeAgent?.name ?? "",
     defaultValue: "当前是团队「{{name}}」，此页请选择专家",
   });
-  const managedNeedsExpert = t("agentSelector.managedNeedsExpert", {
-    name: activeAgent?.name ?? "",
-    defaultValue: "当前是托管专家「{{name}}」，此页请选择其他专家",
-  });
   const expertOnly = (node: ReactNode) =>
     expertOnlyBlocked ? (
       <Empty style={{ marginTop: 24 }} description={teamNeedsExpert} />
-    ) : (
-      node
-    );
-  const withoutManaged = (node: ReactNode) =>
-    expertOnlyBlocked ? (
-      <Empty style={{ marginTop: 24 }} description={teamNeedsExpert} />
-    ) : managedAgent ? (
-      <Empty style={{ marginTop: 24 }} description={managedNeedsExpert} />
     ) : (
       node
     );
@@ -167,8 +151,48 @@ export default function PersonalizationPage() {
                 onChange={setSkillsTab}
               />
             ) : null}
+            {activeAgentId ? (
+              <>
+                <button
+                  type="button"
+                  className={styles.skillActionBtn}
+                  onClick={() =>
+                    window.dispatchEvent(
+                      new CustomEvent("octop:skills-installed-action", {
+                        detail: "import",
+                      }),
+                    )
+                  }
+                >
+                  <Download size={14} />
+                  {t("skills.importSkills")}
+                </button>
+                <button
+                  type="button"
+                  className={styles.skillActionBtnPrimary}
+                  onClick={() =>
+                    window.dispatchEvent(
+                      new CustomEvent("octop:skills-installed-action", {
+                        detail: "create",
+                      }),
+                    )
+                  }
+                >
+                  <Plus size={14} />
+                  {t("skills.createSkill")}
+                </button>
+              </>
+            ) : null}
           </div>
-        ) : undefined
+        ) : (
+          /* 其余子页签(工具/插件/子智能体/记忆/通道)同用下拉选择专家 */
+          <AgentSelector
+            variant="dropdown"
+            showLabel={false}
+            showTeams={showTeams}
+            hideManaged={hideManaged}
+          />
+        )
       }
       showTeams={showTeams}
       hideManaged={hideManaged}
@@ -262,31 +286,6 @@ export default function PersonalizationPage() {
                 agentState={activeAgent?.state ?? "stopped"}
                 fillHeight={isMobile}
               />
-            )}
-          </div>
-        )}
-
-        {isMounted("mbti") && (
-          <div
-            className={styles.panel}
-            style={{ display: activeTab === "mbti" ? "flex" : "none" }}
-            aria-hidden={activeTab !== "mbti"}
-          >
-            {!activeAgentId ? (
-              <Empty
-                style={{ marginTop: 24 }}
-                description={t("mbtiPage.pickAgent")}
-              />
-            ) : (
-              withoutManaged(
-                <div className={pageShellStyles.fillChild}>
-                  <MBTISelector
-                    key={activeAgentId}
-                    showHeader={false}
-                    showTestAction
-                  />
-                </div>,
-              )
             )}
           </div>
         )}

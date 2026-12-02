@@ -445,7 +445,8 @@
     "copyPolicyLock": "Copy (console read-only)",
     "copyPolicyDeny": "No copying",
     "allowDownload": "Allow download",
-    "allowDownloadHint": "When off, other users who can view this package cannot export it as a ZIP. The creator and admins can still download it."
+    "allowDownloadHint": "When off, other users who can view this package cannot export it as a ZIP. The creator and admins can still download it.",
+    "addFromMySkills": "Add from My Skills"
   },
   "knowledgeBases": {
     "title": "Knowledge Bases",
@@ -2349,7 +2350,7 @@
   "skills": {
     "title": "Skills",
     "description": "Manage agent skills and capabilities.",
-    "customizedSkills": "Installed Skills",
+    "customizedSkills": "My Skills",
     "customizedSkillsDesc": "Skills you created and can edit",
     "builtinSkills": "Built-in Skills",
     "builtinSkillsDesc": "Bundled skills, ready to use",
@@ -2512,12 +2513,7 @@
     "categories": "Categories",
     "homepage": "Homepage",
     "searchSkillHub": "Search skill name, description or category...",
-    "skillHub": "SkillHub",
     "skillHubCommunityNote": "All skills in this marketplace come from the SkillHub community",
-    "rankingRecommended": "For You",
-    "rankingTrending": "Trending",
-    "rankingHot": "Top Downloads",
-    "rankingNewest": "Newest",
     "requiresApiKey": "API Key required",
     "rankingsEmpty": "No skills in this ranking yet",
     "agentSkillsLib": "{{agent}}'s skills library (/skills/<name>/SKILL.md)",
@@ -2581,7 +2577,10 @@
     "table": {
       "actions": "Actions",
       "enabled": "Enabled"
-    }
+    },
+    "sortLabelTime": "By time",
+    "sortLabelInstalls": "By installs",
+    "packageSkillList": "Skill list"
   },
   "cronJobs": {
     "title": "Cron Jobs",
@@ -5379,7 +5378,6 @@
       "plugins": "Plugins",
       "subagents": "Subagents",
       "channels": "Channels",
-      "mbti": "MBTI",
       "memory": "Memory"
     },
     "cards": {

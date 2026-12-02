@@ -1,9 +1,17 @@
 // dashboard/src/pages/Agent/Skills/components/SkillHubTab.tsx
 import { useState, useEffect, useCallback, useRef, useMemo } from "react";
-import { Button, Input, Modal, Spin, Tag, Segmented } from "antd";
+import { Button, Input, Modal, Spin, Tag, Tooltip } from "antd";
 import { message } from "@/utils/antdMessage";
 
-import { CircleCheck, Download, Link, RefreshCw, Zap } from "lucide-react";
+import {
+  ArrowDownWideNarrow,
+  CircleCheck,
+  Download,
+  RefreshCw,
+  Search,
+  Users,
+  Zap,
+} from "lucide-react";
 import { useTranslation } from "react-i18next";
 import { request } from "../../../../api/request";
 import {
@@ -34,14 +42,8 @@ interface SkillHubTabProps {
   pickedSlugs?: ReadonlySet<string>;
 }
 
-type RankingType = "recommended" | "trending" | "hot" | "newest";
-
-const RANKING_TABS: { key: RankingType; labelKey: string }[] = [
-  { key: "recommended", labelKey: "skills.rankingRecommended" },
-  { key: "trending", labelKey: "skills.rankingTrending" },
-  { key: "hot", labelKey: "skills.rankingHot" },
-  { key: "newest", labelKey: "skills.rankingNewest" },
-];
+/** 排序方式:latest=按 skill 入库时间(最近上新),installs=按安装数量(下载热榜) */
+type SortMode = "latest" | "installs";
 
 interface RankingsResponse {
   rankings?: Record<string, { section?: string; skills?: SkillHubSkill[] }>;
@@ -116,8 +118,7 @@ export default function SkillHubTab({
   const [rankings, setRankings] = useState<Record<string, SkillHubSkill[]>>(
     () => loadRankingsCache() ?? {},
   );
-  const [activeRanking, setActiveRanking] =
-    useState<RankingType>("recommended");
+  const [sortMode, setSortMode] = useState<SortMode>("latest");
   const [loading, setLoading] = useState(
     () => Object.keys(loadRankingsCache() ?? {}).length === 0,
   );
@@ -392,88 +393,22 @@ export default function SkillHubTab({
   }, [publishedSkills, searchKeyword]);
 
   const displaySkills = useMemo(() => {
-    const base = searchKeyword ? hubSkills : rankings[activeRanking] ?? [];
+    const base = searchKeyword
+      ? hubSkills
+      : rankings[sortMode === "latest" ? "newest" : "hot"] ?? [];
     return base.slice().sort((a, b) => {
       const ai = isInstalled(a.slug) ? 0 : 1;
       const bi = isInstalled(b.slug) ? 0 : 1;
       return ai - bi;
     });
-  }, [searchKeyword, hubSkills, rankings, activeRanking, isInstalled]);
+  }, [searchKeyword, hubSkills, rankings, sortMode, isInstalled]);
 
   const handleCardClick = (skill: SkillHubSkill) => {
     setSelectedSkill(skill);
     setDrawerOpen(true);
   };
 
-  if (showSourceSwitch && source === "published") {
-    return (
-      <div className={styles.skillHubContainer}>
-        <div className={styles.skillHubToolbar}>
-          <Segmented
-            value={source}
-            onChange={(v) => setSource(v as "hub" | "published")}
-            options={[
-              { value: "hub", label: t("skills.plazaSourceHub") },
-              { value: "published", label: t("skills.plazaSourcePublished") },
-            ]}
-            className={styles.plazaSourceTabs}
-          />
-          <Input
-            className={styles.skillHubSearch}
-            placeholder={t("skills.searchSkillHub")}
-            value={searchKeyword}
-            onChange={(e) => setSearchKeyword(e.target.value)}
-            allowClear
-          />
-          <Button
-            icon={<RefreshCw size={14} />}
-            type="text"
-            size="small"
-            style={{ color: "var(--fn-text-tertiary)" }}
-            onClick={() => void fetchPublished()}
-          >
-            {t("common.refresh")}
-          </Button>
-        </div>
-        {publishedLoading ? (
-          <div
-            style={{
-              display: "flex",
-              justifyContent: "center",
-              alignItems: "center",
-              minHeight: 200,
-            }}
-          >
-            <Spin size="large" />
-          </div>
-        ) : visiblePublishedSkills.length === 0 ? (
-          <div
-            style={{
-              color: "var(--fn-text-tertiary)",
-              textAlign: "center",
-              padding: "40px 0",
-            }}
-          >
-            {t("skills.plazaEmpty")}
-          </div>
-        ) : (
-          <div className={styles.hubGrid}>
-            {visiblePublishedSkills.map((skill) => (
-              <PublishedSkillCard
-                key={skill.id}
-                skill={skill}
-                installed={installedSlugs.has(skill.source_skill_slug)}
-                installing={installingId === skill.id}
-                onInstall={() => handleInstallPublished(skill)}
-              />
-            ))}
-          </div>
-        )}
-      </div>
-    );
-  }
-
-  if (loading && !searchKeyword) {
+  if ((source === "published" ? publishedLoading : loading) && !searchKeyword) {
     return (
       <div
         style={{
@@ -516,61 +451,95 @@ export default function SkillHubTab({
   return (
     <div className={styles.skillHubContainer}>
       <div className={styles.skillHubToolbar}>
-        {showSourceSwitch ? (
-          <Segmented
-            value={source}
-            onChange={(v) => setSource(v as "hub" | "published")}
-            options={[
-              { value: "hub", label: t("skills.plazaSourceHub") },
-              { value: "published", label: t("skills.plazaSourcePublished") },
-            ]}
-            className={styles.plazaSourceTabs}
-          />
-        ) : null}
+        {/* 搜索框样式与专家市场一致(Search 前缀+固定宽度) */}
         <Input
           className={styles.skillHubSearch}
           placeholder={t("skills.searchSkillHub")}
           value={searchKeyword}
           onChange={(e) => setSearchKeyword(e.target.value)}
           allowClear
+          prefix={<Search size={14} />}
           suffix={searching ? <Spin size="small" /> : undefined}
         />
-        <Button
-          icon={<Link size={14} />}
-          href="https://skillhub.tencent.com/"
-          target="_blank"
-          type="text"
-          size="small"
-          style={{ color: "var(--fn-text-tertiary)" }}
-        >
-          {t("skills.skillHub")}
-        </Button>
-        <Button
-          icon={<RefreshCw size={14} />}
-          type="text"
-          size="small"
-          style={{ color: "var(--fn-text-tertiary)" }}
-          onClick={() => void fetchRankings(true)}
-        >
-          {t("common.refresh")}
-        </Button>
+        {/* 「用户分享」就地切换列表:激活态高亮,再点返回市场榜单 */}
+        {showSourceSwitch ? (
+          <Button
+            icon={<Users size={14} />}
+            type="text"
+            size="small"
+            style={{
+              color:
+                source === "published"
+                  ? "var(--fn-text-brand)"
+                  : "var(--fn-text-tertiary)",
+              fontWeight: source === "published" ? 600 : 400,
+              marginLeft: "auto",
+            }}
+            onClick={() =>
+              setSource((m) => (m === "published" ? "hub" : "published"))
+            }
+          >
+            {t("skills.plazaSourcePublished")}
+          </Button>
+        ) : null}
+        {/* 排序切换:细线图标+当前模式文字,仅市场榜单有排序概念 */}
+        {source === "hub" ? (
+          <Button
+            icon={
+              <ArrowDownWideNarrow size={14} strokeWidth={1.5} />
+            }
+            type="text"
+            size="small"
+            style={{ color: "var(--fn-text-tertiary)" }}
+            onClick={() =>
+              setSortMode((m) => (m === "latest" ? "installs" : "latest"))
+            }
+          >
+            {sortMode === "latest"
+              ? t("skills.sortLabelTime")
+              : t("skills.sortLabelInstalls")}
+          </Button>
+        ) : null}
+        <Tooltip title={t("common.refresh")}>
+          <Button
+            icon={<RefreshCw size={14} />}
+            type="text"
+            size="small"
+            style={{ color: "var(--fn-text-tertiary)" }}
+            onClick={() =>
+              source === "published"
+                ? void fetchPublished()
+                : void fetchRankings(true)
+            }
+          />
+        </Tooltip>
       </div>
 
-      {!searchKeyword && (
-        <Segmented
-          block
-          size="large"
-          value={activeRanking}
-          onChange={(v) => setActiveRanking(v as RankingType)}
-          options={RANKING_TABS.map(({ key, labelKey }) => ({
-            value: key,
-            label: t(labelKey),
-          }))}
-          className={styles.rankingTabs}
-        />
-      )}
-
-      {displaySkills.length === 0 ? (
+      {source === "published" ? (
+        visiblePublishedSkills.length === 0 ? (
+          <div
+            style={{
+              color: "var(--fn-text-tertiary)",
+              textAlign: "center",
+              padding: "40px 0",
+            }}
+          >
+            {t("skills.plazaEmpty")}
+          </div>
+        ) : (
+          <div className={styles.hubGrid}>
+            {visiblePublishedSkills.map((skill) => (
+              <PublishedSkillCard
+                key={skill.id}
+                skill={skill}
+                installed={installedSlugs.has(skill.source_skill_slug)}
+                installing={installingId === skill.id}
+                onInstall={() => handleInstallPublished(skill)}
+              />
+            ))}
+          </div>
+        )
+      ) : displaySkills.length === 0 ? (
         <div
           style={{
             color: "var(--fn-text-tertiary)",

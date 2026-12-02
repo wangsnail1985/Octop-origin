@@ -445,7 +445,8 @@
     "copyPolicyLock": "可复制（控制台只读）",
     "copyPolicyDeny": "禁止复制",
     "allowDownload": "允许下载",
-    "allowDownloadHint": "关闭后，其他已能访问此包的用户不能导出 ZIP。创建者和管理员仍可下载。"
+    "allowDownloadHint": "关闭后，其他已能访问此包的用户不能导出 ZIP。创建者和管理员仍可下载。",
+    "addFromMySkills": "从我的技能添加"
   },
   "knowledgeBases": {
     "title": "知识库",
@@ -2349,7 +2350,7 @@
   "skills": {
     "title": "技能",
     "description": "管理智能体技能和能力。",
-    "customizedSkills": "已安装技能",
+    "customizedSkills": "我的技能",
     "customizedSkillsDesc": "你自己创建、可编辑的技能",
     "builtinSkills": "内置技能",
     "builtinSkillsDesc": "系统预置、开箱即用的技能",
@@ -2512,12 +2513,7 @@
     "categories": "分类",
     "homepage": "主页",
     "searchSkillHub": "搜索技能名称、描述或分类...",
-    "skillHub": "SkillHub",
     "skillHubCommunityNote": "本技能市场的 skills 全部来自于 SkillHub 社区",
-    "rankingRecommended": "为你推荐",
-    "rankingTrending": "近期飙升",
-    "rankingHot": "下载热榜",
-    "rankingNewest": "最近上新",
     "requiresApiKey": "需配置 API Key",
     "rankingsEmpty": "该榜单暂无技能",
     "agentSkillsLib": "{{agent}} 的技能库 (/skills/<name>/SKILL.md)",
@@ -2581,7 +2577,10 @@
     "table": {
       "actions": "操作",
       "enabled": "启用"
-    }
+    },
+    "sortLabelTime": "按时间",
+    "sortLabelInstalls": "按安装量",
+    "packageSkillList": "技能列表"
   },
   "cronJobs": {
     "title": "定时任务",
@@ -5379,7 +5378,6 @@
       "plugins": "插件",
       "subagents": "子智能体",
       "channels": "通道",
-      "mbti": "MBTI",
       "memory": "记忆"
     },
     "cards": {
