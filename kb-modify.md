@@ -4,9 +4,8 @@
 > 分支:`octop-qingshan-kb`(自 `octop-qingai` @ `87999e0c` 切出,已推送 origin)
 > 依据:`kb-1127.md`(锚点体系与多路融合检索设计)+ 追加需求(一般/高级双模式、扫描件 PDF
 > 逐页 OCR 接入 Qwen、检索模式使用时选择、界面去上游化、全选择器部门共享)
-> 配套补丁:`kb-modify.patch`(基线 `87999e0c` → `9d3ee711` 工作区全量 diff,193 个文件,+244631/-5173,
-> `--binary` 生成、含登录背景与吉祥物等图片资产;含 kb-modify 文档、不含补丁文件自身——
-> 本期修正旧管线把上一代补丁全文嵌进新补丁的递归膨胀,362k 行 → 约 7.2 万行)
+> 配套补丁:`kb-modify.patch`(基线 `87999e0c` → `51fb9838` 工作区全量 diff,
+> `--binary` 生成、含登录背景与吉祥物等图片资产;不含补丁与文档自身,防止递归膨胀)
 
 ---
 
@@ -62,6 +61,7 @@
 | `752fc11a` | 通道页去掉 MQTT 卡片与「更多通道」(§12.32) |
 | `92743329` | 管理页深链与「我的技能」下拉添加技能(§12.33) |
 | `9d3ee711` | 个性化技能包页签:就地编辑/技能列表抽屉/卡片入口重构(§12.34) |
+| `51fb9838` | 去掉智能体协作、专家栏统一、新版登录页、品牌图、去更新横幅、Coxwork 白标(§12.35-12.40) |
 
 ---
 
@@ -685,6 +685,86 @@ variant="dropdown" showLabel={false} />}`,由 chip 条改个性化页同款下�
   抽屉留空壳);「查看详情」按钮移除(信息与技能列表合并于抽屉);
 - 管理页深链支持 `create=1` / `select=<id>` / `edit=<id>` 三参数。
 
+### 12.35 去掉「智能体协作」入口(`51fb9838`)
+
+- 个性化 → 工具页移除「智能体协作」页签(`ToolsTabs` 收敛为
+  内置工具/插件工具两页签,删除 `ACPPanel` 渲染、权限过滤与
+  `.toolsTabsContentPadded` 样式);
+- 左侧导航「控制」区移除「智能体协作」入口(沿用 bridge/connectors
+  的隐藏口径:前端 `SIDEBAR_NAV_KEYS` 一并移除 `acp`,服务端
+  `preferences.py` 保留该键以兼容历史布局);
+- `/acp` 路由与页面保留,直连 URL 仍可用;专家编辑抽屉的
+  「管理智能体协作」链接保留。
+
+### 12.36 个性化专家栏统一:工具页签与子智能体工具栏上移(`51fb9838`)
+
+参照技能页四个页签右置的布局(`fe0d688f`),把工具页与子智能体页
+的顶部控件行统一提升到专家下拉同一行:
+
+- 工具页:「内置工具 / 插件工具」`TabBar` 提升到专家栏;`ToolsTabs`
+  支持受控模式(`activeTab`/`onTabChange`),专家抽屉非受控复用不变;
+- 子智能体页:搜索框与「新增子智能体」按钮提升到专家栏;
+  `SubagentManager` 新增 `hideToolbar`/`search`/`createRequestId`
+  受控属性(内部工具栏隐藏,`useRef` 单调计数防切换专家误弹抽屉),
+  切换专家自动清空搜索词;`SubagentCatalogDrawer` 复用不变;
+- 样式:`agentBarSkills` 泛化为 `agentBarRow` 三页共用,新增
+  `agentBarSearch`(30px 等高、窄屏可收缩)与主按钮 `:disabled` 样式。
+
+### 12.37 登录页按设计稿重构(`51fb9838`)
+
+按附件《页面未登录/页面已登录》双态设计稿全量重构(替代 `6e374093` 旧版):
+
+- 全屏淡紫蓝城市科技背景(5760×2640 原图压缩为 159KB WebP),
+  左上角「青」品牌标识 + AI办公助手/QINGSHAN AI,左侧政务主标题
+  「青山经济信息化和科技创新局 / 政务智能体平台」+ 渐变分割线;
+- 右侧 480px 半透明磨砂圆角卡片(`backdrop-filter`),居中
+  「欢迎登录 / 请使用统一身份账号进入平台」;输入框/眼睛/滑块均用
+  附件原切图(`dashboard/public/login/` 8 个素材);
+- 双态:未填时按钮灰紫禁用(#958fa8),滑块拖到最右后轨道变浅绿
+  (#eff6f1)+绿字「验证通过」+绿色拇指(#00d632),按钮激活深紫
+  (#150033)「立即登录」;记住登录为深紫圆形勾选框(默认勾选);
+- 新增 `login.brandName/brandEn/heroOrg/heroPlatform/welcomeTitle/
+  welcomeSubtitle` 文案键(zh/en),`login.submit` 中文改「立即登录」;
+- MFA 两步验证、LDAP 提示、本机账户入口、桌面自动登录等能力保留,
+  测试锚点与 i18n 键名兼容;
+- `SlideCaptcha` 拇指改用附件切图,轨道内边距 6px,测试契约不变。
+
+### 12.38 品牌图更新与明暗命名修正(`51fb9838`)
+
+- 按附件《图-1130》替换 9 个品牌资产:apple-touch-icon、favico.svg、
+  logo_mark.svg、pwa-192/512、横竖版 logo(深色/浅色「青」字徽标);
+- 附件的 dark/white 按背景主题命名,与代码按文字颜色命名的约定相反,
+  已对调落位(浅色主题加载 `*_dark`=黑字/深紫字,暗色主题加载
+  `*_white`=白字/浅紫字),避免浅底白字或深底黑字;
+- 吉祥物图与现有一致;旧登录背景 `login-bg.jpg` 随新版登录页下线删除。
+
+### 12.39 忘记密码弹窗精简(`51fb9838`)
+
+- 正文统一为「请联系单位管理员或部门管理员在「用户管理」页面
+  重置密码。」,移除 CLI 命令与 Linux/macOS/Windows/Docker 切换区;
+- 弹窗宽度 520→400px,高度收紧至约 181px,「知道了」按钮统一深紫配色;
+  `login.forgotPasswordHelp` 文案 zh/en 与单测同步更新。
+
+### 12.40 移除 PWA 更新横幅 + Coxwork 品牌白标第一步(`51fb9838`)
+
+- 移除全局 `PwaUpdatePrompt` 挂载(`App.tsx`),「新版本已就绪」横幅
+  不再出现;Workbox `skipWaiting` 改为 `true`,新 Worker 后台静默
+  激活(不强制刷新,下次刷新生效,不会卡旧缓存);
+- Coxwork 白标(仅用户可见层,不动内部包名/env/协议):
+  - 网页标题、`apple-mobile-web-app-title`、PWA manifest `name`/
+    `short_name`、离线页文案 → Coxwork;
+  - 前端 locales zh(102 处)/en(109 处)、后端 i18n zh(26 处)/
+    en(29 处)品牌显示名替换;示例域名改 `coxwork.example.com`;
+  - 刻意保留外部库(`octop-harness/gateway/memory/browser`)、
+    `OctopBot` 渠道、`~/.octop` 与 `OCTOP_*` 环境变量、技能
+    frontmatter `metadata.octop` 及既有 CLI 命令示例;
+  - 吉祥物资产改名 `coxwork-mascot-*`(6 个文件)并同步引用;
+    恢复码导出 `coxwork-recovery-codes.txt`、手机截图
+    `coxwork-phone-*.png`;logo alt 与启动屏 alt 改 Coxwork;
+  - OpenAPI 标题/简介「Coxwork API」,`bridge`/`agent-mcp` 标签描述
+    同步;对应测试断言更新(`test_scalar`/`test_skills`);
+  - CLI 别名:`[project.scripts]` 新增 `coxwork`,与 `octop` 并存。
+
 ## 13. 已知限制与后续方向
 
 - 本地后端 `root_dir` 为非根目录时,**工作区必须位于该根目录之内**,否则专家每轮对话报
@@ -696,13 +776,17 @@ variant="dropdown" showLabel={false} />}`,由 chip 条改个性化页同款下�
 - 词面路 V1 为 LIKE 全表粗筛,单库 chunk 超数万且 p95 超预算时应启用 2-gram 倒排表(设计已预留);
 - 本地 OCR/PDF 渲染依赖 `knowledge-ocr` extra(rapidocr/pymupdf);远程 OCR 仍需 pymupdf
   做 PDF 栅格化;
-- kb_mock_e2e.py 为根目录测试脚本(未提交,不在 `make lint` 的 src/tests 范围);
-- 树浏览 UI、向量片段反查整页上下文等增强见 kb-1127.md §5.6/§6.6,本期未做。
+- 树浏览 UI、向量片段反查整页上下文等增强见 kb-1127.md §5.6/§6.6,本期未做;
+- 「智能体协作」(ACP)仅从工具页页签与侧边栏隐藏,`/acp` 直连 URL、
+  专家抽屉管理链接与后端 ACP 能力保留;技能 frontmatter 仍要求
+  `metadata.octop` 命名空间(harness 契约),Coxwork 白标不涉及;
+- Coxwork 白标为第一步(用户可见层);内部包名 `src/octop/`、
+  `OCTOP_*` 环境变量、`X-Octop-*` 头、`~/.octop` 数据目录均未改动。
 
 ## 14. Patch 使用
 
 ```bash
-# 全量补丁(基线 87999e0c → 9d3ee711 工作区;--binary 生成,含图片资产,不含补丁文件自身)
+# 全量补丁(基线 87999e0c → 51fb9838 工作区;--binary 生成,含图片资产,不含补丁文件自身)
 git apply kb-modify.patch
 
 # 或按提交逐个应用
