@@ -9,6 +9,7 @@ import {
   Radio,
   Button,
   Drawer,
+  Select,
   Dropdown,
   Empty,
   Form,
@@ -23,6 +24,10 @@ import {
 } from "antd";
 import type { MenuProps } from "antd";
 import { message } from "@/utils/antdMessage";
+import { request } from "../../api/request";
+import { useSearchParams } from "react-router-dom";
+import { useAgent } from "../../context/AgentContext";
+import { useSkills } from "../Agent/Skills/useSkills";
 
 import {
   ChevronLeft,
@@ -156,6 +161,8 @@ export default function SkillPackagesPage() {
   const [packages, setPackages] = useState<SkillPackage[]>([]);
   const [selected, setSelected] = useState<SkillPackageDetail | null>(null);
   const [selectedId, setSelectedId] = useState<string | null>(null);
+  const [searchParams, setSearchParams] = useSearchParams();
+  const deepLinkHandled = useRef(false);
   const [mobilePane, setMobilePane] = useState<"list" | "detail">("list");
   const [user, setUser] = useState<OctopUser | null>(null);
   const [loading, setLoading] = useState(true);
@@ -261,19 +268,6 @@ export default function SkillPackagesPage() {
   }, [loadPackages]);
 
   useEffect(() => {
-    if (
-      isMobile ||
-      loading ||
-      detailLoading ||
-      selectedId ||
-      packages.length === 0
-    ) {
-      return;
-    }
-    void loadDetail(packages[0].id);
-  }, [isMobile, loading, detailLoading, selectedId, packages, loadDetail]);
-
-  useEffect(() => {
     if (!isMobile) setMobilePane("list");
   }, [isMobile]);
 
@@ -363,6 +357,43 @@ export default function SkillPackagesPage() {
     );
     setPackageDrawerOpen(true);
   };
+
+  // 深链:个性化技能包页签跳转过来,直接打开创建抽屉/选中指定包/编辑指定包(一次性)
+  useEffect(() => {
+    const create = searchParams.get("create");
+    const select = searchParams.get("select");
+    const edit = searchParams.get("edit");
+    const pendingDeepLink = Boolean(
+      (create || select || edit) && !deepLinkHandled.current,
+    );
+    if (isMobile || loading || packages.length === 0) return;
+    if (pendingDeepLink) {
+      deepLinkHandled.current = true;
+      if (create === "1") openCreatePackage();
+      if (select) {
+        setSelectedId(select);
+        void loadDetail(select);
+      }
+      if (edit) {
+        const item = packages.find((pack) => pack.id === edit);
+        if (item) openEditPackage(item);
+      }
+      setSearchParams({}, { replace: true });
+      return;
+    }
+    if (detailLoading || selectedId) return;
+    void loadDetail(packages[0].id);
+  }, [
+    isMobile,
+    loading,
+    detailLoading,
+    selectedId,
+    packages,
+    loadDetail,
+    searchParams,
+    openCreatePackage,
+    openEditPackage,
+  ]);
 
   const savePackage = async () => {
     const values = await packageForm.validateFields();
@@ -591,6 +622,36 @@ export default function SkillPackagesPage() {
       return { imported, skipped, failed };
     } finally {
       setImporting(false);
+    }
+  };
+
+  const { activeAgentId } = useAgent();
+  const { skills: myInstalledSkills } = useSkills(activeAgentId);
+  const [addingInstalled, setAddingInstalled] = useState(false);
+  const inPackageSlugs = new Set((selected?.skills ?? []).map((s) => s.slug));
+  // 与「我的技能」页同口径:仅 workspace 技能(排除内置)
+  const mySkillOptions = myInstalledSkills.filter(
+    (s) => !inPackageSlugs.has(s.slug) && s.kind === "workspace",
+  );
+
+  const addInstalledSkill = async (slug: string) => {
+    if (!selected || !activeAgentId) return;
+    setAddingInstalled(true);
+    try {
+      const row = await request<Record<string, unknown>>(
+        `/agents/${encodeURIComponent(activeAgentId)}/skills/${encodeURIComponent(
+          slug,
+        )}`,
+        { cache: "no-store" },
+      );
+      const content = String((row as Record<string, unknown>).raw ?? (row as Record<string, unknown>).body ?? "");
+      await skillPackagesApi.createSkill(selected.id, { name: slug, content });
+      message.success(t("skillPackages.skillSaved"));
+      await refreshSelected();
+    } catch (error) {
+      message.error(apiErrorMessage(error, t("skillPackages.saveFailed"), t));
+    } finally {
+      setAddingInstalled(false);
     }
   };
 
@@ -1057,6 +1118,51 @@ export default function SkillPackagesPage() {
                             <Store size={14} />
                             {t("skills.tencentSkillHub")}
                           </button>
+                          {/* 从我的技能添加:下拉列出当前专家已安装技能 */}
+                          {mySkillOptions.length > 0 ? (
+                            <Select
+                              placeholder={t("skillPackages.addFromMySkills")}
+                              value={null}
+                              loading={addingInstalled}
+                              style={{ width: 180 }}
+                              options={mySkillOptions.map((s) => ({
+                                value: s.slug,
+                                label: s.name,
+                              }))}
+                              optionRender={(opt) => {
+                                const skill = mySkillOptions.find(
+                                  (x) => x.slug === opt.value,
+                                );
+                                return (
+                                  <span
+                                    style={{
+                                      display: "inline-flex",
+                                      alignItems: "center",
+                                      gap: 8,
+                                    }}
+                                  >
+                                    <span
+                                      style={{ fontSize: 15 }}
+                                    >
+                                      {skill?.emoji || "✨"}
+                                    </span>
+                                    <span
+                                      style={{
+                                        overflow: "hidden",
+                                        textOverflow: "ellipsis",
+                                        whiteSpace: "nowrap",
+                                      }}
+                                    >
+                                      {skill?.name ?? opt.value}
+                                    </span>
+                                  </span>
+                                );
+                              }}
+                              onChange={(slug) =>
+                                void addInstalledSkill(String(slug))
+                              }
+                            />
+                          ) : null}
                           <button
                             type="button"
                             className={skillStyles.toolbarBtn}
