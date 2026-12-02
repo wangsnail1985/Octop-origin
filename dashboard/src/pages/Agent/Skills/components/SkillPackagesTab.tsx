@@ -1,5 +1,19 @@
 import { useEffect, useMemo, useRef, useState } from "react";
-import { Alert, Checkbox, Drawer, Empty, Modal, Select, Spin, Switch, Tooltip } from "antd";
+import {
+  Alert,
+  Checkbox,
+  Drawer,
+  Empty,
+  Form,
+  Input,
+  Button,
+  Modal,
+  Radio,
+  Select,
+  Spin,
+  Switch,
+  Tooltip,
+} from "antd";
 import { Copy, ListIcon, PencilLine, Plus } from "lucide-react";
 import { useNavigate } from "react-router-dom";
 import { request } from "../../../../api/request";
@@ -174,6 +188,58 @@ export default function SkillPackagesTab({
       setDetailOpen(false);
     } finally {
       setDetailLoading(false);
+    }
+  };
+
+  // 就地编辑包信息(名称/描述/复制策略/允许下载)
+  const [editMetaOpen, setEditMetaOpen] = useState(false);
+  const [editMetaPack, setEditMetaPack] = useState<SkillPackage | null>(null);
+  const [editMetaSaving, setEditMetaSaving] = useState(false);
+  const [editMetaForm] = Form.useForm();
+
+  const openEditMeta = (pack: SkillPackage) => {
+    setEditMetaPack(pack);
+    editMetaForm.setFieldsValue({
+      name: pack.name,
+      description: pack.description || "",
+      copy_policy: pack.copy_policy ?? "snapshot",
+      allow_download: pack.allow_download !== false,
+    });
+    setEditMetaOpen(true);
+  };
+
+  const saveEditMeta = async () => {
+    const pack = editMetaPack;
+    if (!pack) return;
+    const values = await editMetaForm.validateFields();
+    setEditMetaSaving(true);
+    try {
+      await skillPackagesApi.update(pack.id, {
+        name: values.name,
+        description: values.description?.trim() || "",
+        copy_policy: values.copy_policy,
+        allow_download: values.allow_download,
+      });
+      message.success(t("skillPackages.updated"));
+      setCatalog((prev) =>
+        prev.map((p) =>
+          p.id === pack.id
+            ? {
+                ...p,
+                name: values.name,
+                description: values.description?.trim() || "",
+                copy_policy: values.copy_policy,
+                allow_download: values.allow_download,
+              }
+            : p,
+        ),
+      );
+      setEditMetaOpen(false);
+      if (detailPackage?.id === pack.id) await openDetail(pack);
+    } catch (error) {
+      showApiError(error, t("skillPackages.saveFailed"), t);
+    } finally {
+      setEditMetaSaving(false);
     }
   };
 
@@ -384,9 +450,7 @@ export default function SkillPackagesTab({
                     className={styles.detailBtn}
                     onClick={(e) => {
                       e.stopPropagation();
-                      navigate(
-                        `/skill-packages?edit=${encodeURIComponent(pack.id)}`,
-                      );
+                      openEditMeta(pack);
                     }}
                   >
                     <PencilLine size={14} />
@@ -453,6 +517,77 @@ export default function SkillPackagesTab({
           />
         )}
       </div>
+
+      <Drawer
+        title={t("skillPackages.editPackage")}
+        open={editMetaOpen}
+        onClose={() => setEditMetaOpen(false)}
+        width={window.innerWidth < 768 ? "100%" : 480}
+        destroyOnHidden
+        footer={
+          <div className={styles.drawerFooter ?? styles.cardFooter}>
+            <Button onClick={() => setEditMetaOpen(false)}>
+              {t("common.cancel")}
+            </Button>
+            <Button
+              type="primary"
+              loading={editMetaSaving}
+              onClick={() => void saveEditMeta()}
+            >
+              {t("common.save")}
+            </Button>
+          </div>
+        }
+      >
+        <Form form={editMetaForm} layout="vertical" requiredMark={false}>
+          <Form.Item
+            name="name"
+            label={t("skillPackages.packageName")}
+            rules={[
+              {
+                required: true,
+                whitespace: true,
+                message: t("skillPackages.packageNameRequired"),
+              },
+            ]}
+          >
+            <Input />
+          </Form.Item>
+          <Form.Item name="description" label={t("skillPackages.packageDescription")}>
+            <Input.TextArea rows={3} />
+          </Form.Item>
+          <Form.Item
+            name="copy_policy"
+            label={t("skillPackages.copyPolicy")}
+            tooltip={t("skillPackages.copyPolicyHint")}
+          >
+            <Radio.Group
+              options={[
+                {
+                  value: "snapshot",
+                  label: t("skillPackages.copyPolicySnapshot"),
+                },
+                { value: "lock", label: t("skillPackages.copyPolicyLock") },
+                { value: "deny", label: t("skillPackages.copyPolicyDeny") },
+              ]}
+              onChange={(e) =>
+                editMetaForm.setFieldValue(
+                  "allow_download",
+                  e.target.value === "snapshot",
+                )
+              }
+            />
+          </Form.Item>
+          <Form.Item
+            name="allow_download"
+            label={t("skillPackages.allowDownload")}
+            valuePropName="checked"
+            extra={t("skillPackages.allowDownloadHint")}
+          >
+            <Switch />
+          </Form.Item>
+        </Form>
+      </Drawer>
 
       <Drawer
         title={detailPackage?.name ?? t("skills.skillPackages")}
