@@ -155,13 +155,48 @@
   margin-left: auto;
 }
 
+/* 8100 参考样式:头部幽灵图标按钮(无边框无底色,细线图标) */
+.spinning {
+  animation: kbSpin 1s linear infinite;
+}
+
+@keyframes kbSpin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+/* 8100 同款幽灵图标按钮(工具栏折叠/创建/刷新等) */
+.iconGhostBtn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex: none;
+  width: 28px;
+  height: 28px;
+  border: none;
+  border-radius: 8px;
+  background: transparent;
+  color: var(--fn-text-tertiary);
+  cursor: pointer;
+}
+
+.iconGhostBtn:hover {
+  color: var(--fn-text-primary);
+  background: var(--fn-bg-hover);
+}
+
 .listActionIconBtn {
   flex: none;
-  /* 对话页 sidebarToggleBtn 同款悬浮阴影,但用圆角矩形而非圆形,且无外框 */
   border: none !important;
-  background: var(--fn-bg-primary, #fff);
-  border-radius: 8px;
-  box-shadow: 0 2px 10px rgba(0, 0, 0, 0.12);
+  background: transparent;
+  box-shadow: none;
+  color: var(--fn-text-tertiary);
+}
+
+.listActionIconBtn:hover {
+  color: var(--fn-text-primary);
+  background: var(--fn-bg-hover);
 }
 
 .switchLabel {
@@ -334,7 +369,10 @@
   width: var(--knowledge-bases-sidebar-width, 280px);
   min-height: 0;
   padding: 16px;
-  background: var(--fn-bg-primary);
+  /* 与文档区边框一致 */
+  border: 1px solid var(--fn-border-secondary);
+  border-radius: var(--fn-radius-lg);
+  background: var(--fn-bg-container);
 }
 
 .listPanelHeader {
@@ -424,7 +462,8 @@
 .listName {
   display: flex;
   align-items: center;
-  gap: 8px;
+  /* 行内操作按钮收纳需要紧凑间距,防窄侧栏溢出 */
+  gap: 4px;
   min-width: 0;
   color: var(--fn-text-primary);
   font-weight: 600;
@@ -445,7 +484,7 @@
   flex-shrink: 0;
   width: 24px;
   height: 24px;
-  margin-left: auto;
+  margin-left: 0;
   padding: 0;
   border: none;
   border-radius: 6px;
@@ -460,6 +499,31 @@
     background: var(--fn-bg-hover);
     color: var(--fn-text-primary);
   }
+}
+
+/* 窄侧栏防溢出:行内按钮默认不占位,悬浮/选中时才出现;已共享徽章收成纯图标 */
+.listMoreBtn {
+  display: none;
+}
+
+.listRow:hover .listMoreBtn {
+  display: inline-flex;
+}
+
+.listName
+  [class*="SharedResourceBadge"][class*="badge"]
+  > [class*="label"] {
+  display: none;
+}
+
+.listDeleteBtn:hover {
+  color: var(--fn-color-danger, #ff4d4f);
+}
+
+.listFileCount {
+  font-size: 12px;
+  color: var(--fn-text-tertiary);
+  font-variant-numeric: tabular-nums;
 }
 
 .listIcon {
@@ -571,16 +635,6 @@
 .listBadgeDefaultOpen {
   color: #1677ff;
   background: #e6f4ff;
-}
-
-.splitDivider {
-  position: relative;
-  flex-shrink: 0;
-  align-self: stretch;
-  width: 8px;
-  margin: 0 -1px;
-  z-index: 2;
-  background: var(--fn-bg-primary);
 }
 
 .splitDividerCollapsed {

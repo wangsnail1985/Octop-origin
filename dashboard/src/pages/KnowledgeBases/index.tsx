@@ -12,7 +12,6 @@ import {
   App,
   Button,
   Drawer,
-  Dropdown,
   Empty,
   Form,
   Input,
@@ -31,7 +30,7 @@ import {
   Tree,
   Typography,
 } from "antd";
-import type { MenuProps, TreeDataNode } from "antd";
+import type { TreeDataNode } from "antd";
 import type { InputRef } from "antd/es/input";
 import { ResizableTable } from "@/components/ResizableTable";
 import {
@@ -42,6 +41,8 @@ import {
   Check,
   ChevronLeft,
   ChevronRight,
+  ChevronsLeft,
+  ChevronsRight,
   Download,
   Eye,
   FilePlus,
@@ -55,14 +56,12 @@ import {
   Maximize2,
   MessageSquarePlus,
   Minimize2,
-  MoreHorizontal,
   Pencil,
   PencilLine,
   Plus,
   RefreshCw,
   Search,
   Settings,
-  Signpost,
   Trash2,
   Waypoints,
   X,
@@ -96,7 +95,6 @@ import DocumentPreviewCore from "../../components/DocumentPreviewCore";
 import DocumentPreviewLoading from "../../components/DocumentPreviewLoading";
 import Markdown from "../../components/Markdown";
 import StreamSetupGuide from "../../components/StreamSetupGuide/StreamSetupGuide";
-import { CopyableResourceId } from "../../components/CopyableResourceId";
 import {
   ResourceVisibilityFields,
   ResourceVisibilityGate,
@@ -746,11 +744,7 @@ export default function KnowledgeBasesPage() {
   const dragDepthRef = useRef(0);
   const [dragActive, setDragActive] = useState(false);
   const detailRequestGate = useRef(createDetailRequestGate());
-  const {
-    size: sidebarWidth,
-    isResizing,
-    onResizeStart,
-  } = useHorizontalResize({
+  const { size: sidebarWidth } = useHorizontalResize({
     min: 220,
     max: 480,
     defaultSize: 280,
@@ -1330,49 +1324,6 @@ export default function KnowledgeBasesPage() {
   const addBaseToChat = (base: KnowledgeBase) => {
     setPendingAttachKnowledgeBaseId(base.id);
     navigate("/chat", { state: { attachKnowledgeBaseId: base.id } });
-  };
-
-  const baseMenuItems = (base: KnowledgeBase): MenuProps["items"] => {
-    const canManage = canManageKnowledgeBase(base, user);
-    const items: MenuProps["items"] = [];
-    if (usable) {
-      items.push({
-        key: "addToChat",
-        icon: <MessageSquarePlus size={14} />,
-        label: t("knowledgeBases.addToChat"),
-        onClick: ({ domEvent }) => {
-          domEvent.stopPropagation();
-          addBaseToChat(base);
-        },
-      });
-    }
-    if (canManage) {
-      if (items.length > 0) {
-        items.push({ type: "divider" });
-      }
-      items.push(
-        {
-          key: "edit",
-          icon: <Pencil size={14} />,
-          label: t("common.edit"),
-          onClick: ({ domEvent }) => {
-            domEvent.stopPropagation();
-            openEdit(base);
-          },
-        },
-        {
-          key: "delete",
-          icon: <Trash2 size={14} />,
-          label: t("common.delete"),
-          danger: true,
-          onClick: ({ domEvent }) => {
-            domEvent.stopPropagation();
-            confirmDeleteBase(base);
-          },
-        },
-      );
-    }
-    return items;
   };
 
   // A probe describes one model; drop it as soon as the draft points elsewhere.
@@ -2431,7 +2382,6 @@ export default function KnowledgeBasesPage() {
         <div
           className={cx(
             styles.layout,
-            isResizing && styles.layoutResizing,
             isMobile && styles.layoutMobile,
           )}
           style={
@@ -2475,21 +2425,30 @@ export default function KnowledgeBasesPage() {
                 />
                 <div className={styles.listActionsEnd}>
                   <Tooltip title={t("knowledgeBases.create")}>
-                    <Button
-                      className={styles.listActionIconBtn}
-                      icon={<Plus size={15} />}
+                    <button
+                      type="button"
+                      className={styles.iconGhostBtn}
                       aria-label={t("knowledgeBases.create")}
                       disabled={!usable || atBaseLimit}
                       onClick={openCreate}
-                    />
+                    >
+                      <Plus size={16} strokeWidth={1.8} />
+                    </button>
                   </Tooltip>
                   <Tooltip title={t("common.refresh")}>
-                    <Button
-                      className={styles.listActionIconBtn}
-                      icon={<RefreshCw size={15} />}
-                      loading={refreshing}
+                    <button
+                      type="button"
+                      className={styles.iconGhostBtn}
+                      aria-label={t("common.refresh")}
+                      disabled={refreshing}
                       onClick={() => void refresh()}
-                    />
+                    >
+                      <RefreshCw
+                        size={16}
+                        strokeWidth={1.8}
+                        className={refreshing ? styles.spinning : undefined}
+                      />
+                    </button>
                   </Tooltip>
                 </div>
               </div>
@@ -2587,34 +2546,54 @@ export default function KnowledgeBasesPage() {
                             owned
                             ownerName={formatKnowledgeOwner(base)}
                           />
-                          <div
-                            className={styles.listId}
-                            onClick={(event) => event.stopPropagation()}
-                          >
-                            <CopyableResourceId
-                              inline
-                              valueOnly
-                              className={styles.listIdButton}
-                              label={t("knowledgeBases.baseId")}
-                              value={base.id}
-                              copyTitle={t("knowledgeBases.copyBaseId")}
-                            />
-                          </div>
-                          {canManageKnowledgeBase(base, user) || usable ? (
-                            <Dropdown
-                              menu={{ items: baseMenuItems(base) }}
-                              trigger={["click"]}
-                              placement="bottomRight"
-                            >
+                          {/* 8100 参考样式:行内幽灵按钮 加入对话/编辑/删除 */}
+                          {usable ? (
+                            <Tooltip title={t("knowledgeBases.addToChat")}>
                               <button
                                 type="button"
                                 className={styles.listMoreBtn}
-                                aria-label={t("common.more")}
-                                onClick={(event) => event.stopPropagation()}
+                                aria-label={t("knowledgeBases.addToChat")}
+                                onClick={(event) => {
+                                  event.stopPropagation();
+                                  addBaseToChat(base);
+                                }}
                               >
-                                <MoreHorizontal size={15} />
+                                <MessageSquarePlus size={14} />
                               </button>
-                            </Dropdown>
+                            </Tooltip>
+                          ) : null}
+                          {canManageKnowledgeBase(base, user) ? (
+                            <>
+                              <Tooltip title={t("common.edit")}>
+                                <button
+                                  type="button"
+                                  className={styles.listMoreBtn}
+                                  aria-label={t("common.edit")}
+                                  onClick={(event) => {
+                                    event.stopPropagation();
+                                    openEdit(base);
+                                  }}
+                                >
+                                  <Pencil size={14} />
+                                </button>
+                              </Tooltip>
+                              <Tooltip title={t("common.delete")}>
+                                <button
+                                  type="button"
+                                  className={cx(
+                                    styles.listMoreBtn,
+                                    styles.listDeleteBtn,
+                                  )}
+                                  aria-label={t("common.delete")}
+                                  onClick={(event) => {
+                                    event.stopPropagation();
+                                    confirmDeleteBase(base);
+                                  }}
+                                >
+                                  <Trash2 size={14} />
+                                </button>
+                              </Tooltip>
+                            </>
                           ) : null}
                         </div>
                         <Tooltip
@@ -2641,11 +2620,14 @@ export default function KnowledgeBasesPage() {
                             })}
                           </span>
                           <div className={styles.listMetaEnd}>
-                            <Tag className={styles.listCountTag}>
-                              {t("knowledgeBases.documentCount", {
+                            <span
+                              className={styles.listFileCount}
+                              title={t("knowledgeBases.documentCount", {
                                 count: base.doc_count,
                               })}
-                            </Tag>
+                            >
+                              {base.doc_count}
+                            </span>
                             {base.default_open ? (
                               <div className={styles.listMetaBadges}>
                                 <span
@@ -2666,53 +2648,6 @@ export default function KnowledgeBasesPage() {
                 />
               )}
             </aside>
-          ) : null}
-          {!isMobile ? (
-            <div
-              data-split-divider=""
-              className={cx(
-                styles.splitDivider,
-                listPanelCollapsed && styles.splitDividerCollapsed,
-              )}
-            >
-              {!listPanelCollapsed ? (
-                <div
-                  className={styles.resizeHandle}
-                  role="separator"
-                  aria-orientation="vertical"
-                  aria-label={t("knowledgeBases.resizeSidebar")}
-                  onPointerDown={onResizeStart}
-                />
-              ) : null}
-              <Tooltip
-                title={
-                  listPanelCollapsed
-                    ? t("knowledgeBases.expandListPanel")
-                    : t("knowledgeBases.collapseListPanel")
-                }
-              >
-                <button
-                  type="button"
-                  className={styles.listPanelEdgeToggle}
-                  onClick={(event) => {
-                    event.stopPropagation();
-                    toggleListPanel();
-                  }}
-                  onMouseDown={(event) => event.stopPropagation()}
-                  aria-label={
-                    listPanelCollapsed
-                      ? t("knowledgeBases.expandListPanel")
-                      : t("knowledgeBases.collapseListPanel")
-                  }
-                >
-                  {listPanelCollapsed ? (
-                    <ChevronRight size={14} strokeWidth={2} />
-                  ) : (
-                    <ChevronLeft size={14} strokeWidth={2} />
-                  )}
-                </button>
-              </Tooltip>
-            </div>
           ) : null}
           {showDetailPane ? (
             <section className={styles.detail}>
@@ -2776,16 +2711,38 @@ export default function KnowledgeBasesPage() {
                         >
                           <ChevronLeft size={18} />
                         </button>
-                      ) : null}
+                      ) : (
+                        /* 8100 同款:列表折叠/展开按钮(工具栏最左,细线幽灵) */
+                        <Tooltip
+                          title={
+                            listPanelCollapsed
+                              ? t("knowledgeBases.expandListPanel")
+                              : t("knowledgeBases.collapseListPanel")
+                          }
+                        >
+                          <button
+                            type="button"
+                            className={styles.iconGhostBtn}
+                            aria-label={
+                              listPanelCollapsed
+                                ? t("knowledgeBases.expandListPanel")
+                                : t("knowledgeBases.collapseListPanel")
+                            }
+                            aria-expanded={!listPanelCollapsed}
+                            onClick={() => toggleListPanel()}
+                          >
+                            {listPanelCollapsed ? (
+                              <ChevronsRight size={16} strokeWidth={1.8} />
+                            ) : (
+                              <ChevronsLeft size={16} strokeWidth={1.8} />
+                            )}
+                          </button>
+                        </Tooltip>
+                      )}
                       <nav
                         className={styles.pathBreadcrumb}
                         aria-label={t("knowledgeBases.pathBreadcrumb")}
                       >
-                        <Signpost
-                          size={14}
-                          className={styles.pathBreadcrumbIcon}
-                          aria-hidden
-                        />
                         {folderCrumbs.map((seg, index) => {
                           const isLast = index === folderCrumbs.length - 1;
                           return (
