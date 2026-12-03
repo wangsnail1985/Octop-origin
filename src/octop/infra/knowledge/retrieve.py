@@ -11,7 +11,7 @@ from octop.i18n import tr
 from octop.infra.knowledge.citations import append_citations_marker, citations_from_ranked
 from octop.infra.knowledge.embed import embed_knowledge_texts
 from octop.infra.knowledge.factroute import fact_boost_enabled, is_fact_query
-from octop.infra.knowledge.fuse import dedupe_key, rrf_fuse
+from octop.infra.knowledge.fuse import dedupe_key, rrf_fuse, rrf_k_value
 from octop.infra.knowledge.gate import assert_knowledge_usable
 from octop.infra.knowledge.graph import (
     MAX_FACTS,
@@ -22,7 +22,8 @@ from octop.infra.knowledge.graph import (
     open_knowledge_graph,
 )
 from octop.infra.knowledge.index import Hit
-from octop.infra.knowledge.page_index import build_pageindex_chat_model
+from octop.infra.knowledge.lexicon import lexicon_coverage_floor
+from octop.infra.knowledge.page_index import build_pageindex_chat_model, tree_title_weight
 from octop.infra.knowledge.plane import open_knowledge_index, open_page_index
 from octop.infra.knowledge.rerank import candidate_count, get_rerank_capability, rerank_scores
 from octop.infra.knowledge.tree import TreeNode
@@ -114,6 +115,9 @@ def _retrieve_context_sync(
     fetch_k = candidate_count(k) if rerank else k
 
     use_graph = graph_enabled(services)
+    coverage_floor = lexicon_coverage_floor(services.settings_repo.get)
+    title_weight = tree_title_weight(services.settings_repo.get)
+    rrf_k = rrf_k_value(services.settings_repo.get)
     modes = {
         str(key).strip(): str(value).strip().lower()
         for key, value in (knowledge_base_modes or {}).items()
@@ -148,7 +152,7 @@ def _retrieve_context_sync(
             if document is not None:
                 vector_entries.append((base, hit, document))
         try:
-            for hit in index.lexicon_search(query or "", k=fetch_k):
+            for hit in index.lexicon_search(query or "", k=fetch_k, coverage_floor=coverage_floor):
                 document = ready_documents.get(hit.doc_id)
                 if document is not None:
                     lexicon_entries.append((base, hit, document))
@@ -158,7 +162,12 @@ def _retrieve_context_sync(
             page_index = open_page_index(services, kb_id)
             model = tree_model if modes.get(kb_id) == "advanced" else None
             for node in _search_tree(
-                page_index, (query or "").strip(), k=fetch_k, chat_model=model
+                page_index,
+                (query or "").strip(),
+                k=fetch_k,
+                chat_model=model,
+                coverage_floor=coverage_floor,
+                title_weight=title_weight,
             ):
                 document = ready_documents.get(node.doc_id)
                 if document is not None:
@@ -197,7 +206,8 @@ def _retrieve_context_sync(
             "lexicon": lexicon_entries,
             "tree": tree_entries,
             "graph": graph_entries,
-        }
+        },
+        rrf_k=rrf_k,
     )
     ranked = _boost_fact_hits(services, ranked, tree_entries, query or "")
     if rerank:
@@ -260,13 +270,26 @@ def _graph_entry(
     )
 
 
-def _search_tree(page_index: Any, query: str, *, k: int, chat_model: Any) -> list[TreeNode]:
+def _search_tree(
+    page_index: Any,
+    query: str,
+    *,
+    k: int,
+    chat_model: Any,
+    coverage_floor: float | None = None,
+    title_weight: float | None = None,
+) -> list[TreeNode]:
     """LLM node picking when configured; keyword scoring as the floor."""
     if chat_model is not None:
         picked = page_index.search_llm(query, k, chat_model)
         if picked is not None:
             return cast("list[TreeNode]", picked)
-    return cast("list[TreeNode]", page_index.search_keyword(query, k))
+    kwargs: dict[str, Any] = {}
+    if coverage_floor is not None:
+        kwargs["coverage_floor"] = coverage_floor
+    if title_weight is not None:
+        kwargs["title_weight"] = title_weight
+    return cast("list[TreeNode]", page_index.search_keyword(query, k, **kwargs))
 
 
 def _node_hit(node: TreeNode) -> Hit:
@@ -307,6 +330,8 @@ def _boost_fact_hits(
 
 def _fuse_entries(
     engines: dict[str, Sequence[tuple[Any, Hit, Any]]],
+    *,
+    rrf_k: int | None = None,
 ) -> list[tuple[Any, Hit, Any]]:
     """Fuse the retrieval engines with reciprocal-rank fusion.
 
@@ -322,7 +347,10 @@ def _fuse_entries(
             hits.append(hit)
         return hits
 
-    fused = rrf_fuse({name: hits_of(entries) for name, entries in engines.items()})
+    fuse_kwargs: dict[str, Any] = {}
+    if rrf_k is not None:
+        fuse_kwargs["k"] = rrf_k
+    fused = rrf_fuse({name: hits_of(entries) for name, entries in engines.items()}, **fuse_kwargs)
     return [(registry[dedupe_key(hit)][0], hit, registry[dedupe_key(hit)][2]) for hit in fused]
 
 

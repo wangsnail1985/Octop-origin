@@ -2,13 +2,6 @@ import { render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { MemoryRouter } from "react-router-dom";
 import { beforeEach, describe, expect, it, vi } from "vitest";
-
-// Sidebar's import graph reaches pdfjs, which reads DOMMatrix at load time.
-vi.hoisted(() => {
-  if (typeof globalThis.DOMMatrix === "undefined") {
-    globalThis.DOMMatrix = class DOMMatrix {} as unknown as typeof DOMMatrix;
-  }
-});
 import { LayoutModeProvider } from "../context/LayoutModeContext";
 import { LAYOUT_MODE_KEY } from "./layoutModeStorage";
 import Sidebar from "./Sidebar";
@@ -75,7 +68,7 @@ describe("nav rail fold control", () => {
     expect(row?.lastElementChild).toBe(button);
     expect(button).toHaveAttribute("aria-expanded", "true");
     expect(button.querySelector("svg")?.getAttribute("class")).toContain(
-      "panel-left-close",
+      "chevrons-left",
     );
 
     await userEvent.setup().click(button);
@@ -98,9 +91,7 @@ describe("nav rail fold control", () => {
       "var(--window-controls-inset-start, 0px)",
     );
     expect(rail.style.paddingLeft).toBe("");
-    expect(
-      container.querySelector('img[src*="logo_mark.svg"]'),
-    ).toBeTruthy();
+    expect(container.querySelector('img[src*="logo_mark.svg"]')).toBeTruthy();
   });
 
   it("keeps the mobile close control in its drawer header", async () => {

@@ -35,7 +35,6 @@ vi.mock("../../context/LayoutModeContext", () => ({
   useLayoutMode: () => ({ layoutMode: "classic" }),
 }));
 
-vi.mock("../../components/PwaUpdatePrompt", () => ({ default: () => null }));
 vi.mock("../../components/PwaInstallPrompt", () => ({
   PwaAutoPrompt: () => null,
 }));
@@ -104,27 +103,25 @@ beforeEach(() => {
 afterEach(cleanup);
 
 describe("左侧导航接缝", () => {
-  it("竖线中间保留收起按钮，不提供展开对话历史", () => {
+  it("竖线仅保留分割线，不再放收起导航或展开对话历史按钮", () => {
     const { container } = render(<MainLayout />);
 
-    const button = screen.getByRole("button", { name: "收起导航栏" });
-    expect(button).toHaveAttribute("aria-expanded", "true");
-    expect(button.querySelector("svg")?.getAttribute("class")).toContain(
-      "chevrons-left",
-    );
     expect(container.querySelector(`.${styles.line}`)).toBeTruthy();
+    expect(
+      screen.queryByRole("button", { name: "收起导航栏" }),
+    ).not.toBeInTheDocument();
     expect(
       screen.queryByRole("button", { name: "展开对话历史" }),
     ).not.toBeInTheDocument();
   });
 
-  it("列表收起时接缝也不提供对话历史按钮", () => {
+  it("列表收起时接缝也不提供对话历史或折叠按钮", () => {
     state.chatSidebarOpen = false;
     render(<MainLayout />);
 
     expect(
-      screen.getByRole("button", { name: "收起导航栏" }),
-    ).toBeInTheDocument();
+      screen.queryByRole("button", { name: "收起导航栏" }),
+    ).not.toBeInTheDocument();
     expect(
       screen.queryByRole("button", { name: "展开对话历史" }),
     ).not.toBeInTheDocument();

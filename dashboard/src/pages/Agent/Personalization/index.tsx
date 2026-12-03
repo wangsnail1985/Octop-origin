@@ -132,7 +132,6 @@ export default function PersonalizationPage() {
   }, [activeAgentId]);
 
   const showTeams = activeTab === "memory" || activeTab === "channels";
-  const hideManaged = false; // MBTI 选项已移除
   const expertOnlyBlocked = isTeamAgent(activeAgent) && !showTeams;
   const managedAgent = activeAgent?.kind === "managed";
   const teamNeedsExpert = t("agentSelector.teamNeedsExpert", {
@@ -162,7 +161,6 @@ export default function PersonalizationPage() {
               variant="dropdown"
               showLabel={false}
               showTeams={showTeams}
-              hideManaged={hideManaged}
             />
             {skillTabs.length > 0 ? (
               <TabBar
@@ -211,7 +209,6 @@ export default function PersonalizationPage() {
               variant="dropdown"
               showLabel={false}
               showTeams={showTeams}
-              hideManaged={hideManaged}
             />
             <TabBar
               tabs={TOOL_TABS}
@@ -226,7 +223,6 @@ export default function PersonalizationPage() {
               variant="dropdown"
               showLabel={false}
               showTeams={showTeams}
-              hideManaged={hideManaged}
             />
             <Input
               allowClear
@@ -253,12 +249,10 @@ export default function PersonalizationPage() {
             variant="dropdown"
             showLabel={false}
             showTeams={showTeams}
-            hideManaged={hideManaged}
           />
         )
       }
       showTeams={showTeams}
-      hideManaged={hideManaged}
       fill={!isMobile}
       pathTabs={pathTabs}
     >

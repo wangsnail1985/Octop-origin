@@ -88,6 +88,11 @@ if (typeof window !== "undefined") {
     ).ResizeObserver = _ResizeObserver;
   }
 
+  // DOMMatrix (pdfjs-dist reads globalThis.DOMMatrix on module load).
+  if (typeof globalThis.DOMMatrix === "undefined") {
+    globalThis.DOMMatrix = class DOMMatrix {} as unknown as typeof DOMMatrix;
+  }
+
   // IntersectionObserver
   class _IntersectionObserver {
     observe() {}

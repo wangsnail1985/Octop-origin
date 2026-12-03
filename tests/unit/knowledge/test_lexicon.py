@@ -83,3 +83,23 @@ def test_index_lexicon_search_matches_anchor_and_text(tmp_path, monkeypatch) -> 
     assert "报销" in hits[0].text
     assert all("unrelated" not in hit.text for hit in hits)
     assert index.lexicon_search("报销", k=0) == []
+
+
+def test_lexicon_coverage_floor_setting_and_fallback() -> None:
+    from octop.infra.knowledge.lexicon import (
+        LEXICON_COVERAGE_FLOOR_KEY,
+        lexicon_coverage_floor,
+    )
+
+    assert lexicon_coverage_floor(lambda _: None) == 0.30
+    assert (
+        lexicon_coverage_floor(lambda k: "0.45" if k == LEXICON_COVERAGE_FLOOR_KEY else None)
+        == 0.45
+    )
+    assert (
+        lexicon_coverage_floor(lambda k: "invalid" if k == LEXICON_COVERAGE_FLOOR_KEY else None)
+        == 0.30
+    )
+    assert (
+        lexicon_coverage_floor(lambda k: "1.5" if k == LEXICON_COVERAGE_FLOOR_KEY else None) == 0.30
+    )

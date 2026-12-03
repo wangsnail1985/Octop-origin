@@ -67,3 +67,12 @@ def test_fallback_key_uses_chunk_id_without_anchor() -> None:
 def test_empty_inputs_return_empty() -> None:
     assert rrf_fuse({}) == []
     assert rrf_fuse({"vector": [], "lexicon": []}) == []
+
+
+def test_rrf_k_setting_and_fallback() -> None:
+    from octop.infra.knowledge.fuse import RRF_K, RRF_K_KEY, rrf_k_value
+
+    assert rrf_k_value(lambda _: None) == RRF_K
+    assert rrf_k_value(lambda k: "40" if k == RRF_K_KEY else None) == 40
+    assert rrf_k_value(lambda k: "0" if k == RRF_K_KEY else None) == RRF_K
+    assert rrf_k_value(lambda k: "bad" if k == RRF_K_KEY else None) == RRF_K

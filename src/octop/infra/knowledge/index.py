@@ -152,7 +152,9 @@ class KnowledgeIndex:
         with self._connect() as conn:
             conn.execute("DELETE FROM chunks WHERE doc_id = ?", (doc_id,))
 
-    def lexicon_search(self, query: str, k: int) -> list[Hit]:
+    def lexicon_search(
+        self, query: str, k: int, *, coverage_floor: float | None = None
+    ) -> list[Hit]:
         """Exact-term path: LIKE pre-filter on text/anchor, coverage scoring."""
         from octop.infra.knowledge.lexicon import like_patterns, rank_rows, terms
 
@@ -169,11 +171,12 @@ class KnowledgeIndex:
                 f"SELECT chunk_id, doc_id, ordinal, text, page, anchor FROM chunks WHERE {clause}",
                 params,
             ).fetchall()
-        return rank_rows(
-            [(str(row[0]), str(row[1]), int(row[2]), str(row[3]), row[4], row[5]) for row in rows],
-            term_list,
-            k=k,
-        )
+        parsed = [
+            (str(row[0]), str(row[1]), int(row[2]), str(row[3]), row[4], row[5]) for row in rows
+        ]
+        if coverage_floor is not None:
+            return rank_rows(parsed, term_list, k=k, coverage_floor=coverage_floor)
+        return rank_rows(parsed, term_list, k=k)
 
     def search(self, query_vec: Sequence[float], k: int) -> list[Hit]:
         """Return the ``k`` best chunk hits using in-process cosine similarity."""

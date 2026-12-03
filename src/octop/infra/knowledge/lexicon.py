@@ -8,7 +8,7 @@ query terms and applies the out-of-domain rejection floor.
 from __future__ import annotations
 
 import re
-from collections.abc import Sequence
+from collections.abc import Callable, Sequence
 from typing import TYPE_CHECKING
 
 if TYPE_CHECKING:
@@ -18,6 +18,21 @@ if TYPE_CHECKING:
 _MAX_TERMS = 8
 _COVERAGE_FLOOR = 0.30
 _ANCHOR_WEIGHT = 2.0
+
+LEXICON_COVERAGE_FLOOR_KEY = "knowledge_lexicon_coverage_floor"
+
+
+def lexicon_coverage_floor(settings_get: Callable[[str], str | None]) -> float:
+    """Read the coverage rejection floor from settings, falling back safely."""
+    raw = (settings_get(LEXICON_COVERAGE_FLOOR_KEY) or "").strip()
+    if not raw:
+        return _COVERAGE_FLOOR
+    try:
+        value = float(raw)
+    except ValueError:
+        return _COVERAGE_FLOOR
+    return value if 0.0 <= value <= 1.0 else _COVERAGE_FLOOR
+
 
 _ASCII_TERM_RE = re.compile(r"[A-Za-z0-9_]+")
 _CJK_TERM_RE = re.compile(r"[\u3400-\u9fff]+")
@@ -66,6 +81,7 @@ def rank_rows(
     term_list: Sequence[str],
     *,
     k: int,
+    coverage_floor: float = _COVERAGE_FLOOR,
 ) -> list[Hit]:
     """Score ``(chunk_id, doc_id, ordinal, text, page, anchor)`` rows by coverage.
 
@@ -85,7 +101,7 @@ def rank_rows(
         ratio = coverage(f"{text}\n{anchor_folded}", term_list)
         if ratio <= 0.0:
             continue
-        if not anchor_hit and ratio < _COVERAGE_FLOOR and len(term_list) > 1:
+        if not anchor_hit and ratio < coverage_floor and len(term_list) > 1:
             continue
         score = ratio * (_ANCHOR_WEIGHT if anchor_hit else 1.0)
         scored.append(

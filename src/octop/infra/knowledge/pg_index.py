@@ -192,7 +192,9 @@ class PgVectorKnowledgeIndex:
             )
             conn.commit()
 
-    def lexicon_search(self, query: str, k: int) -> list[Hit]:
+    def lexicon_search(
+        self, query: str, k: int, *, coverage_floor: float | None = None
+    ) -> list[Hit]:
         """Exact-term path: ILIKE pre-filter on text/anchor, coverage scoring."""
         from octop.infra.knowledge.lexicon import like_patterns, rank_rows, terms
 
@@ -210,11 +212,12 @@ class PgVectorKnowledgeIndex:
                 f"WHERE kb_id = %s AND ({clause})",
                 (self._kb_id, *params),
             ).fetchall()
-        return rank_rows(
-            [(str(row[0]), str(row[1]), int(row[2]), str(row[3]), row[4], row[5]) for row in rows],
-            term_list,
-            k=k,
-        )
+        parsed = [
+            (str(row[0]), str(row[1]), int(row[2]), str(row[3]), row[4], row[5]) for row in rows
+        ]
+        if coverage_floor is not None:
+            return rank_rows(parsed, term_list, k=k, coverage_floor=coverage_floor)
+        return rank_rows(parsed, term_list, k=k)
 
     def delete_kb(self) -> None:
         with self._connect() as conn:

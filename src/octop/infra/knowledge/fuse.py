@@ -2,12 +2,25 @@
 
 from __future__ import annotations
 
-from collections.abc import Mapping, Sequence
+from collections.abc import Callable, Mapping, Sequence
 
 from octop.infra.knowledge.index import Hit
 
-# Standard RRF constant (kb-test initial value; retune on octop corpora).
+# Standard RRF constant (kb-test initial value; override via settings).
 RRF_K = 60
+RRF_K_KEY = "knowledge_rrf_k"
+
+
+def rrf_k_value(settings_get: Callable[[str], str | None]) -> int:
+    """Read the RRF constant from instance settings, falling back safely."""
+    raw = (settings_get(RRF_K_KEY) or "").strip()
+    if not raw:
+        return RRF_K
+    try:
+        value = int(raw)
+    except ValueError:
+        return RRF_K
+    return value if value > 0 else RRF_K
 
 
 def dedupe_key(hit: Hit) -> tuple[str, str]:

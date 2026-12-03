@@ -11,7 +11,7 @@ from __future__ import annotations
 
 import json
 import sqlite3
-from collections.abc import Iterator, Sequence
+from collections.abc import Callable, Iterator, Sequence
 from contextlib import contextmanager
 from typing import Any
 
@@ -21,12 +21,26 @@ from octop.infra.knowledge.lexicon import coverage, terms
 from octop.infra.knowledge.tree import TreeNode
 from octop.infra.utils.paths import PathLayout
 
-# kb-test measured values: coverage floor for node-level matching.
+# kb-test measured values: coverage floor and title weight for node matching.
 _COVERAGE_FLOOR = 0.30
 _TITLE_WEIGHT = 3.0
 
+TREE_TITLE_WEIGHT_KEY = "knowledge_tree_title_weight"
 PAGEINDEX_LLM_PROVIDER_KEY = "knowledge_pageindex_llm_provider_id"
 PAGEINDEX_LLM_MODEL_KEY = "knowledge_pageindex_llm_model"
+
+
+def tree_title_weight(settings_get: Callable[[str], str | None]) -> float:
+    """Read the page-index title scoring weight from settings, falling back safely."""
+    raw = (settings_get(TREE_TITLE_WEIGHT_KEY) or "").strip()
+    if not raw:
+        return _TITLE_WEIGHT
+    try:
+        value = float(raw)
+    except ValueError:
+        return _TITLE_WEIGHT
+    return value if value > 0.0 else _TITLE_WEIGHT
+
 
 _COLUMNS = (
     "node_id, doc_id, parent_id, path, title, level, page, anchor, position, text, content, summary"
@@ -81,8 +95,14 @@ def _node_row(node: TreeNode) -> tuple[object, ...]:
     )
 
 
-def score_nodes(nodes: Sequence[TreeNode], query: str) -> list[TreeNode]:
-    """Rank nodes by query-term coverage; titles weigh three times the body."""
+def score_nodes(
+    nodes: Sequence[TreeNode],
+    query: str,
+    *,
+    coverage_floor: float = _COVERAGE_FLOOR,
+    title_weight: float = _TITLE_WEIGHT,
+) -> list[TreeNode]:
+    """Rank nodes by query-term coverage; titles weigh more than the body."""
     term_list = terms(query)
     if not term_list:
         return []
@@ -93,9 +113,9 @@ def score_nodes(nodes: Sequence[TreeNode], query: str) -> list[TreeNode]:
         combined = coverage(f"{node.title}\n{node.anchor or ''}\n{node.content}", term_list)
         if combined <= 0.0:
             continue
-        if head <= 0.0 and combined < _COVERAGE_FLOOR and len(term_list) > 1:
+        if head <= 0.0 and combined < coverage_floor and len(term_list) > 1:
             continue
-        scored.append((_TITLE_WEIGHT * head + body, node))
+        scored.append((title_weight * head + body, node))
     scored.sort(key=lambda item: (-item[0], item[1].node_id))
     return [node for _, node in scored]
 
@@ -204,11 +224,23 @@ class PageIndexStore:
         )
         return [_node_from_row(row) for row in rows]
 
-    def search_keyword(self, query: str, k: int) -> list[TreeNode]:
+    def search_keyword(
+        self,
+        query: str,
+        k: int,
+        *,
+        coverage_floor: float = _COVERAGE_FLOOR,
+        title_weight: float = _TITLE_WEIGHT,
+    ) -> list[TreeNode]:
         """Node-level exact-term search over the whole tree."""
         if k <= 0:
             return []
-        return score_nodes(self.all_nodes(), query)[:k]
+        return score_nodes(
+            self.all_nodes(),
+            query,
+            coverage_floor=coverage_floor,
+            title_weight=title_weight,
+        )[:k]
 
     def search_llm(self, query: str, k: int, chat_model: Any) -> list[TreeNode] | None:
         """Ask a small model to pick catalog nodes; None means "degrade"."""

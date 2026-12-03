@@ -133,3 +133,12 @@ def test_pageindex_llm_capability_and_settings(tmp_path) -> None:
             model="missing-model",
             provider_repo=provider_repo,
         )
+
+
+def test_tree_title_weight_setting_and_fallback() -> None:
+    from octop.infra.knowledge.page_index import TREE_TITLE_WEIGHT_KEY, tree_title_weight
+
+    assert tree_title_weight(lambda _: None) == 3.0
+    assert tree_title_weight(lambda k: "4.5" if k == TREE_TITLE_WEIGHT_KEY else None) == 4.5
+    assert tree_title_weight(lambda k: "-1" if k == TREE_TITLE_WEIGHT_KEY else None) == 3.0
+    assert tree_title_weight(lambda k: "nan?" if k == TREE_TITLE_WEIGHT_KEY else None) == 3.0
