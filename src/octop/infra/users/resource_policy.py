@@ -399,6 +399,27 @@ def raise_if_workspace_dir_outside_user_root(
         raise OctopError(ErrorCode.WORKSPACE_ROOT_RESTRICTED, str(exc)) from exc
 
 
+def raise_if_workspace_outside_backend_root(config: Mapping[str, Any]) -> None:
+    """Reject a workspace that escapes the agent's own scoped ``root_dir``.
+
+    A local backend with a non-host ``root_dir`` jails the agent to that root;
+    a workspace outside it fails every turn with "path outside root". Create
+    calls this to stop that state before it is persisted. Host-root backends
+    and non-local backends are unaffected.
+    """
+    from octop.infra.agents.workspace.dir import workspace_outside_local_root
+
+    escaped = workspace_outside_local_root(dict(config))
+    if escaped is None:
+        return
+    host, root = escaped
+    raise OctopError(
+        ErrorCode.WORKSPACE_OUTSIDE_BACKEND_ROOT,
+        f"workspace {host} is outside storage root {root}",
+        details={"workspace": os.fspath(host), "root": os.fspath(root)},
+    )
+
+
 def raise_if_backend_outside_user_root(
     policy_repo: Any,
     user_id: int,

@@ -213,3 +213,55 @@ def test_apply_explicit_workspace_dir_keeps_host_root_only() -> None:
     blank = {"backend": {"type": "local_shell", "root_dir": "/"}}
     apply_explicit_workspace_dir(blank, "  ")
     assert "workspace_dir" not in blank
+
+
+def test_workspace_outside_local_root_detects_escape(tmp_path: Path) -> None:
+    from octop.infra.agents.workspace.dir import workspace_outside_local_root
+
+    root = tmp_path / "jail"
+    root.mkdir()
+
+    # Scoped root + host workspace outside → reported.
+    escaped = workspace_outside_local_root(
+        _scoped_cfg(root, workspace_dir=str(tmp_path / "elsewhere"))
+    )
+    assert escaped is not None
+    host, reported_root = escaped
+    assert host == (tmp_path / "elsewhere").resolve()
+    assert reported_root == root.resolve()
+
+    # Agent-facing scoped default maps inside the root → fine.
+    inside = _scoped_cfg(root, workspace_dir="/.octop/workspaces/ABC123")
+    assert workspace_outside_local_root(inside) is None
+
+    # Explicit absolute path inside the root → fine.
+    inside_host = _scoped_cfg(root, workspace_dir=str(root / "sub" / "work"))
+    assert workspace_outside_local_root(inside_host) is None
+
+    # Host-root backend and non-local backend impose no constraint.
+    host_root = {"backend": {"type": "local_shell", "root_dir": "/"}}
+    assert workspace_outside_local_root(host_root) is None
+    named = {"backend": {"type": "named", "name": "cos"}}
+    assert workspace_outside_local_root(named) is None
+
+    # Missing workspace → nothing to check (scoped default lands inside).
+    assert workspace_outside_local_root(_scoped_cfg(root)) is None
+
+
+def test_raise_if_workspace_outside_backend_root(tmp_path: Path) -> None:
+    from octop.infra.errors import ErrorCode, OctopError
+    from octop.infra.users.resource_policy import (
+        raise_if_workspace_outside_backend_root,
+    )
+
+    root = tmp_path / "jail"
+    root.mkdir()
+    inside = _scoped_cfg(root, workspace_dir="/.octop/workspaces/ABC123")
+    raise_if_workspace_outside_backend_root(inside)  # no raise
+
+    outside = _scoped_cfg(root, workspace_dir=str(tmp_path / "elsewhere"))
+    with pytest.raises(OctopError) as exc:
+        raise_if_workspace_outside_backend_root(outside)
+    assert exc.value.code is ErrorCode.WORKSPACE_OUTSIDE_BACKEND_ROOT
+    assert exc.value.details["root"] == str(root.resolve())
+    assert exc.value.details["workspace"].endswith("elsewhere")

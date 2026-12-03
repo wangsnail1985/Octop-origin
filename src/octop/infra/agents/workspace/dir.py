@@ -230,6 +230,35 @@ def _safe_agent_dir(path: Path, *, paths: PathLayout) -> bool:
     return True
 
 
+def workspace_outside_local_root(config: dict[str, Any] | None) -> tuple[Path, Path] | None:
+    """Return ``(workspace_host, root_dir)`` when a scoped local root disowns it.
+
+    Only local ``filesystem`` / ``local_shell`` backends with a non-host
+    ``root_dir`` constrain the workspace. Host-root backends (``/``, ``C:/``)
+    and non-local backends return ``None``. A missing workspace also returns
+    ``None`` — the scoped create default always lands inside the root.
+
+    This is the create/update guard for the failure mode where an explicit
+    ``workspace_dir`` (raw API config, template copy, legacy edit) points
+    outside ``root_dir`` and every later turn fails with a path-outside-root
+    error.
+    """
+    root_raw = local_backend_root_dir(config)
+    if root_raw is None or _is_host_root_sentinel(root_raw):
+        return None
+    raw = (config or {}).get("workspace_dir")
+    if not isinstance(raw, str) or not raw.strip():
+        return None
+    try:
+        root = Path(root_raw).expanduser().resolve()
+        host = resolve_workspace_host_path(raw, dict(config or {}))
+    except (OSError, ValueError):
+        return None
+    if _path_under(host, root):
+        return None
+    return host, root
+
+
 def scoped_workspace_dir_str(agent_id: str) -> str:
     """Agent-facing / harness workspace path for scoped-root create defaults."""
     return f"/{DEFAULT_SYSTEM_FILES_PATH}/{SCOPED_WORKSPACE_DIRNAME}/{agent_id}"
@@ -572,4 +601,5 @@ __all__ = [
     "uses_scoped_workspace_default",
     "workspace_dir_from_config",
     "workspace_dir_from_config_json",
+    "workspace_outside_local_root",
 ]

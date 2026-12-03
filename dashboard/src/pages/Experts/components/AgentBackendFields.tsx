@@ -22,6 +22,7 @@ import {
   isBackendPolicyTypeAllowed,
   isHostRootDir,
   isValidCompositePath,
+  normalizeRootDir,
   resolveCreateBackendChoice,
   resolveRestrictedCompositeDefault,
   restrictedBackendTypes,
@@ -425,6 +426,25 @@ export default function AgentBackendFields({
                 </p>
               </div>
             </>
+          ) : rootDirMode === "create" ? (
+            /* Scoped root jails the agent: the workspace is created inside it,
+               so spell the auto path out instead of offering a free picker. */
+            <p
+              style={{
+                fontSize: 12,
+                lineHeight: 1.5,
+                color: "var(--fn-text-tertiary)",
+                margin: "0 0 12px",
+              }}
+            >
+              {t("experts.workspaceDirScopedHint", {
+                sample: `${normalizeRootDir(
+                  watchedRootDir,
+                )}/.octop/workspaces/${
+                  (watchedAgentId ?? "").trim() || "ABC123"
+                }`,
+              })}
+            </p>
           ) : null}
         </>
       )}

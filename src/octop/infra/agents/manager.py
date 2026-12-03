@@ -871,6 +871,7 @@ class AgentManager:
                 raise_if_backend_outside_user_root,
                 raise_if_backend_types_disallowed,
                 raise_if_workspace_dir_outside_user_root,
+                raise_if_workspace_outside_backend_root,
             )
 
             kind = spec.kind if spec.kind in {"expert", "team", "managed"} else "expert"
@@ -924,6 +925,10 @@ class AgentManager:
             # Create-time: user-assigned workspace_dir wins; otherwise default+encode.
             # After insert, resolve_workspace_dir reads the DB value as source of truth.
             seed_workspace_dir_on_create(config, paths=self._paths, agent_id=agent_id)
+            # Guard: a scoped local root_dir jails the agent, so a workspace that
+            # escaped it (explicit config value or an unwritable-root fallback)
+            # would fail every turn. Stop it here with a precise error instead.
+            raise_if_workspace_outside_backend_root(config)
             # ``system_files_path`` is an internal layout control and must not
             # be user-configurable. New agents always use the default prefix.
             config.pop("system_files_path", None)
@@ -1217,6 +1222,27 @@ class AgentManager:
                     named_kind=self._named_storage_kind,
                     previous=parse_config_json(owner_row.config_json).get("backend"),
                 )
+            # Self-heal drift: a stored workspace outside a scoped root_dir
+            # (legacy create or a root_dir tightened later) makes every turn
+            # fail with "path outside root". Remap it onto the scoped default
+            # instead of blocking unrelated edits on an already-broken agent.
+            from octop.infra.agents.workspace.dir import (  # noqa: PLC0415
+                scoped_workspace_dir_str,
+                workspace_outside_local_root,
+            )
+
+            escaped = workspace_outside_local_root(parsed_profile_cfg)
+            if escaped is not None:
+                old_host, root = escaped
+                healed = scoped_workspace_dir_str(agent_id)
+                logger.warning(
+                    "agent %s workspace %s is outside storage root %s; remapping to %s",
+                    agent_id,
+                    old_host,
+                    root,
+                    healed,
+                )
+                parsed_profile_cfg["workspace_dir"] = healed
             lifted = extract_profile_from_config(parsed_profile_cfg)
             kwargs["config_json"] = dumps_config(parsed_profile_cfg)
             for key, value in lifted.items():

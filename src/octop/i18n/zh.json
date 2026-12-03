@@ -541,6 +541,7 @@
     "INVITE_RATE_LIMITED": "邀请尝试次数过多，请稍后再试。",
     "WORKSPACE_ROOT_RESTRICTED": "所选存储根目录超出了该账号允许的范围。",
     "WORKSPACE_ROOT_CONTAINER_UNSUPPORTED": "容器环境下不能设置「允许的存储根目录」。",
+    "WORKSPACE_OUTSIDE_BACKEND_ROOT": "专家工作区必须位于存储根目录之内。当前工作区：{workspace}；存储根目录：{root}。请把工作区改到根目录内（如 {root}/.octop/workspaces/…），或把存储根目录放宽到包含该工作区。",
     "TOKEN_QUOTA_EXCEEDED": "该账号已达到 token 配额上限，请联系管理员提升额度（{used}/{quota}）。",
     "AGENT_QUOTA_EXCEEDED": "该账号已达到专家数量上限，请联系管理员提升额度（{used}/{quota}）。",
     "BACKEND_TYPE_NOT_ALLOWED": "该账号不能使用这些后端类型：{types}。",

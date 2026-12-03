@@ -280,3 +280,85 @@ async def test_regular_user_can_list_storage_backends(env):
     r = await c.get("/api/storage-backends", headers=auth)
     assert r.status_code == 200
     assert isinstance(r.json(), list)
+
+
+async def test_create_rejects_workspace_outside_scoped_root(env, tmp_path):
+    """A scoped root_dir jails the agent — a workspace outside it must fail create."""
+    c, _, auth = env
+    jail = tmp_path / "jail"
+    jail.mkdir()
+    r = await c.post(
+        "/api/agents",
+        headers=auth,
+        json={
+            "name": "escaped-workspace",
+            "config": {
+                "backend": {
+                    "type": "local_shell",
+                    "root_dir": str(jail),
+                    "virtual_mode": True,
+                },
+                "workspace_dir": str(tmp_path / "elsewhere"),
+            },
+        },
+    )
+    assert r.status_code == 400, r.text
+    err = r.json()["error"]
+    assert err["code"] == "WORKSPACE_OUTSIDE_BACKEND_ROOT"
+    assert err["details"]["root"] == str(jail.resolve())
+
+
+async def test_create_accepts_workspace_inside_scoped_root(env, tmp_path):
+    c, _, auth = env
+    jail = tmp_path / "jail"
+    jail.mkdir()
+    r = await c.post(
+        "/api/agents",
+        headers=auth,
+        json={
+            "name": "inside-workspace",
+            "config": {
+                "backend": {
+                    "type": "local_shell",
+                    "root_dir": str(jail),
+                    "virtual_mode": True,
+                },
+            },
+        },
+    )
+    assert r.status_code == 201, r.text
+    agent_id = r.json()["agent_id"]
+    detail = await c.get(f"/api/agents/{agent_id}", headers=auth)
+    assert detail.status_code == 200, detail.text
+    assert detail.json()["config"]["workspace_dir"] == f"/.octop/workspaces/{agent_id}"
+
+
+async def test_patch_heals_workspace_drifted_outside_scoped_root(env, tmp_path):
+    """Saving a config whose scoped root no longer contains the workspace remaps it."""
+    c, _, auth = env
+    created = await c.post(
+        "/api/agents",
+        headers=auth,
+        json={"name": "drifted-workspace"},
+    )
+    assert created.status_code == 201, created.text
+    agent_id = created.json()["agent_id"]
+    detail = await c.get(f"/api/agents/{agent_id}", headers=auth)
+    config = detail.json()["config"]
+    kept_workspace = config["workspace_dir"]
+    assert kept_workspace
+
+    jail = tmp_path / "jail"
+    jail.mkdir()
+    config["backend"] = {
+        "type": "local_shell",
+        "root_dir": str(jail),
+        "virtual_mode": True,
+    }
+    patched = await c.patch(
+        f"/api/agents/{agent_id}",
+        headers=auth,
+        json={"config": config},
+    )
+    assert patched.status_code == 200, patched.text
+    assert patched.json()["config"]["workspace_dir"] == f"/.octop/workspaces/{agent_id}"
