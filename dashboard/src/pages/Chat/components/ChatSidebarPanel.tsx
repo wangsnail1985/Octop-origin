@@ -22,6 +22,8 @@ interface ChatSidebarPanelProps {
   sessionsLoadingMore: boolean;
   onLoadMoreSessions: () => void;
   onSelectSession: (sessionId: string, agentId: string) => void;
+  /** Scope-dropdown pick of a different expert → point the chat pane at it. */
+  onPickAgent?: (agentId: string) => void;
   onDeleteSession: (
     id: string,
     compact: boolean,
@@ -56,6 +58,7 @@ export default function ChatSidebarPanel({
   sessionsLoadingMore,
   onLoadMoreSessions,
   onSelectSession,
+  onPickAgent,
   onDeleteSession,
   onRenameSession,
   onPinSession,
@@ -76,6 +79,7 @@ export default function ChatSidebarPanel({
       activeAgentId={resolvedAgentId ?? null}
       activeSessions={sessions}
       onSelect={onSelectSession}
+      onPickAgent={onPickAgent}
       onDeleteActive={onDeleteSession}
       onRenameActive={onRenameSession}
       onPinActive={onPinSession}
@@ -93,6 +97,7 @@ export default function ChatSidebarPanel({
       loadingMore={sessionsLoadingMore}
       onLoadMore={onLoadMoreSessions}
       onSelect={onSelectSession}
+      onPickAgent={onPickAgent}
       onDelete={onDeleteSession}
       onRename={onRenameSession}
       onPin={onPinSession}

@@ -1390,6 +1390,11 @@ function ChatPageInner() {
         }
         handleSelectSession(sessionId);
       }}
+      onPickAgent={(agentId: string) => {
+        setActiveAgent(agentId);
+        navigate(`/chat/${agentId}`);
+        if (isMobile) setSidebarOpen(false);
+      }}
       onDeleteSession={handleDeleteSession}
       onRenameSession={renameSession}
       onPinSession={pinSession}

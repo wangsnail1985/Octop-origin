@@ -264,6 +264,9 @@ interface SessionListProps {
   loadingMore: boolean;
   onLoadMore: () => void;
   onSelect: (sessionId: string, agentId: string) => void;
+  /** Called when a different expert is picked in the scope dropdown, so the
+      host can point the chat pane at that expert (latest thread or blank). */
+  onPickAgent?: (agentId: string) => void;
   onDelete: (
     id: string,
     compact: boolean,
@@ -284,6 +287,7 @@ export default function SessionList({
   loadingMore,
   onLoadMore,
   onSelect,
+  onPickAgent,
   onDelete,
   onRename,
   onPin,
@@ -328,9 +332,12 @@ export default function SessionList({
   const [pickedByScope, setPickedByScope] = usePickedByScope();
   const pickedAgentId = pickedByScope[navScope] ?? null;
   const pickAgent = useCallback(
-    (id: string | null) =>
-      setPickedByScope((prev) => ({ ...prev, [navScope]: id })),
-    [navScope],
+    (id: string | null) => {
+      setPickedByScope((prev) => ({ ...prev, [navScope]: id }));
+      // Switching experts points the chat pane at that expert too.
+      if (id && id !== activeAgentId) onPickAgent?.(id);
+    },
+    [navScope, activeAgentId, onPickAgent],
   );
   const pickedAgent = useMemo(
     () =>
