@@ -51,6 +51,7 @@ vi.mock("../pages/Admin/Users/ProfileAvatar", () => ({
 }));
 
 import AvatarDropdown from "./AvatarDropdown";
+import { authApi } from "../api/modules/auth";
 
 const user = {
   id: 1,
@@ -69,16 +70,33 @@ async function openSettings() {
 }
 
 describe("AvatarDropdown personal settings", () => {
-  it("puts save and cancel in the drawer footer", async () => {
-    await openSettings();
+  it("edits the display name inline on double click (max 6 chars)", async () => {
+    const view = userEvent.setup();
+    render(<AvatarDropdown user={user} placement="sidebar" />);
+    await view.click(screen.getByRole("button", { name: /Ada/ }));
+    await view.click(screen.getByRole("button", { name: "account.settings" }));
 
-    const cancel = await screen.findByRole("button", { name: "common.cancel" });
-    const save = screen.getByRole("button", { name: "common.save" });
-    const footer = cancel.closest(".ant-drawer-footer");
-    expect(footer).toContainElement(save);
-    expect(
-      screen.queryByRole("button", { name: "account.saveDisplayName" }),
-    ).not.toBeInTheDocument();
+    // 双击身份行显示名进入行内编辑，限 6 字符
+    const nameEl = await waitFor(() => {
+      const el = document.querySelector(
+        "[class*='settingsIdentityNameEditable']",
+      );
+      expect(el).toBeTruthy();
+      return el as HTMLElement;
+    });
+    await view.dblClick(nameEl);
+    const input = screen.getByDisplayValue("Ada");
+    expect(input).toHaveAttribute("maxlength", "6");
+
+    await view.clear(input);
+    await view.type(input, "艾达·超长名字测试");
+    // 输入被截断到 6 个字符
+    expect(input).toHaveValue("艾达·超长名");
+    await view.keyboard("{Enter}");
+
+    await waitFor(() =>
+      expect(authApi.updateProfile).toHaveBeenCalledWith("艾达·超长名"),
+    );
   });
 
   it("shows display name, login name, and role on one line without a duplicate avatar", async () => {

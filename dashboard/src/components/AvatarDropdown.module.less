@@ -204,13 +204,6 @@
   }
 }
 
-.settingsDrawerFooter {
-  display: flex;
-  justify-content: flex-end;
-  align-items: center;
-  gap: 8px;
-}
-
 .settingsBody {
   display: flex;
   flex-direction: column;
@@ -223,6 +216,18 @@
   gap: 8px;
   min-width: 0;
   padding: 0 0 8px;
+}
+
+.settingsIdentityNameEditable {
+  cursor: text;
+  user-select: none;
+}
+
+.settingsIdentityNameInput {
+  flex: 0 1 auto;
+  min-width: 6ch;
+  max-width: 20ch;
+  font-weight: 650;
 }
 
 .settingsIdentityHandle {
@@ -280,17 +285,6 @@
   font-size: 12px;
   line-height: 1.45;
   color: var(--fn-text-tertiary);
-}
-
-.settingsForm {
-  :global(.ant-form-item) {
-    margin-bottom: 14px;
-  }
-
-  :global(.ant-form-item-label > label) {
-    font-size: 13px;
-    color: var(--fn-text-secondary);
-  }
 }
 
 .ssoList {

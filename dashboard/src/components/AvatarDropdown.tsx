@@ -1,7 +1,6 @@
 import { useState, useCallback, useEffect, type ReactNode } from "react";
 import {
   Drawer,
-  Form,
   Input,
   Button,
   Tag,
@@ -95,12 +94,12 @@ export default function AvatarDropdown({
   const { layoutMode, setLayoutMode } = useLayoutMode();
   const [menuOpen, setMenuOpen] = useState(false);
   const [settingsOpen, setSettingsOpen] = useState(false);
-  const [saving, setSaving] = useState(false);
   const [ssoProviders, setSsoProviders] = useState<
     { kind: string; display_name: string; enabled: boolean }[]
   >([]);
   const [ssoBindingKind, setSsoBindingKind] = useState<string | null>(null);
-  const [profileForm] = Form.useForm<{ display_name: string }>();
+  const [editingName, setEditingName] = useState(false);
+  const [nameDraft, setNameDraft] = useState("");
 
   const handleLogout = useCallback(async () => {
     setMenuOpen(false);
@@ -113,18 +112,15 @@ export default function AvatarDropdown({
     navigate("/login", { replace: true });
   }, [navigate, user?.username]);
 
-  const handleSaveProfile = async (values: { display_name: string }) => {
-    setSaving(true);
+  const saveDisplayName = async (raw: string) => {
+    const value = raw.trim();
+    if (!value || value === displayName) return;
     try {
-      const updated = await authApi.updateProfile(
-        values.display_name?.trim() || null,
-      );
+      const updated = await authApi.updateProfile(value);
       onUserChange?.(updated);
       message.success(t("account.savedSuccess"));
     } catch (e) {
       message.error(e instanceof Error ? e.message : String(e));
-    } finally {
-      setSaving(false);
     }
   };
 
@@ -212,6 +208,14 @@ export default function AvatarDropdown({
     role === "admin" ? t("account.roleAdmin") : t("account.roleUser");
 
   const displayName = user?.display_name || user?.username || "—";
+  const startEditName = () => {
+    setNameDraft(displayName === "—" ? "" : displayName);
+    setEditingName(true);
+  };
+  const commitName = () => {
+    setEditingName(false);
+    void saveDisplayName(nameDraft);
+  };
 
   /** Defer panel open so the account Popover / mobile sidebar can unmount first. */
   const deferOpen = (open: () => void) => {
@@ -221,7 +225,6 @@ export default function AvatarDropdown({
   const openSettings = () => {
     setMenuOpen(false);
     onBeforeOpenSettings?.();
-    profileForm.setFieldsValue({ display_name: user?.display_name || "" });
     deferOpen(() => setSettingsOpen(true));
   };
 
@@ -381,7 +384,37 @@ export default function AvatarDropdown({
   const settingsBody = (
     <div className={styles.settingsBody}>
       <div className={styles.settingsIdentity}>
-        <span className={styles.settingsIdentityName}>{displayName}</span>
+        {editingName ? (
+          <Input
+            size="small"
+            autoFocus
+            maxLength={6}
+            value={nameDraft}
+            onChange={(e) => setNameDraft(e.target.value)}
+            onBlur={commitName}
+            onKeyDown={(e) => {
+              if (e.key === "Enter") commitName();
+              if (e.key === "Escape") setEditingName(false);
+            }}
+            className={styles.settingsIdentityNameInput}
+            style={{
+              width: `${
+                Math.max(nameDraft.length, displayName.length) * 2 + 2
+              }ch`,
+            }}
+          />
+        ) : (
+          <span
+            className={cx(
+              styles.settingsIdentityName,
+              styles.settingsIdentityNameEditable,
+            )}
+            onDoubleClick={startEditName}
+            title={t("account.doubleClickEditName")}
+          >
+            {displayName}
+          </span>
+        )}
         {user?.username ? (
           <span className={styles.settingsIdentityHandle}>
             @{user.username}
@@ -450,43 +483,6 @@ export default function AvatarDropdown({
             />
           </div>
         ) : null}
-      </section>
-
-      <Divider className={styles.settingsDivider} />
-
-      <section className={styles.settingsSection}>
-        <div className={styles.settingsSectionHead}>
-          <h3 className={styles.settingsSectionTitle}>
-            {t("account.displayName")}
-          </h3>
-          <p className={styles.settingsSectionDesc}>
-            {t("account.displayNameHint")}
-          </p>
-        </div>
-        <Form
-          form={profileForm}
-          onFinish={handleSaveProfile}
-          layout="vertical"
-          requiredMark={false}
-          initialValues={{ display_name: user?.display_name || "" }}
-          className={styles.settingsForm}
-        >
-          <Form.Item
-            name="display_name"
-            style={{ marginBottom: 0 }}
-            rules={[
-              {
-                max: 64,
-                message: t("account.displayNameTooLong"),
-              },
-            ]}
-          >
-            <Input
-              placeholder={t("account.displayNamePlaceholder")}
-              maxLength={64}
-            />
-          </Form.Item>
-        </Form>
       </section>
 
       <Divider className={styles.settingsDivider} />
@@ -640,18 +636,6 @@ export default function AvatarDropdown({
         width={isMobile ? "100%" : 480}
         destroyOnHidden
         className={styles.settingsDrawer}
-        footer={
-          <div className={styles.settingsDrawerFooter}>
-            <Button onClick={closeSettings}>{t("common.cancel")}</Button>
-            <Button
-              type="primary"
-              loading={saving}
-              onClick={() => profileForm.submit()}
-            >
-              {t("common.save")}
-            </Button>
-          </div>
-        }
       >
         {settingsBody}
       </Drawer>

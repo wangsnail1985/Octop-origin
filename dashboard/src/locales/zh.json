@@ -4494,10 +4494,6 @@
     "roleUser": "普通用户",
     "avatar": "头像",
     "avatarHint": "选择一个默认图标，或上传自己的图片。",
-    "displayName": "显示名称",
-    "displayNamePlaceholder": "您的显示名称",
-    "displayNameHint": "设置在界面中展示的名称。",
-    "displayNameTooLong": "显示名称不能超过 64 个字符",
     "saveDisplayName": "保存名称",
     "currentPassword": "当前密码",
     "newPassword": "新密码",
@@ -4537,7 +4533,8 @@
     "ssoUnbindFailed": "无法解除绑定",
     "ssoPopupBlocked": "请允许弹出窗口以继续单点登录。",
     "securityPasskeyEmpty": "尚未添加通行密钥。",
-    "securityRecoveryRemaining": "剩余 {{count}} 个未使用恢复码"
+    "securityRecoveryRemaining": "剩余 {{count}} 个未使用恢复码",
+    "doubleClickEditName": "双击可修改显示名称"
   },
   "user": {
     "title": "用户设置",

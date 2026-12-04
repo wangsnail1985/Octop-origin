@@ -4494,10 +4494,6 @@
     "roleUser": "User",
     "avatar": "Avatar",
     "avatarHint": "Pick a default icon, or upload your own image.",
-    "displayName": "Display name",
-    "displayNamePlaceholder": "Your display name",
-    "displayNameHint": "The name shown across the console.",
-    "displayNameTooLong": "Display name must be 64 characters or fewer",
     "saveDisplayName": "Save name",
     "currentPassword": "Current password",
     "newPassword": "New password",
@@ -4537,7 +4533,8 @@
     "ssoUnbindFailed": "Could not unlink single sign-on",
     "ssoPopupBlocked": "Allow pop-ups to continue with single sign-on.",
     "securityPasskeyEmpty": "No passkeys yet.",
-    "securityRecoveryRemaining": "{{count}} unused codes remaining"
+    "securityRecoveryRemaining": "{{count}} unused codes remaining",
+    "doubleClickEditName": "Double-click to edit the display name"
   },
   "user": {
     "title": "User Settings",
