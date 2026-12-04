@@ -62,6 +62,65 @@ async def get_timezone_settings(
     return TimezoneSettingsResponse(timezone=server.services.config.default_timezone)
 
 
+class MemoryScopeSettingsResponse(BaseModel):
+    scope: Literal["agent", "user"] = Field(
+        default="agent",
+        description=(
+            "``agent``: structured memory belongs to each expert. ``user``: one store "
+            "per account; experts hold no memory and only read the speaker's store."
+        ),
+    )
+
+
+class MemoryScopeSettingsPut(BaseModel):
+    scope: Literal["agent", "user"]
+
+
+@router.get(
+    "/settings/memory-scope",
+    summary="Memory ownership scope",
+    response_model=MemoryScopeSettingsResponse,
+)
+async def get_memory_scope_settings(
+    user: Any = Depends(current_user),
+    server: Any = Depends(get_server),
+) -> MemoryScopeSettingsResponse:
+    """Report whether structured memory follows the account or the expert."""
+    _ = user
+    from octop.infra.agents.memory.scope import resolve_memory_scope  # noqa: PLC0415
+
+    return MemoryScopeSettingsResponse(
+        scope=resolve_memory_scope(server.services.settings_repo.get)  # type: ignore[arg-type]
+    )
+
+
+@router.put(
+    "/settings/memory-scope",
+    summary="Update memory ownership scope",
+    response_model=MemoryScopeSettingsResponse,
+)
+async def put_memory_scope_settings(
+    body: MemoryScopeSettingsPut,
+    admin: User = Depends(current_user),
+    server: Any = Depends(get_server),
+) -> MemoryScopeSettingsResponse:
+    """Switch memory ownership between experts and accounts (admin only).
+
+    Changing the scope rebuilds agents on their next start; existing stores are
+    never merged or deleted.
+    """
+    if not admin.is_admin:
+        raise OctopError(ErrorCode.FORBIDDEN, "memory scope requires admin")
+    server.services.settings_repo.set("memory_scope", body.scope)
+    server.services.audit_repo.write(
+        actor=admin.username,
+        action="memory.scope.update",
+        target=body.scope,
+        payload="",
+    )
+    return MemoryScopeSettingsResponse(scope=body.scope)
+
+
 @router.get(
     "/settings/upload",
     summary="Server upload size limit",

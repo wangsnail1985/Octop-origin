@@ -446,3 +446,37 @@ async def test_user_scope_memory_is_isolated_between_users(env, tmp_path):
         assert spoof.json()["total"] == 0
     finally:
         srv.services.settings_repo.set("memory_scope", "agent")
+
+
+async def test_memory_scope_settings_admin_only(env):
+    """Admin can flip memory_scope; non-admins cannot."""
+    c, srv, admin_auth = env
+    before = await c.get("/api/settings/memory-scope", headers=admin_auth)
+    assert before.status_code == 200
+    assert before.json()["scope"] == "agent"
+
+    member = await create_user(c, admin_auth, username="scope-member")
+    denied = await c.put(
+        "/api/settings/memory-scope",
+        headers=member,
+        json={"scope": "user"},
+    )
+    assert denied.status_code == 403
+
+    switched = await c.put(
+        "/api/settings/memory-scope",
+        headers=admin_auth,
+        json={"scope": "user"},
+    )
+    assert switched.status_code == 200
+    assert switched.json()["scope"] == "user"
+    try:
+        visible = await c.get("/api/memory/scope", headers=member)
+        assert visible.json()["scope"] == "user"
+    finally:
+        restored = await c.put(
+            "/api/settings/memory-scope",
+            headers=admin_auth,
+            json={"scope": "agent"},
+        )
+        assert restored.json()["scope"] == "agent"
