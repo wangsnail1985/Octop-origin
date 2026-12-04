@@ -2707,7 +2707,7 @@ requires-dist = [
     { name = "mypy", marker = "extra == 'dev'", specifier = ">=1.10" },
     { name = "octop-browser", specifier = ">=1.0.0" },
     { name = "octop-gateway", specifier = ">=1.0.4" },
-    { name = "octop-harness", extras = ["all"], git = "https://github.com/wangsnail1985/octop-harness?rev=v1.0.11-qingshan.1" },
+    { name = "octop-harness", extras = ["all"], git = "https://github.com/wangsnail1985/octop-harness?rev=v1.0.11-qingshan.2" },
     { name = "octop-memory", specifier = ">=1.0.5" },
     { name = "onnxruntime", marker = "extra == 'knowledge-ocr'", specifier = ">=1.17" },
     { name = "openpyxl", specifier = ">=3.1" },
@@ -2804,7 +2804,7 @@ wheels = [
 [[package]]
 name = "octop-harness"
 version = "1.0.11"
-source = { git = "https://github.com/wangsnail1985/octop-harness?rev=v1.0.11-qingshan.1#ccc7aa1a6d7a117dbdba6a074f0131838654420d" }
+source = { git = "https://github.com/wangsnail1985/octop-harness?rev=v1.0.11-qingshan.2#c9fd5ef0f2c608c28e98747049e3c4c45091b56c" }
 dependencies = [
     { name = "deepagents" },
     { name = "httpx" },
