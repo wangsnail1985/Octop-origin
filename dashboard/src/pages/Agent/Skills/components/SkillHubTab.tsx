@@ -430,9 +430,31 @@ export default function SkillHubTab({
   }, [publishedSkills, searchKeyword]);
 
   const displaySkills = useMemo(() => {
-    const base = searchKeyword
-      ? hubSkills
-      : rankings[sortMode === "latest" ? "newest" : "hot"] ?? [];
+    const keyword = searchKeyword.trim().toLowerCase();
+    let base: SkillHubSkill[];
+    if (!keyword) {
+      base = rankings[sortMode === "latest" ? "newest" : "hot"] ?? [];
+    } else {
+      // 搜索 = 本地榜单逐项过滤 ∪ 远端搜索接口结果,按 slug 去重。
+      // 远端搜索的匹配字段与榜单不同,经常漏掉页面上已有的技能;
+      // 本地过滤保证「页面可见的技能一定搜得到」,远端补充榜单之外的命中。
+      const pool = new Map<string, SkillHubSkill>();
+      const hit = (s: SkillHubSkill) =>
+        [s.name, s.slug, s.description, s.description_zh]
+          .filter(Boolean)
+          .join(" ")
+          .toLowerCase()
+          .includes(keyword);
+      for (const list of Object.values(rankings)) {
+        for (const s of list) {
+          if (hit(s)) pool.set(s.slug, s);
+        }
+      }
+      for (const s of hubSkills) {
+        if (!pool.has(s.slug)) pool.set(s.slug, s);
+      }
+      base = [...pool.values()];
+    }
     return base.slice().sort((a, b) => {
       const ai = isInstalled(a.slug) ? 0 : 1;
       const bi = isInstalled(b.slug) ? 0 : 1;
@@ -522,9 +544,7 @@ export default function SkillHubTab({
         {/* 排序切换:细线图标+当前模式文字,仅市场榜单有排序概念 */}
         {source === "hub" ? (
           <Button
-            icon={
-              <ArrowDownWideNarrow size={14} strokeWidth={1.5} />
-            }
+            icon={<ArrowDownWideNarrow size={14} strokeWidth={1.5} />}
             type="text"
             size="small"
             style={{ color: "var(--fn-text-tertiary)" }}
