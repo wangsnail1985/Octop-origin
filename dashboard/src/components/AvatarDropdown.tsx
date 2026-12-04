@@ -492,45 +492,37 @@ export default function AvatarDropdown({
       <Divider className={styles.settingsDivider} />
 
       <section className={styles.settingsSection}>
-        <div className={styles.settingsSectionHead}>
+        <div className={styles.settingsSectionRow}>
           <h3 className={styles.settingsSectionTitle}>
             {t("account.layoutMode")}
           </h3>
-          <p className={styles.settingsSectionDesc}>
-            {t("account.layoutModeHint")}
-          </p>
+          <Segmented
+            value={layoutMode}
+            options={[
+              { label: t("account.layoutClassic"), value: "classic" },
+              { label: t("account.layoutMinimal"), value: "minimal" },
+            ]}
+            onChange={(val) => setLayoutMode(val as LayoutMode)}
+          />
         </div>
-        <Segmented
-          block
-          value={layoutMode}
-          options={[
-            { label: t("account.layoutClassic"), value: "classic" },
-            { label: t("account.layoutMinimal"), value: "minimal" },
-          ]}
-          onChange={(val) => setLayoutMode(val as LayoutMode)}
-        />
       </section>
 
       <Divider className={styles.settingsDivider} />
 
       <section className={styles.settingsSection}>
-        <div className={styles.settingsSectionHead}>
+        <div className={styles.settingsSectionRow}>
           <h3 className={styles.settingsSectionTitle}>
             {t("account.language")}
           </h3>
-          <p className={styles.settingsSectionDesc}>
-            {t("account.languageHint")}
-          </p>
+          <Segmented
+            value={currentLang}
+            options={[
+              { label: t("account.langZh"), value: "zh" },
+              { label: t("account.langEn"), value: "en" },
+            ]}
+            onChange={(val) => handleLocaleChange(val as string)}
+          />
         </div>
-        <Segmented
-          block
-          value={currentLang}
-          options={[
-            { label: t("account.langZh"), value: "zh" },
-            { label: t("account.langEn"), value: "en" },
-          ]}
-          onChange={(val) => handleLocaleChange(val as string)}
-        />
       </section>
 
       <Divider className={styles.settingsDivider} />
