@@ -31,6 +31,7 @@ from octop.infra.agents.acp import (
     install_acp_tool_titles,
 )
 from octop.infra.agents.memory.backend import memory_backend_from_agent_config
+from octop.infra.agents.memory.scope import memory_scope_harness_kwargs
 from octop.infra.agents.memory.slim import MemorySlimCoordinator
 from octop.infra.agents.providers import HostModelFactory, ProviderStore, sync_providers_to_harness
 from octop.infra.agents.providers.health import ModelHealthRegistry
@@ -4456,6 +4457,11 @@ class AgentManager:
             acp_runners=acp_config.runners,
             acp_delegate_enabled=False,
             default_timezone=self._config.default_timezone,
+            **memory_scope_harness_kwargs(
+                self._repos.settings_repo.get,
+                paths=self._paths,
+                supported_fields=_HARNESS_AGENT_CONFIG_FIELDS,
+            ),
             **memory_settings,
         )
         if runner_id and "managed_runner" in _HARNESS_AGENT_CONFIG_FIELDS:
@@ -4825,6 +4831,11 @@ class AgentManager:
             **harness_fields,
             **_memory_extract_settings(cfg, is_ref_usable=self._providers.is_model_ref_usable),
             **_resolve_memory_backend_kwargs(cfg, workspace_dir=workspace_dir, config=self._config),
+            **memory_scope_harness_kwargs(
+                self._repos.settings_repo.get,
+                paths=self._paths,
+                supported_fields=_HARNESS_AGENT_CONFIG_FIELDS,
+            ),
             **harness_summarization_kwargs(cfg, supported_fields=_HARNESS_AGENT_CONFIG_FIELDS),
         )
         if "tools_disabled" in _HARNESS_AGENT_CONFIG_FIELDS:
