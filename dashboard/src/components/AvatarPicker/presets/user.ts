@@ -1,9 +1,7 @@
 import { UserRound } from "lucide-react";
 
 import adminPortrait from "../../../assets/avatars/admin.png";
-import bossPortrait from "../../../assets/avatars/boss.png";
 import doctorPortrait from "../../../assets/avatars/doctor.png";
-import financePortrait from "../../../assets/avatars/finance.png";
 import nursePortrait from "../../../assets/avatars/nurse.png";
 import opsPortrait from "../../../assets/avatars/ops.png";
 import staffPortrait from "../../../assets/avatars/staff.png";
@@ -61,15 +59,5 @@ export const USER_AVATAR_PRESETS: AvatarPreset[] = [
     id: "ops",
     labelKey: "adminUsers.avatarIconOps",
     src: opsPortrait,
-  },
-  {
-    id: "finance",
-    labelKey: "adminUsers.avatarIconFinance",
-    src: financePortrait,
-  },
-  {
-    id: "boss",
-    labelKey: "adminUsers.avatarIconBoss",
-    src: bossPortrait,
   },
 ];
