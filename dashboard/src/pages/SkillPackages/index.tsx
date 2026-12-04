@@ -6,21 +6,17 @@ import {
   type CSSProperties,
 } from "react";
 import {
-  Radio,
   Button,
   Drawer,
   Select,
   Dropdown,
   Empty,
   Form,
-  Input,
   List,
   Segmented,
   Spin,
-  Switch,
   Tag,
   Tooltip,
-  Typography,
 } from "antd";
 import type { MenuProps } from "antd";
 import { message } from "@/utils/antdMessage";
@@ -53,17 +49,10 @@ import type {
   SkillPackageDetail,
   SkillPackageSkillDetail,
 } from "../../api/types/skillPackage";
-import {
-  isUploadedAvatarUrl,
-  ResourceAvatarPicker,
-  avatarPickerStyles,
-  SKILL_PACKAGE_AVATAR_PRESETS,
-} from "../../components/AvatarPicker";
 import { CardSkeleton } from "../../components/Skeleton";
 import { CopyableResourceId } from "../../components/CopyableResourceId";
 import { OctopEmptyMascot } from "../../components/EmptyState";
 import StreamSetupGuide from "../../components/StreamSetupGuide/StreamSetupGuide";
-import { TextAssistBar } from "../../components/TextAssistBar";
 import { useCardTableView } from "../../hooks/useCardTableView";
 import { useHorizontalResize } from "../../hooks/useHorizontalResize";
 import { useIsMobile } from "../../hooks/useIsMobile";
@@ -90,30 +79,14 @@ import { saveBlobAsFile } from "../../utils/saveBlobAsFile";
 import { createDetailRequestGate } from "../../utils/detailRequestGate";
 import { PackageIcon } from "./PackageIcon";
 import {
-  ResourceVisibilityFields,
-  ResourceVisibilityGate,
-  useMySyncGroupId,
-} from "../../components/ResourceVisibilityFields";
-import {
   SharedAvatarMark,
   SharedResourceBadge,
 } from "../../components/SharedResourceBadge";
-import { type ResourceVisibilityMode } from "../../api/modules/userGroups";
 import { PackageSkillCard } from "./PackageSkillCard";
 import PackageSkillsTable from "./PackageSkillsTable";
 import { SkillsetFromHubDrawer } from "./SkillsetFromHubDrawer";
+import SkillPackageFormDrawer from "./SkillPackageFormDrawer";
 import styles from "./index.module.less";
-
-type PackageFormValues = {
-  name: string;
-  description?: string;
-  icon_name?: string;
-  icon_url?: string;
-  shared?: boolean;
-  copy_policy?: "snapshot" | "lock" | "deny";
-  allow_download?: boolean;
-  can_download?: boolean;
-};
 
 const EMPTY_SKILL = "---\nname: \ndescription: \n---\n\n";
 const SKILL_URL_PREFIXES = [
@@ -167,25 +140,18 @@ export default function SkillPackagesPage() {
   const [loading, setLoading] = useState(true);
   const [detailLoading, setDetailLoading] = useState(false);
   const [refreshing, setRefreshing] = useState(false);
-  const [packageDrawerOpen, setPackageDrawerOpen] = useState(false);
-  const mySyncGroupId = useMySyncGroupId();
-  const [packageVisibility, setPackageVisibility] =
-    useState<ResourceVisibilityMode>("all");
-  const [packageGroupIds, setPackageGroupIds] = useState<string[]>([]);
+  const [formDrawer, setFormDrawer] = useState<{
+    open: boolean;
+    editing: SkillPackage | null;
+  }>({ open: false, editing: null });
   const [drawerOpen, setDrawerOpen] = useState(false);
   const [importModalOpen, setImportModalOpen] = useState(false);
   const [hubOpen, setHubOpen] = useState(false);
   const [skillsetHubOpen, setSkillsetHubOpen] = useState(false);
   const [importing, setImporting] = useState(false);
-  const [editingPackageId, setEditingPackageId] = useState<string | null>(null);
   const [editingSkill, setEditingSkill] =
     useState<SkillPackageSkillDetail | null>(null);
-  const [packageForm] = Form.useForm<PackageFormValues>();
   const [skillForm] = Form.useForm<SkillFormValues>();
-  const iconName = Form.useWatch("icon_name", packageForm);
-  const iconUrl = Form.useWatch("icon_url", packageForm);
-  const [pendingAvatarFile, setPendingAvatarFile] = useState<File | null>(null);
-  const [avatarBusy, setAvatarBusy] = useState(false);
   const detailRequestGate = useRef(createDetailRequestGate());
   const initialLoadDone = useRef(false);
 
@@ -309,52 +275,11 @@ export default function SkillPackagesPage() {
   };
 
   const openCreatePackage = () => {
-    setEditingPackageId(null);
-    setPendingAvatarFile(null);
-    packageForm.setFieldsValue({
-      name: "",
-      description: "",
-      icon_name: "package",
-      icon_url: "",
-      copy_policy: "snapshot",
-      allow_download: true,
-    });
-    setPackageVisibility("owner");
-    setPackageGroupIds([]);
-    setPackageDrawerOpen(true);
+    setFormDrawer({ open: true, editing: null });
   };
 
   const openEditPackage = (item: SkillPackage) => {
-    setEditingPackageId(item.id);
-    setPendingAvatarFile(null);
-    packageForm.setFieldsValue({
-      name: item.name,
-      description: item.description,
-      icon_name: item.icon_name,
-      icon_url: item.icon_url,
-      copy_policy: item.copy_policy ?? "snapshot",
-      allow_download: item.allow_download !== false,
-    });
-    const isDepartmentShare =
-      item.visibility === "groups" &&
-      mySyncGroupId != null &&
-      (item.group_ids ?? []).length === 1 &&
-      item.group_ids?.[0] === mySyncGroupId;
-    setPackageVisibility(
-      !item.shared || item.visibility === "owner"
-        ? "owner"
-        : isDepartmentShare
-        ? "department"
-        : item.visibility === "groups"
-        ? "groups"
-        : "all",
-    );
-    setPackageGroupIds(
-      item.shared && item.visibility === "groups" && !isDepartmentShare
-        ? item.group_ids ?? []
-        : [],
-    );
-    setPackageDrawerOpen(true);
+    setFormDrawer({ open: true, editing: item });
   };
 
   // 深链:个性化技能包页签跳转过来,直接打开创建抽屉/选中指定包/编辑指定包(一次性)
@@ -394,51 +319,12 @@ export default function SkillPackagesPage() {
     openEditPackage,
   ]);
 
-  const savePackage = async () => {
-    const values = await packageForm.validateFields();
-    if (packageVisibility === "groups" && packageGroupIds.length === 0) {
-      message.error(t("resourceVisibility.needGroup"));
-      return;
-    }
-    const payload = {
-      ...values,
-      // Blob previews are local-only; upload runs after create/update.
-      icon_url: pendingAvatarFile
-        ? ""
-        : values.icon_url?.startsWith("blob:")
-        ? ""
-        : values.icon_url?.trim() || "",
-      shared: packageVisibility !== "owner",
-      visibility: packageVisibility,
-      group_ids: packageVisibility === "groups" ? packageGroupIds : [],
-    };
-    try {
-      let next = editingPackageId
-        ? await skillPackagesApi.update(editingPackageId, payload)
-        : await skillPackagesApi.create(payload);
-      if (pendingAvatarFile) {
-        try {
-          const uploaded = await skillPackagesApi.uploadAvatar(
-            next.id,
-            pendingAvatarFile,
-          );
-          next = { ...next, icon_url: uploaded.icon_url };
-        } catch {
-          message.warning(t("skillPackages.avatarUploadLater"));
-        }
-      }
-      setPackageDrawerOpen(false);
-      setPendingAvatarFile(null);
-      await loadPackages({ silent: true });
-      setSelected(next);
-      setSelectedId(next.id);
-      if (isMobile) setMobilePane("detail");
-      message.success(
-        t(editingPackageId ? "skillPackages.updated" : "skillPackages.created"),
-      );
-    } catch (error) {
-      message.error(apiErrorMessage(error, t("skillPackages.saveFailed"), t));
-    }
+  const handlePackageSaved = async (next: SkillPackage) => {
+    setFormDrawer((cur) => ({ ...cur, open: false }));
+    await loadPackages({ silent: true });
+    setSelectedId(next.id);
+    void loadDetail(next.id);
+    if (isMobile) setMobilePane("detail");
   };
 
   const deletePackage = async (item: SkillPackage) => {
@@ -1138,9 +1024,7 @@ export default function SkillPackagesPage() {
                                       gap: 8,
                                     }}
                                   >
-                                    <span
-                                      style={{ fontSize: 15 }}
-                                    >
+                                    <span style={{ fontSize: 15 }}>
                                       {skill?.emoji || "✨"}
                                     </span>
                                     <span
@@ -1195,240 +1079,13 @@ export default function SkillPackagesPage() {
         </div>
       )}
 
-      <Drawer
-        title={t(
-          editingPackageId
-            ? "skillPackages.editPackage"
-            : "skillPackages.createPackage",
-        )}
-        open={packageDrawerOpen}
-        onClose={() => setPackageDrawerOpen(false)}
-        width={isMobile ? "100%" : 480}
-        destroyOnHidden
-        className={styles.packageDrawer}
-        footer={
-          <div className={styles.drawerFooter}>
-            <Button onClick={() => setPackageDrawerOpen(false)}>
-              {t("common.cancel")}
-            </Button>
-            <Button type="primary" onClick={() => void savePackage()}>
-              {t(editingPackageId ? "common.save" : "common.create")}
-            </Button>
-          </div>
-        }
-      >
-        {!editingPackageId ? (
-          <Typography.Paragraph type="secondary" style={{ marginTop: 0 }}>
-            {t("skillPackages.createPackageHint")}
-          </Typography.Paragraph>
-        ) : null}
-        <Form
-          form={packageForm}
-          layout="vertical"
-          className={styles.packageForm}
-          requiredMark={false}
-          onValuesChange={(changed) => {
-            if (!("copy_policy" in changed)) return;
-            packageForm.setFieldValue(
-              "allow_download",
-              changed.copy_policy === "snapshot",
-            );
-          }}
-        >
-          <Form.Item name="icon_name" hidden>
-            <Input />
-          </Form.Item>
-          <Form.Item name="icon_url" hidden>
-            <Input />
-          </Form.Item>
-          <Form.Item
-            label={t("skillPackages.iconName")}
-            className={avatarPickerStyles.formItem}
-          >
-            <ResourceAvatarPicker
-              imageUrl={
-                iconUrl?.trim() &&
-                (isUploadedAvatarUrl(iconUrl) ||
-                  Boolean(pendingAvatarFile) ||
-                  iconUrl.startsWith("blob:") ||
-                  /^https?:\/\//i.test(iconUrl))
-                  ? iconUrl
-                  : null
-              }
-              presetId={iconName || null}
-              presets={SKILL_PACKAGE_AVATAR_PRESETS}
-              disabled={avatarBusy}
-              onPick={(file) => {
-                if (editingPackageId) {
-                  void (async () => {
-                    setAvatarBusy(true);
-                    try {
-                      const result = await skillPackagesApi.uploadAvatar(
-                        editingPackageId,
-                        file,
-                      );
-                      packageForm.setFieldsValue({
-                        icon_url: result.icon_url,
-                      });
-                      setPendingAvatarFile(null);
-                    } catch (err) {
-                      message.error(
-                        apiErrorMessage(
-                          err,
-                          t("experts.avatarUploadFailed"),
-                          t,
-                        ),
-                      );
-                      throw err;
-                    } finally {
-                      setAvatarBusy(false);
-                    }
-                  })();
-                  return;
-                }
-                setPendingAvatarFile(file);
-                packageForm.setFieldsValue({
-                  icon_url: URL.createObjectURL(file),
-                });
-              }}
-              onSelectPreset={(presetId) => {
-                void (async () => {
-                  setPendingAvatarFile(null);
-                  const nextName = presetId ?? "package";
-                  if (editingPackageId && isUploadedAvatarUrl(iconUrl)) {
-                    setAvatarBusy(true);
-                    try {
-                      await skillPackagesApi.deleteAvatar(editingPackageId);
-                    } catch {
-                      // Preset still applied locally / on save.
-                    } finally {
-                      setAvatarBusy(false);
-                    }
-                  }
-                  packageForm.setFieldsValue({
-                    icon_name: nextName,
-                    icon_url: "",
-                  });
-                })();
-              }}
-              onRemove={
-                iconUrl || pendingAvatarFile
-                  ? () => {
-                      void (async () => {
-                        setPendingAvatarFile(null);
-                        if (editingPackageId && isUploadedAvatarUrl(iconUrl)) {
-                          setAvatarBusy(true);
-                          try {
-                            await skillPackagesApi.deleteAvatar(
-                              editingPackageId,
-                            );
-                          } catch (err) {
-                            message.error(
-                              apiErrorMessage(
-                                err,
-                                t("experts.avatarRemoveFailed"),
-                                t,
-                              ),
-                            );
-                          } finally {
-                            setAvatarBusy(false);
-                          }
-                        }
-                        packageForm.setFieldsValue({ icon_url: "" });
-                      })();
-                    }
-                  : undefined
-              }
-            />
-          </Form.Item>
-          <Form.Item
-            name="name"
-            label={t("skillPackages.packageName")}
-            rules={[
-              {
-                required: true,
-                whitespace: true,
-                message: t("skillPackages.packageNameRequired"),
-              },
-            ]}
-          >
-            <Input
-              autoFocus
-              placeholder={t("skillPackages.packageNamePlaceholder")}
-            />
-          </Form.Item>
-          <Form.Item
-            name="description"
-            label={t("skillPackages.packageDescription")}
-            className={styles.textAssistField}
-          >
-            <Input.TextArea
-              autoSize={{ minRows: 2, maxRows: 5 }}
-              placeholder={t("skillPackages.packageDescriptionPlaceholder")}
-            />
-          </Form.Item>
-          <TextAssistBar
-            kind="skill_package.description"
-            getName={() => String(packageForm.getFieldValue("name") ?? "")}
-            getText={() =>
-              String(packageForm.getFieldValue("description") ?? "")
-            }
-            onApply={(text) =>
-              packageForm.setFieldsValue({ description: text })
-            }
-          />
-          <Form.Item
-            name="copy_policy"
-            label={t("skillPackages.copyPolicy")}
-            tooltip={t("skillPackages.copyPolicyHint")}
-          >
-            <Radio.Group
-              options={[
-                {
-                  value: "snapshot",
-                  label: t("skillPackages.copyPolicySnapshot"),
-                },
-                { value: "lock", label: t("skillPackages.copyPolicyLock") },
-                { value: "deny", label: t("skillPackages.copyPolicyDeny") },
-              ]}
-            />
-          </Form.Item>
-          <Form.Item
-            name="allow_download"
-            label={t("skillPackages.allowDownload")}
-            tooltip={t("skillPackages.allowDownloadHint")}
-            valuePropName="checked"
-          >
-            <Switch />
-          </Form.Item>
-          <ResourceVisibilityGate allowOwner allowDepartment visibility={packageVisibility}>
-            <div className={styles.formOptions}>
-              <div className={styles.formOptionRowVisibility}>
-                <div className={styles.formOptionCopy}>
-                  <span className={styles.switchLabel}>
-                    {t("resourceVisibility.label")}
-                  </span>
-                  <span className={styles.formOptionHint}>
-                    {t("skillPackages.visibilityHint")}
-                  </span>
-                </div>
-                <ResourceVisibilityFields
-                  allowOwner
-                  allowDepartment
-                  visibility={packageVisibility}
-                  groupIds={packageGroupIds}
-                  onChange={(next) => {
-                    setPackageVisibility(next.visibility);
-                    setPackageGroupIds(
-                      next.visibility === "groups" ? next.groupIds : [],
-                    );
-                  }}
-                />
-              </div>
-            </div>
-          </ResourceVisibilityGate>
-        </Form>
-      </Drawer>
+      <SkillPackageFormDrawer
+        open={formDrawer.open}
+        editing={formDrawer.editing}
+        onClose={() => setFormDrawer((cur) => ({ ...cur, open: false }))}
+        onSaved={handlePackageSaved}
+        showCreateHint
+      />
 
       <SkillImportModal
         open={importModalOpen}

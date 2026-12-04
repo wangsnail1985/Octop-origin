@@ -27,6 +27,7 @@ import type {
 } from "../../../../api/types/skillPackage";
 import { useAgent } from "../../../../context/AgentContext";
 import { PackageIcon } from "../../../SkillPackages/PackageIcon";
+import SkillPackageFormDrawer from "../../../SkillPackages/SkillPackageFormDrawer";
 import { OctopEmptyMascot } from "../../../../components/EmptyState";
 import StreamSetupGuide from "../../../../components/StreamSetupGuide/StreamSetupGuide";
 import { showApiError } from "../../../../utils/showApiToast";
@@ -103,6 +104,8 @@ export default function SkillPackagesTab({
     null,
   );
   const [detailLoading, setDetailLoading] = useState(false);
+  // 创建技能包留在个性化页：页内抽屉，不跳转管理页。
+  const [createOpen, setCreateOpen] = useState(false);
   const [copyPackage, setCopyPackage] = useState<SkillPackageDetail | null>(
     null,
   );
@@ -114,6 +117,8 @@ export default function SkillPackagesTab({
   // The drawer and the copy modal fetch the same endpoint for different surfaces,
   // so each keeps its own gate: one opening must not invalidate the other.
   const copyRequestGate = useRef(createDetailRequestGate());
+  // 详情抽屉同样需要门控:先点的慢请求不能覆盖后点的那一个。
+  const detailRequestGate = useRef(createDetailRequestGate());
 
   useEffect(() => {
     let cancelled = false;
@@ -139,6 +144,16 @@ export default function SkillPackagesTab({
       cancelled = true;
     };
   }, [agentId, t]);
+
+  /** Reload catalog + mounts in place (in-page create keeps the tab open). */
+  const reloadCatalog = async () => {
+    const [packages, mounted] = await Promise.all([
+      skillPackagesApi.list(),
+      skillPackagesApi.listMounted(agentId),
+    ]);
+    setCatalog(packages);
+    setMountedIds(mounted.package_ids);
+  };
 
   const skillsBySlug = useMemo(
     () => new Map(skills.map((skill) => [skill.slug, skill])),
@@ -177,17 +192,22 @@ export default function SkillPackagesTab({
   };
 
   const openDetail = async (pack: SkillPackage) => {
+    const requestId = detailRequestGate.current.begin();
     setDetailOpen(true);
     setDetailLoading(true);
     setDetailPackage(null);
     try {
       const detail = await skillPackagesApi.get(pack.id);
+      if (!detailRequestGate.current.isCurrent(requestId)) return;
       setDetailPackage(detail);
     } catch (error) {
+      if (!detailRequestGate.current.isCurrent(requestId)) return;
       showApiError(error, t("skills.packagesLoadFailed"), t);
       setDetailOpen(false);
     } finally {
-      setDetailLoading(false);
+      if (detailRequestGate.current.isCurrent(requestId)) {
+        setDetailLoading(false);
+      }
     }
   };
 
@@ -330,32 +350,47 @@ export default function SkillPackagesTab({
 
   if (catalog.length === 0 && mountedIds.length === 0) {
     return (
-      <StreamSetupGuide
-        wide
-        plain
-        icon={<OctopEmptyMascot />}
-        title={t("skills.packagesEmptyTitle")}
-        description={t("skills.packagesEmptyDesc")}
-        steps={[
-          {
-            label: t("skills.packagesEmptyStepCreate"),
-            detail: t("skills.packagesEmptyStepCreateDetail"),
-          },
-          {
-            label: t("skills.packagesEmptyStepAdd"),
-            detail: t("skills.packagesEmptyStepAddDetail"),
-          },
-          {
-            label: t("skills.packagesEmptyStepMount"),
-            detail: t("skills.packagesEmptyStepMountDetail"),
-          },
-        ]}
-        primaryAction={{
-          label: t("skills.openSkillPackages"),
-          onClick: () => navigate("/skill-packages"),
-          icon: <Plus size={14} />,
-        }}
-      />
+      <>
+        <StreamSetupGuide
+          wide
+          plain
+          icon={<OctopEmptyMascot />}
+          title={t("skills.packagesEmptyTitle")}
+          description={t("skills.packagesEmptyDesc")}
+          steps={[
+            {
+              label: t("skills.packagesEmptyStepCreate"),
+              detail: t("skills.packagesEmptyStepCreateDetail"),
+            },
+            {
+              label: t("skills.packagesEmptyStepAdd"),
+              detail: t("skills.packagesEmptyStepAddDetail"),
+            },
+            {
+              label: t("skills.packagesEmptyStepMount"),
+              detail: t("skills.packagesEmptyStepMountDetail"),
+            },
+          ]}
+          primaryAction={{
+            label: t("skills.openSkillPackages"),
+            onClick: () => navigate("/skill-packages"),
+            icon: <Plus size={14} />,
+          }}
+          secondaryAction={{
+            label: t("skillPackages.createPackage"),
+            onClick: () => setCreateOpen(true),
+            icon: <Plus size={14} />,
+          }}
+        />
+        <SkillPackageFormDrawer
+          open={createOpen}
+          onClose={() => setCreateOpen(false)}
+          onSaved={async () => {
+            setCreateOpen(false);
+            await reloadCatalog();
+          }}
+        />
+      </>
     );
   }
 
@@ -373,7 +408,7 @@ export default function SkillPackagesTab({
             type="button"
             className={styles.plusBtn}
             aria-label={t("skillPackages.createPackage")}
-            onClick={() => navigate("/skill-packages?create=1")}
+            onClick={() => setCreateOpen(true)}
           >
             <Plus size={15} />
           </button>
@@ -384,10 +419,7 @@ export default function SkillPackagesTab({
         {catalog.map((pack) => {
           const mounted = mountedSet.has(pack.id);
           return (
-            <div
-              key={pack.id}
-              className={styles.skillCard}
-            >
+            <div key={pack.id} className={styles.skillCard}>
               <div className={styles.cardBody}>
                 <div className={styles.cardHeader}>
                   <div
@@ -553,7 +585,10 @@ export default function SkillPackagesTab({
           >
             <Input />
           </Form.Item>
-          <Form.Item name="description" label={t("skillPackages.packageDescription")}>
+          <Form.Item
+            name="description"
+            label={t("skillPackages.packageDescription")}
+          >
             <Input.TextArea rows={3} />
           </Form.Item>
           <Form.Item
@@ -593,6 +628,7 @@ export default function SkillPackagesTab({
         title={detailPackage?.name ?? t("skills.skillPackages")}
         open={detailOpen}
         onClose={() => {
+          detailRequestGate.current.begin();
           setDetailOpen(false);
           setDetailPackage(null);
         }}
@@ -627,7 +663,11 @@ export default function SkillPackagesTab({
                 const skill = mySkillOptions.find((x) => x.slug === opt.value);
                 return (
                   <span
-                    style={{ display: "inline-flex", alignItems: "center", gap: 8 }}
+                    style={{
+                      display: "inline-flex",
+                      alignItems: "center",
+                      gap: 8,
+                    }}
                   >
                     <span style={{ fontSize: 15 }}>{skill?.emoji || "✨"}</span>
                     <span>{skill?.name ?? opt.value}</span>
@@ -797,6 +837,15 @@ export default function SkillPackagesTab({
           </Checkbox>
         ) : null}
       </Modal>
+
+      <SkillPackageFormDrawer
+        open={createOpen}
+        onClose={() => setCreateOpen(false)}
+        onSaved={async () => {
+          setCreateOpen(false);
+          await reloadCatalog();
+        }}
+      />
     </div>
   );
 }
