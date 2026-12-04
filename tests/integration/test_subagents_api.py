@@ -103,8 +103,8 @@ async def test_catalog_divisions(env: Any) -> None:
     r = await c.get("/api/subagent-catalog/divisions", headers=auth)
     assert r.status_code == 200, r.text
     rows = r.json()
-    assert len(rows) == 9
-    assert any(row["id"] == "design" and row["count"] > 0 for row in rows)
+    assert len(rows) == 4
+    assert any(row["id"] == "administrative" and row["count"] > 0 for row in rows)
 
 
 async def test_catalog_divisions_localized(env: Any) -> None:
@@ -117,13 +117,13 @@ async def test_catalog_divisions_localized(env: Any) -> None:
     )
     assert r.status_code == 200, r.text
     rows = r.json()
-    design = next(d for d in rows if d["id"] == "design")
-    assert design["labels"]["zh"] == "设计"
-    assert design["labels"]["en"] == "Design"
+    admin_div = next(d for d in rows if d["id"] == "administrative")
+    assert admin_div["labels"]["zh"] == "行政"
+    assert admin_div["labels"]["en"] == "Administrative"
     r_default = await c.get("/api/subagent-catalog/divisions", headers=auth)
     rows_default = r_default.json()
-    design_default = next(d for d in rows_default if d["id"] == "design")
-    assert design_default["labels"]["zh"] == "设计"
+    admin_default = next(d for d in rows_default if d["id"] == "administrative")
+    assert admin_default["labels"]["zh"] == "行政"
 
 
 async def test_catalog_divisions_accept_language_header(env: Any) -> None:
@@ -132,9 +132,9 @@ async def test_catalog_divisions_accept_language_header(env: Any) -> None:
     headers = {**auth, "Accept-Language": "en"}
     r = await c.get("/api/subagent-catalog/divisions", headers=headers)
     assert r.status_code == 200, r.text
-    design = next(d for d in r.json() if d["id"] == "design")
-    assert design["labels"]["zh"] == "设计"
-    assert design["labels"]["en"] == "Design"
+    admin_div = next(d for d in r.json() if d["id"] == "administrative")
+    assert admin_div["labels"]["zh"] == "行政"
+    assert admin_div["labels"]["en"] == "Administrative"
 
 
 async def test_catalog_detail(env: Any) -> None:
