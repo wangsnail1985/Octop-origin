@@ -3,7 +3,7 @@ import { useTranslation } from "react-i18next";
 import type { AggregationColor } from "antd/es/color-picker/color";
 import cx from "classnames";
 import { useTheme } from "../context/ThemeContext";
-import { PALETTE_SWATCH, VALID_PALETTES } from "../styles/themePalettes";
+import { PALETTE_SWATCH, PICKER_PALETTES } from "../styles/themePalettes";
 import styles from "./PaletteSwitcher.module.less";
 
 /**
@@ -23,7 +23,7 @@ export default function PaletteSwitcher() {
       role="group"
       aria-label={t("account.palette")}
     >
-      {VALID_PALETTES.map((key) => {
+      {PICKER_PALETTES.map((key) => {
         const active = palette === key;
         const label = t(`header.palette.${key}`);
         return (

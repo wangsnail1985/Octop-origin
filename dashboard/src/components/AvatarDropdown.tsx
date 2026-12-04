@@ -553,15 +553,12 @@ export default function AvatarDropdown({
       <Divider className={styles.settingsDivider} />
 
       <section className={styles.settingsSection}>
-        <div className={styles.settingsSectionHead}>
+        <div className={styles.settingsSectionRow}>
           <h3 className={styles.settingsSectionTitle}>
             {t("account.palette")}
           </h3>
-          <p className={styles.settingsSectionDesc}>
-            {t("account.paletteHint")}
-          </p>
+          <PaletteSwitcher />
         </div>
-        <PaletteSwitcher />
       </section>
 
       <Divider className={styles.settingsDivider} />

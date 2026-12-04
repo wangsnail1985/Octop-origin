@@ -25,6 +25,15 @@ export const VALID_PALETTES: ThemePalette[] = [
 /** Curated palettes only — "custom" is handled separately via a hex value. */
 export const CURATED_PALETTES: ThemePalette[] = [...VALID_PALETTES];
 
+/**
+ * Swatches shown in the personal-settings palette picker. "indigo" / "teal"
+ * stay valid stored values (validation below still accepts them) but are no
+ * longer offered as choices.
+ */
+export const PICKER_PALETTES: ThemePalette[] = VALID_PALETTES.filter(
+  (palette) => palette !== "indigo" && palette !== "teal",
+);
+
 export const DEFAULT_PALETTE: ThemePalette = "rose";
 export const DEFAULT_CUSTOM_COLOR = "#4B74FA";
 
