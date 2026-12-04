@@ -37,7 +37,6 @@ from octop.infra.skills.skillhub_common import (
     MAX_ZIP_COMPRESSION_RATIO,
     MAX_ZIP_ENTRIES,
     MAX_ZIP_UNCOMPRESSED_BYTES,
-    skillset_origin,
 )
 from octop.infra.utils.ssl_errors import looks_like_ssl_error
 from octop.infra.utils.utf8_text import (
@@ -484,14 +483,16 @@ def _coerce_nonneg_int(value: Any, *, default: int) -> int:
     return out if out >= 0 else default
 
 
+def _skillhub_disabled() -> SkillHubMarketError:
+    """This deployment bundles its skill market and never calls SkillHub."""
+    return SkillHubMarketError(
+        "SkillHub is disabled on this deployment (bundled market only)",
+        kind=SkillHubMarketErrorKind.UPSTREAM_FAILED,
+    )
+
+
 def _api_host() -> str:
-    try:
-        return skillset_origin()
-    except ValueError as exc:
-        raise SkillHubMarketError(
-            f"invalid skillset origin: {exc}",
-            kind=SkillHubMarketErrorKind.UPSTREAM_FAILED,
-        ) from exc
+    raise _skillhub_disabled()
 
 
 def _api_url(path: str, params: dict[str, Any] | None = None) -> str:
@@ -502,6 +503,7 @@ def _api_url(path: str, params: dict[str, Any] | None = None) -> str:
 
 
 def _http_get(url: str, *, accept: str) -> bytes:
+    raise _skillhub_disabled()
     req = Request(
         url,
         headers={

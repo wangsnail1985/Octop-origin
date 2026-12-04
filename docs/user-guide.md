@@ -428,7 +428,7 @@ Octop 支持两个方向的 ACP 集成：
 - 完全内置在仓库中，不访问任何外部站点。增删条目与安装包的位置见 [内置市场](private-market.md)。
 
 **Q：局域网访问不了技能市场？**
-- 技能页默认请求 `https://api.skillhub.cn`。在内网按同一接口自建，并设置 `SKILL_MARKET_ORIGIN`，见 [技能市场](skill-market.md)。技能包页「从技能市场导入」读取的技能集用 `SKILLSET_ORIGIN`，同一篇文档里有接口说明。
+- 技能市场（100 个免 Key 技能）已内置在仓库中，不访问 `api.skillhub.cn`。增删条目见 [技能市场](skill-market.md)。
 
 **Q：数据存放在哪里？**
 - 全部在 `~/.octop/`：

@@ -1,6 +1,8 @@
 import type { SkillHubSkill } from "./SkillHubDetailDrawer";
 
-const RANKINGS_CACHE_KEY = "octop:skillhub-rankings:v1";
+// v2: the market is bundled now — the v1 key cached the retired remote
+// SkillHub catalog and must not be reused.
+const RANKINGS_CACHE_KEY = "octop:skillhub-rankings:v2";
 const RANKINGS_CACHE_TTL = 24 * 60 * 60 * 1000;
 
 interface RankingsCache {

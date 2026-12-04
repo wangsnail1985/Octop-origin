@@ -1,65 +1,59 @@
-"""Direct HTTP client for Tencent SkillHub marketplace operations."""
+"""Bundled skill market (formerly the Tencent SkillHub HTTP client).
+
+The marketplace is frozen into the repository: ``market/local_skills.json``
+holds ~100 curated free skills (office / documents / general, no API key) and
+``market/packages/<slug>.zip`` their archives. No remote SkillHub host is
+contacted; the public functions keep the previous names so routers and the
+dashboard API stay stable.
+"""
 
 from __future__ import annotations
 
-import asyncio
-import http.client
 import io
 import json
-import logging
 import stat
-import urllib.error
-import urllib.parse
-import urllib.request
+import threading
 import zipfile
-from pathlib import PurePosixPath
+from pathlib import Path, PurePosixPath
 from typing import Any
 
 from octop.infra.skills.skillhub_common import (
-    HTTP_READ_CHUNK,
-    MAX_HTTP_BYTES,
     MAX_ZIP_COMPRESSION_RATIO,
     MAX_ZIP_ENTRIES,
     MAX_ZIP_UNCOMPRESSED_BYTES,
-    skill_market_origin,
 )
 from octop.infra.utils.utf8_text import (
     InvalidSkillManifestEncodingError,
     coerce_utf8_text_bytes,
 )
 
-logger = logging.getLogger(__name__)
-
-SEARCH_ENDPOINT = "/api/v1/search"
-DOWNLOAD_ENDPOINT = "/api/v1/download"
-RANKING_ENDPOINTS = {
-    "hot": "/api/v1/showcase/hot",
-    "featured": "/api/v1/showcase/featured",
-    "newest": "/api/v1/showcase/newest",
-    "recommended": "/api/v1/showcase/recommended",
-    "trending": "/api/v1/showcase/trending",
-    "paid": "/api/v1/showcase/paid",
-}
-_MAX_HTTP_BYTES = MAX_HTTP_BYTES
 _MAX_ZIP_ENTRIES = MAX_ZIP_ENTRIES
 _MAX_ZIP_UNCOMPRESSED_BYTES = MAX_ZIP_UNCOMPRESSED_BYTES
 _MAX_ZIP_COMPRESSION_RATIO = MAX_ZIP_COMPRESSION_RATIO
-_HTTP_READ_CHUNK = HTTP_READ_CHUNK
-# JSON responses (search, showcase rankings) are small metadata documents; the
-# cap only exists so a hostile or broken host cannot stream the process to death.
-_MAX_JSON_BYTES = 4 * 1024 * 1024
+_READ_CHUNK = 64 * 1024
+
+_MARKET_DIR = Path(__file__).with_name("market")
+_CATALOG_PATH = _MARKET_DIR / "local_skills.json"
+_PACKAGES_DIR = _MARKET_DIR / "packages"
+
+RANKING_TYPES = ("hot", "featured", "newest", "recommended", "trending", "paid")
+# Section sizes for the local rankings payload.
+_SECTION_SIZES = {"hot": 60, "featured": 24, "newest": 60, "recommended": 60, "trending": 60}
+
+_cache_lock = threading.Lock()
+_catalog_cache: list[dict[str, Any]] | None = None
 
 
 class SkillHubMarketError(RuntimeError):
-    """A SkillHub marketplace HTTP request failed."""
+    """A skill market request failed."""
 
 
 class SkillHubSkillNotFound(SkillHubMarketError):
-    """The skill exists in a catalog but its package is not published (HTTP 404)."""
+    """The skill is not present in the bundled catalog."""
 
 
 class SkillHubMarketTimeout(SkillHubMarketError):
-    """A SkillHub marketplace HTTP request timed out."""
+    """Kept for API compatibility; the bundled market never times out."""
 
 
 def skill_market_failure_status(exc: BaseException) -> int:
@@ -72,114 +66,100 @@ def skill_market_failure_status(exc: BaseException) -> int:
 
 
 class SkillHubPackageError(SkillHubMarketError):
-    """A downloaded SkillHub package failed validation."""
+    """A bundled skill package failed validation."""
 
 
 class SkillHubPackageTooLarge(SkillHubPackageError):
-    """A downloaded SkillHub package exceeded a safety limit."""
+    """A bundled skill package exceeded a safety limit."""
 
 
-def _resolve_host(host: str | None) -> str:
-    try:
-        return skill_market_origin(host)
-    except ValueError as exc:
-        raise SkillHubMarketError(f"Invalid SkillHub API host: {exc}") from exc
+def _catalog() -> list[dict[str, Any]]:
+    global _catalog_cache
+    with _cache_lock:
+        if _catalog_cache is not None:
+            return _catalog_cache
+        try:
+            payload = json.loads(_CATALOG_PATH.read_text(encoding="utf-8"))
+        except (OSError, json.JSONDecodeError) as exc:
+            raise SkillHubMarketError("bundled skill catalog is unreadable") from exc
+        items = payload.get("items") if isinstance(payload, dict) else None
+        if not isinstance(items, list):
+            raise SkillHubMarketError("bundled skill catalog is invalid")
+        rows = [item for item in items if isinstance(item, dict)]
+        rows.sort(key=lambda item: int(item.get("downloads") or 0), reverse=True)
+        _catalog_cache = rows
+        return rows
 
 
-def _http_request(
-    url: str,
-    *,
-    accept: str,
-    timeout: float,
-    max_bytes: int,
-) -> bytes:
-    request = urllib.request.Request(
-        url,
-        headers={
-            "Accept": accept,
-            "User-Agent": "octop-skillhub-market/1.0",
-        },
-    )
-    try:
-        with urllib.request.urlopen(request, timeout=timeout) as response:
-            headers = getattr(response, "headers", None)
-            content_length = headers.get("Content-Length") if headers is not None else None
-            if content_length:
-                try:
-                    declared_size = int(content_length)
-                except ValueError:
-                    declared_size = 0
-                if declared_size > max_bytes:
-                    raise SkillHubPackageTooLarge(
-                        f"SkillHub response exceeds {max_bytes // (1024 * 1024)} MB"
-                    )
-
-            chunks: list[bytes] = []
-            total = 0
-            while True:
-                chunk = response.read(_HTTP_READ_CHUNK)
-                if not chunk:
-                    break
-                total += len(chunk)
-                if total > max_bytes:
-                    raise SkillHubPackageTooLarge(
-                        f"SkillHub response exceeds {max_bytes // (1024 * 1024)} MB"
-                    )
-                chunks.append(chunk)
-            return b"".join(chunks)
-    except SkillHubPackageError:
-        raise
-    except urllib.error.HTTPError as exc:
-        if exc.code == 404:
-            raise SkillHubSkillNotFound(
-                f"SkillHub skill package not found: HTTP {exc.code}"
-            ) from exc
-        raise SkillHubMarketError(f"SkillHub request failed: HTTP {exc.code}") from exc
-    except urllib.error.URLError as exc:
-        if isinstance(exc.reason, TimeoutError):
-            raise SkillHubMarketTimeout("SkillHub request timed out") from exc
-        raise SkillHubMarketError(f"SkillHub request failed: {exc.reason}") from exc
-    except TimeoutError as exc:
-        raise SkillHubMarketTimeout("SkillHub request timed out") from exc
-    except (http.client.HTTPException, OSError) as exc:
-        raise SkillHubMarketError(f"SkillHub request failed: {exc}") from exc
+def clear_local_cache() -> None:
+    """Drop the in-process catalog cache (tests)."""
+    global _catalog_cache
+    with _cache_lock:
+        _catalog_cache = None
 
 
-def _fetch_search_json(
-    host: str,
+def _haystack(item: dict[str, Any]) -> str:
+    parts = [
+        str(item.get("slug") or ""),
+        str(item.get("displayName") or ""),
+        str(item.get("name") or ""),
+        str(item.get("summary") or ""),
+        str(item.get("description") or ""),
+        " ".join(str(tag) for tag in item.get("tags") or ()),
+        str(item.get("category") or ""),
+    ]
+    return " ".join(parts).casefold()
+
+
+async def search_skillhub(
     query: str,
     *,
-    limit: int,
-    timeout: float,
+    limit: int = 50,
+    host: str | None = None,
+    timeout: float = 10.0,
 ) -> list[dict[str, Any]]:
-    params = urllib.parse.urlencode({"q": query, "limit": max(1, min(limit, 100))})
-    payload = _http_request(
-        f"{host}{SEARCH_ENDPOINT}?{params}",
-        accept="application/json",
-        timeout=timeout,
-        max_bytes=_MAX_JSON_BYTES,
-    )
-    try:
-        data = json.loads(payload.decode("utf-8"))
-    except (json.JSONDecodeError, UnicodeDecodeError) as exc:
-        raise SkillHubMarketError(f"Invalid JSON from SkillHub search: {exc}") from exc
-    if not isinstance(data, dict) or not isinstance(data.get("results"), list):
-        raise SkillHubMarketError("SkillHub search response must contain a results array")
+    """Search the bundled skill catalog (``host``/``timeout`` kept for compat)."""
+    del host, timeout
+    needle = (query or "").strip().casefold()
+    items = _catalog()
+    if needle:
+        items = [item for item in items if needle in _haystack(item)]
+    return [dict(item) for item in items[: max(1, min(limit, 100))]]
 
-    results: list[dict[str, Any]] = []
-    for raw in data["results"]:
-        if not isinstance(raw, dict):
+
+def _section(kind: str) -> list[dict[str, Any]]:
+    items = _catalog()
+    if kind == "newest":
+        return sorted(
+            items,
+            key=lambda item: int(item.get("updated_at") or 0),
+            reverse=True,
+        )[: _SECTION_SIZES[kind]]
+    if kind == "paid":
+        return []
+    if kind == "featured":
+        return items[: _SECTION_SIZES[kind]]
+    return items[: _SECTION_SIZES[kind]]
+
+
+async def fetch_skillhub_rankings(
+    ranking_type: str,
+    *,
+    host: str | None = None,
+    timeout: float = 10.0,
+) -> dict[str, Any]:
+    """Return local ranking sections in the previous SkillHub payload shape."""
+    del host, timeout
+    names = list(RANKING_TYPES) if ranking_type == "all" else [ranking_type]
+    rankings: dict[str, dict[str, Any]] = {}
+    for name in names:
+        if name not in RANKING_TYPES:
             continue
-        slug = str(raw.get("slug") or "").strip()
-        if not slug:
-            continue
-        item = dict(raw)
-        item["slug"] = slug
-        item["name"] = str(raw.get("displayName") or raw.get("name") or slug).strip() or slug
-        item["description"] = str(raw.get("summary") or raw.get("description") or "").strip()
-        item["version"] = str(raw.get("version") or "").strip()
-        results.append(item)
-    return results
+        rows = [dict(item) for item in _section(name)]
+        rankings[name] = {"section": name, "skills": rows, "total": len(rows)}
+    if not rankings:
+        raise SkillHubMarketError(f"Unsupported ranking type: {ranking_type}")
+    return {"rankings": rankings}
 
 
 def _safe_zip_path(filename: str) -> str:
@@ -202,7 +182,7 @@ def _safe_zip_path(filename: str) -> str:
 def _validate_zip(zf: zipfile.ZipFile) -> list[tuple[zipfile.ZipInfo, str]]:
     infos = zf.infolist()
     if len(infos) > _MAX_ZIP_ENTRIES:
-        raise SkillHubPackageTooLarge("SkillHub package has too many entries")
+        raise SkillHubPackageTooLarge("Skill package has too many entries")
 
     total_uncompressed = 0
     seen: set[str] = set()
@@ -224,7 +204,7 @@ def _validate_zip(zf: zipfile.ZipFile) -> list[tuple[zipfile.ZipInfo, str]]:
 
         total_uncompressed += member.file_size
         if total_uncompressed > _MAX_ZIP_UNCOMPRESSED_BYTES:
-            raise SkillHubPackageTooLarge("SkillHub package uncompressed size exceeds 64 MB")
+            raise SkillHubPackageTooLarge("Skill package uncompressed size exceeds 64 MB")
         compressed = member.compress_size or 0
         if (
             compressed > 0
@@ -241,7 +221,7 @@ def _read_zip_member(zf: zipfile.ZipFile, member: zipfile.ZipInfo) -> bytes:
     total = 0
     with zf.open(member) as source:
         while True:
-            chunk = source.read(_HTTP_READ_CHUNK)
+            chunk = source.read(_READ_CHUNK)
             if not chunk:
                 break
             total += len(chunk)
@@ -254,7 +234,7 @@ def _read_zip_member(zf: zipfile.ZipFile, member: zipfile.ZipInfo) -> bytes:
 
 
 def parse_skillhub_package(payload: bytes) -> list[tuple[str, bytes]]:
-    """Validate a SkillHub ZIP and return workspace-relative file payloads."""
+    """Validate a skill ZIP and return workspace-relative file payloads."""
     try:
         with zipfile.ZipFile(io.BytesIO(payload)) as zf:
             files: list[tuple[str, bytes]] = []
@@ -269,7 +249,7 @@ def parse_skillhub_package(payload: bytes) -> list[tuple[str, bytes]]:
     except SkillHubPackageError:
         raise
     except (OSError, RuntimeError, zipfile.BadZipFile, zipfile.LargeZipFile) as exc:
-        raise SkillHubPackageError("SkillHub package is not a valid ZIP archive") from exc
+        raise SkillHubPackageError("Skill package is not a valid ZIP archive") from exc
 
     names = {name for name, _content in files}
     if "SKILL.md" not in names:
@@ -281,24 +261,8 @@ def parse_skillhub_package(payload: bytes) -> list[tuple[str, bytes]]:
                 files = [(name[len(prefix) :], content) for name, content in files]
 
     if not files or "SKILL.md" not in {name for name, _content in files}:
-        raise SkillHubPackageError("SkillHub package does not contain a root SKILL.md")
+        raise SkillHubPackageError("Skill package does not contain a root SKILL.md")
     return files
-
-
-def _download_skillhub_package(
-    host: str,
-    slug: str,
-    *,
-    timeout: float,
-) -> list[tuple[str, bytes]]:
-    params = urllib.parse.urlencode({"slug": slug})
-    payload = _http_request(
-        f"{host}{DOWNLOAD_ENDPOINT}?{params}",
-        accept="application/zip,application/octet-stream,*/*",
-        timeout=timeout,
-        max_bytes=_MAX_HTTP_BYTES,
-    )
-    return parse_skillhub_package(payload)
 
 
 def download_skillhub_package_files(
@@ -307,59 +271,17 @@ def download_skillhub_package_files(
     host: str | None = None,
     timeout: float = 30.0,
 ) -> list[tuple[str, bytes]]:
-    """Synchronously download and validate one public SkillHub skill package."""
-    return _download_skillhub_package(
-        _resolve_host(host),
-        slug,
-        timeout=timeout,
-    )
-
-
-def _fetch_ranking_json(
-    host: str,
-    ranking_type: str,
-    *,
-    timeout: float,
-) -> dict[str, Any]:
-    path = RANKING_ENDPOINTS.get(ranking_type)
-    if path is None:
-        raise SkillHubMarketError(f"Unsupported ranking type: {ranking_type}")
-
-    # Same transport as search/install: capped, chunked reads and the full
-    # URLError/HTTPError/HTTPException/OSError ladder. Hand-rolling urlopen here
-    # buffered the whole body and let a reset surface as a bare OSError, which
-    # ``/skills/hub/rankings`` (it maps only SkillHubMarketError/Timeout) cannot
-    # turn into a clean 502/504.
-    payload = _http_request(
-        f"{host}{path}",
-        accept="application/json",
-        timeout=timeout,
-        max_bytes=_MAX_JSON_BYTES,
-    )
+    """Read one bundled skill archive (``host``/``timeout`` kept for compat)."""
+    del host, timeout
+    safe_slug = slug.strip()
+    if not safe_slug or "/" in safe_slug or "\\" in safe_slug or ".." in safe_slug:
+        raise SkillHubSkillNotFound(f"Unknown skill: {slug}")
+    path = _PACKAGES_DIR / f"{safe_slug}.zip"
     try:
-        data = json.loads(payload.decode("utf-8"))
-    except (json.JSONDecodeError, UnicodeDecodeError) as exc:
-        raise SkillHubMarketError(f"Invalid JSON from {ranking_type} rankings: {exc}") from exc
-    if not isinstance(data, dict):
-        raise SkillHubMarketError(f"Ranking response must be a JSON object: {ranking_type}")
-    return data
-
-
-async def search_skillhub(
-    query: str,
-    *,
-    limit: int = 50,
-    host: str | None = None,
-    timeout: float = 10.0,
-) -> list[dict[str, Any]]:
-    """Search the public SkillHub registry directly over HTTP."""
-    return await asyncio.to_thread(
-        _fetch_search_json,
-        _resolve_host(host),
-        query.strip() or "a",
-        limit=limit,
-        timeout=timeout,
-    )
+        payload = path.read_bytes()
+    except OSError as exc:
+        raise SkillHubSkillNotFound(f"Skill package not bundled: {slug}") from exc
+    return parse_skillhub_package(payload)
 
 
 async def download_skillhub_package(
@@ -368,84 +290,20 @@ async def download_skillhub_package(
     host: str | None = None,
     timeout: float = 30.0,
 ) -> list[tuple[str, bytes]]:
-    """Download and validate a public SkillHub skill package over HTTP."""
-    return await asyncio.to_thread(
-        download_skillhub_package_files,
-        slug,
-        host=host,
-        timeout=timeout,
-    )
-
-
-async def fetch_skillhub_rankings(
-    ranking_type: str,
-    *,
-    host: str | None = None,
-    timeout: float = 10.0,
-) -> dict[str, Any]:
-    """Fetch one ranking or all rankings directly over HTTP.
-
-    ``all`` requests every section concurrently and returns successful sections
-    even when another section fails. The optional ``errors`` map is additive to
-    the existing CLI response shape and is ignored by older dashboard clients.
-    """
-    resolved_host = _resolve_host(host)
-    if ranking_type != "all":
-        return await asyncio.to_thread(
-            _fetch_ranking_json,
-            resolved_host,
-            ranking_type,
-            timeout=timeout,
-        )
-
-    names = list(RANKING_ENDPOINTS)
-    rows = await asyncio.gather(
-        *(
-            asyncio.to_thread(
-                _fetch_ranking_json,
-                resolved_host,
-                name,
-                timeout=timeout,
-            )
-            for name in names
-        ),
-        return_exceptions=True,
-    )
-    rankings: dict[str, dict[str, Any]] = {}
-    errors: dict[str, str] = {}
-    failures: list[BaseException] = []
-    for name, row in zip(names, rows, strict=True):
-        if isinstance(row, asyncio.CancelledError):
-            raise row
-        if isinstance(row, BaseException):
-            failures.append(row)
-            errors[name] = str(row)
-            logger.warning("SkillHub %s rankings failed: %s", name, row)
-        else:
-            rankings[name] = row
-
-    if not rankings:
-        if failures and all(isinstance(exc, SkillHubMarketTimeout) for exc in failures):
-            raise SkillHubMarketTimeout("All SkillHub ranking requests timed out")
-        detail = errors.get("hot") or next(iter(errors.values()), "unknown error")
-        raise SkillHubMarketError(f"All SkillHub ranking requests failed: {detail}")
-
-    result: dict[str, Any] = {"rankings": rankings}
-    if errors:
-        result["errors"] = errors
-    return result
+    """Download (from the bundled archive) and validate one skill package."""
+    return download_skillhub_package_files(slug, host=host, timeout=timeout)
 
 
 __all__ = [
-    "DOWNLOAD_ENDPOINT",
-    "RANKING_ENDPOINTS",
-    "SEARCH_ENDPOINT",
+    "RANKING_TYPES",
     "SkillHubMarketError",
     "SkillHubMarketTimeout",
     "SkillHubPackageError",
     "SkillHubPackageTooLarge",
-    "download_skillhub_package_files",
+    "SkillHubSkillNotFound",
+    "clear_local_cache",
     "download_skillhub_package",
+    "download_skillhub_package_files",
     "fetch_skillhub_rankings",
     "parse_skillhub_package",
     "search_skillhub",

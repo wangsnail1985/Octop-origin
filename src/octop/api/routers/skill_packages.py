@@ -413,7 +413,7 @@ async def package_hub_search(
         search_skillhub,
     )
 
-    query = q.strip() or "a"
+    query = q.strip()
     effective_limit = max(1, min(limit, 100))
     try:
         return await search_skillhub(query, limit=effective_limit)

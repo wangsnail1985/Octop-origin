@@ -37,6 +37,11 @@ class SkillInstallTarget(Protocol):
 
 
 def _valid_skillhub_icon_url(value: str) -> bool:
+    # Bundled market icons are served from this dashboard as root-relative
+    # paths (``/skills/market/<slug>.png``); remote HTTP(S) URLs are still
+    # accepted for user-provided presentation metadata.
+    if value.startswith("/") and not value.startswith("//"):
+        return ".." not in value.split("/")
     parsed = urlparse(value)
     return parsed.scheme in {"http", "https"} and bool(parsed.netloc)
 

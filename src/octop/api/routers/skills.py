@@ -1076,7 +1076,7 @@ _RANKING_TYPES = {"all", "hot", "featured", "newest", "recommended", "trending",
 async def _hub_search(*, q: str, limit: int) -> list[dict[str, Any]]:
     from fastapi import HTTPException  # noqa: PLC0415
 
-    query = q.strip() or "a"
+    query = q.strip()
     effective_limit = max(1, min(limit, 100))
     from octop.infra.skills.skillhub_market import (  # noqa: PLC0415
         SkillHubMarketError,
@@ -1117,7 +1117,7 @@ async def hub_search_skills_global(
     limit: int = 50,
     _user: Any = Depends(current_user),
 ) -> list[dict[str, Any]]:
-    """Browse SkillHub while composing a new expert (no agent exists yet)."""
+    """Browse the bundled skill market while composing a new expert."""
     return await _hub_search(q=q, limit=limit)
 
 
@@ -1161,8 +1161,8 @@ async def hub_rankings(
     Returns the same payload shape previously produced by
     ``skillhub skill rankings`` (typically ``section``, ``skills``, ``total``).
     ``type`` selects a section (all / hot / recommended / trending / newest /
-    featured / paid). The host is ``SKILL_MARKET_ORIGIN``, else
-    https://api.skillhub.cn. The agent_id is accepted for auth/routing
+    featured / paid). Sections come from the bundled catalog; no remote
+    SkillHub host is contacted. The agent_id is accepted for auth/routing
     symmetry with search/install; rankings are global.
     """
     require_agent_owner_row(agent_id, user=user, as_user=as_user, server=server)
@@ -1177,9 +1177,9 @@ async def hub_install_skill(
     user: Any = Depends(require_permission("skills")),
     server: Any = Depends(get_server),
 ) -> dict[str, Any]:
-    """Install a SkillHub skill into the specified agent's workspace.
+    """Install a bundled market skill into the specified agent's workspace.
 
-    The package is downloaded and validated over HTTP.
+    The package is read from the repository and validated locally.
     """
     from fastapi import HTTPException  # noqa: PLC0415
 

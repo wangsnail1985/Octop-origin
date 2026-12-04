@@ -84,7 +84,6 @@ import {
 } from "../../components/SharedResourceBadge";
 import { PackageSkillCard } from "./PackageSkillCard";
 import PackageSkillsTable from "./PackageSkillsTable";
-import { SkillsetFromHubDrawer } from "./SkillsetFromHubDrawer";
 import SkillPackageFormDrawer from "./SkillPackageFormDrawer";
 import styles from "./index.module.less";
 
@@ -147,7 +146,6 @@ export default function SkillPackagesPage() {
   const [drawerOpen, setDrawerOpen] = useState(false);
   const [importModalOpen, setImportModalOpen] = useState(false);
   const [hubOpen, setHubOpen] = useState(false);
-  const [skillsetHubOpen, setSkillsetHubOpen] = useState(false);
   const [importing, setImporting] = useState(false);
   const [editingSkill, setEditingSkill] =
     useState<SkillPackageSkillDetail | null>(null);
@@ -654,12 +652,6 @@ export default function SkillPackagesPage() {
               onClick: openCreatePackage,
               icon: <Plus size={14} />,
             }}
-            secondaryAction={{
-              label: t("skillPackages.fromSkillHub"),
-              onClick: () => setSkillsetHubOpen(true),
-              icon: <Store size={14} />,
-              type: "default",
-            }}
           />
         </div>
       ) : (
@@ -686,14 +678,6 @@ export default function SkillPackagesPage() {
                       icon={<Plus size={15} />}
                       aria-label={t("skillPackages.createPackage")}
                       onClick={openCreatePackage}
-                    />
-                  </Tooltip>
-                  <Tooltip title={t("skillPackages.fromSkillHub")}>
-                    <Button
-                      className={styles.listActionIconBtn}
-                      icon={<Store size={15} />}
-                      aria-label={t("skillPackages.fromSkillHub")}
-                      onClick={() => setSkillsetHubOpen(true)}
                     />
                   </Tooltip>
                 </div>
@@ -1094,27 +1078,6 @@ export default function SkillPackagesPage() {
         onImportUrl={confirmImport}
         onImportZip={confirmImportZip}
         urlPrefixes={SKILL_URL_PREFIXES}
-      />
-
-      <SkillsetFromHubDrawer
-        open={skillsetHubOpen}
-        onClose={() => setSkillsetHubOpen(false)}
-        onCreated={async (pkg) => {
-          await loadPackages({ silent: true });
-          setSelected(pkg);
-          setSelectedId(pkg.id);
-          if (isMobile) setMobilePane("detail");
-          setSkillsetHubOpen(false);
-          message.success(t("skillPackages.created"));
-          if (pkg.skipped_skills && pkg.skipped_skills.length > 0) {
-            message.warning(
-              t("skillPackages.importedWithSkipped", {
-                count: pkg.skipped_skills.length,
-                skills: pkg.skipped_skills.join(", "),
-              }),
-            );
-          }
-        }}
       />
 
       <SkillDrawer
