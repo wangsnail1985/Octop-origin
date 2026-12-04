@@ -64,8 +64,9 @@ class _MemoryCache:
 
     def get_or_open(
         self,
-        agent_id: str,
+        cache_key: str,
         *,
+        namespace: str,
         backend: str,
         backend_config: dict[str, Any] | None,
         fingerprint: str,
@@ -74,22 +75,21 @@ class _MemoryCache:
         from octop_memory.core import Memory  # noqa: PLC0415
 
         with self._lock:
-            cached = self._entries.get(agent_id)
+            cached = self._entries.get(cache_key)
             if cached is not None and cached[2] == fingerprint:
-                self._entries.move_to_end(agent_id)
+                self._entries.move_to_end(cache_key)
                 return cached[0], cached[1]
 
-            ns = memory_namespace(agent_id)
             memory = Memory(
-                namespace=ns,
+                namespace=namespace,
                 backend=backend,
                 backend_config=backend_config,
             )
             bridge = Bridge(memory)
-            self._entries[agent_id] = (memory, bridge, fingerprint)
+            self._entries[cache_key] = (memory, bridge, fingerprint)
             while len(self._entries) > self._max_size:
                 _, evicted = self._entries.popitem(last=False)
-                logger.debug("memory dashboard cache evicted agent_id=%s", evicted)
+                logger.debug("memory dashboard cache evicted key=%s", evicted)
             return memory, bridge
 
     def invalidate(self, agent_id: str | None = None) -> None:
@@ -142,7 +142,38 @@ def _open_memory_for_agent(server: Any, agent_id: str) -> tuple[Any, Any]:
             )
     return _CACHE.get_or_open(
         agent_id,
+        namespace=memory_namespace(agent_id),
         backend=backend,
+        backend_config=backend_config,
+        fingerprint=fingerprint,
+    )
+
+
+def user_memory_store_path(user_id: int) -> Path:
+    """SQLite store shared with the harness for ``user_scope`` memory."""
+    from octop.infra.utils.paths import PathLayout  # noqa: PLC0415
+
+    return PathLayout.from_env().root / "users" / str(user_id) / "memory.sqlite"
+
+
+def _open_memory_for_user(server: Any, user_id: int) -> tuple[Any, Any]:
+    """Open the dashboard bridge onto one user's memory store.
+
+    The harness keeps user-scope memory at ``{OCTOP_HOME}/users/<id>/memory.sqlite``
+    under the ``user_<id>`` namespace; the dashboard must read the same file to
+    show live data.
+    """
+    db_path = user_memory_store_path(user_id)
+    try:
+        db_path.parent.mkdir(parents=True, exist_ok=True)
+    except OSError:
+        logger.warning("cannot create user memory dir %s", db_path.parent, exc_info=True)
+    backend_config = {"db_path": str(db_path)}
+    fingerprint = f"user:{user_id}:sqlite:{db_path}"
+    return _CACHE.get_or_open(
+        f"user:{user_id}",
+        namespace=f"user_{user_id}",
+        backend="sqlite",
         backend_config=backend_config,
         fingerprint=fingerprint,
     )
@@ -157,7 +188,12 @@ def call_memory_rpc(
     as_user: int | None,
     server: Any,
 ) -> Any:
-    require_agent_owner_row(agent_id, user=user, as_user=as_user, server=server)
+    from octop.infra.agents.memory.scope import (  # noqa: PLC0415
+        MEMORY_SCOPE_USER,
+        resolve_memory_scope,
+    )
+
+    user_scope = resolve_memory_scope(server.services.settings_repo.get) == MEMORY_SCOPE_USER
     runtime = server.app_runtime
     coordinator = runtime.agent_registry.memory_slim if runtime is not None else None
     if coordinator is not None:
@@ -177,8 +213,19 @@ def call_memory_rpc(
             # Avoid synchronous dashboard writes holding the event loop in a
             # SQLite busy wait while maintenance status needs to remain visible.
             raise OctopError.localized(ErrorCode.AGENT_BUSY)
-    _memory, bridge = _open_memory_for_agent(server, agent_id)
-    if method == "promote_candidate":
+    if user_scope:
+        # Memory belongs to the speaking user; experts hold no store. Admins
+        # may inspect another user's store through ``as_user``.
+        target_user = (
+            int(as_user)
+            if as_user is not None and bool(getattr(user, "is_admin", False))
+            else int(user.id)
+        )
+        _memory, bridge = _open_memory_for_user(server, target_user)
+    else:
+        require_agent_owner_row(agent_id, user=user, as_user=as_user, server=server)
+        _memory, bridge = _open_memory_for_agent(server, agent_id)
+    if method == "promote_candidate" and not user_scope:
         candidate = _memory.get_candidate((params or {}).get("candidate_id", ""))
         if candidate is not None and candidate.payload.get("manual_revision"):
             workspace = runtime.agent_registry.workspace_for_agent(agent_id)

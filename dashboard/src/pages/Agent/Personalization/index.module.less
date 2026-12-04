@@ -109,6 +109,19 @@
   display: none;
 }
 
+/* 账号级记忆:专家栏显示归属说明,不再提供专家切换 */
+.memoryScopeChip {
+  display: inline-flex;
+  align-items: center;
+  height: 30px;
+  padding: 0 12px;
+  border-radius: 8px;
+  background: var(--fn-bg-soft, rgba(148, 163, 184, 0.12));
+  color: var(--fn-text-secondary, #475569);
+  font-size: 13px;
+  font-weight: 500;
+}
+
 /* 子智能体专家栏搜索框:与下拉等高,窄屏允许弹性收缩 */
 .agentBarSearch {
   flex: 0 1 240px;

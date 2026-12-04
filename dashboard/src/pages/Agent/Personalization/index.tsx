@@ -40,6 +40,7 @@ import SubagentManager from "../../Experts/components/SubagentManager";
 import AgentPluginsPanel from "./components/AgentPluginsPanel";
 import MemoryPanel from "../Memory/MemoryPanel";
 import ChannelsPanel from "../Channels/ChannelsPanel";
+import memoryDashboardApi from "../../../api/modules/memoryDashboard";
 import styles from "./index.module.less";
 
 export type PersonalizationTab =
@@ -130,6 +131,21 @@ export default function PersonalizationPage() {
   useEffect(() => {
     setSubagentSearch("");
   }, [activeAgentId]);
+
+  // 实例级记忆作用域:user = 记忆跟随账号，与专家无关。
+  const [memoryScope, setMemoryScope] = useState<"agent" | "user">("agent");
+  useEffect(() => {
+    let cancelled = false;
+    memoryDashboardApi
+      .getScope()
+      .then((res) => {
+        if (!cancelled) setMemoryScope(res.scope);
+      })
+      .catch(() => {});
+    return () => {
+      cancelled = true;
+    };
+  }, []);
 
   const showTeams = activeTab === "memory" || activeTab === "channels";
   const expertOnlyBlocked = isTeamAgent(activeAgent) && !showTeams;
@@ -245,6 +261,11 @@ export default function PersonalizationPage() {
               {t("subagents.createSubagent")}
             </button>
           </div>
+        ) : activeTab === "memory" && memoryScope === "user" ? (
+          /* 账号级记忆:记忆跟随用户，不随专家切换 */
+          <span className={styles.memoryScopeChip}>
+            {t("personalization.memoryScopeMine", "我的记忆 · 跨所有专家")}
+          </span>
         ) : (
           /* 其余子页签(插件/记忆/通道)同用下拉选择专家 */
           <AgentSelector

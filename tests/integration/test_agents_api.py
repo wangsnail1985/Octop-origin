@@ -4,6 +4,8 @@ from __future__ import annotations
 
 import pytest
 
+from tests.support.auth import create_user
+
 
 @pytest.fixture
 async def env(env_with_provider):
@@ -362,3 +364,85 @@ async def test_patch_heals_workspace_drifted_outside_scoped_root(env, tmp_path):
     )
     assert patched.status_code == 200, patched.text
     assert patched.json()["config"]["workspace_dir"] == f"/.octop/workspaces/{agent_id}"
+
+
+async def test_user_scope_memory_routes_to_user_store(env, tmp_path, monkeypatch):
+    """user scope: the memory dashboard reads the account's store, not the agent's."""
+    monkeypatch.setenv("OCTOP_HOME", str(tmp_path))
+    c, srv, auth = env
+    created = await c.post("/api/agents", headers=auth, json={"name": "user-memory"})
+    assert created.status_code == 201, created.text
+    agent_id = created.json()["agent_id"]
+
+    scope = await c.get("/api/memory/scope", headers=auth)
+    assert scope.status_code == 200
+    assert scope.json()["scope"] == "agent"
+
+    srv.services.settings_repo.set("memory_scope", "user")
+    try:
+        scope = await c.get("/api/memory/scope", headers=auth)
+        assert scope.json()["scope"] == "user"
+
+        listed = await c.post(
+            f"/api/agents/{agent_id}/memory/atoms/list",
+            headers=auth,
+            json={},
+        )
+        assert listed.status_code == 200, listed.text
+        assert listed.json()["items"] == []
+
+        # The user store is created on demand under OCTOP_HOME/users/<id>/.
+        users_dir = tmp_path / "users"
+        assert users_dir.is_dir()
+        assert list(users_dir.iterdir())
+    finally:
+        srv.services.settings_repo.set("memory_scope", "agent")
+
+
+async def test_user_scope_memory_is_isolated_between_users(env, tmp_path):
+    """Two users on the same expert must never see each other's memory (G2)."""
+    c, srv, admin_auth = env
+    created = await c.post("/api/agents", headers=admin_auth, json={"name": "shared-expert"})
+    assert created.status_code == 201, created.text
+    agent_id = created.json()["agent_id"]
+
+    user_a = await create_user(c, admin_auth, username="mem-a")
+    user_b = await create_user(c, admin_auth, username="mem-b")
+
+    srv.services.settings_repo.set("memory_scope", "user")
+    try:
+        users = await c.get("/api/users", headers=admin_auth)
+        id_by_name = {row["username"]: row["id"] for row in users.json()}
+        a_id = id_by_name["mem-a"]
+
+        from octop_memory.core import Memory  # noqa: PLC0415
+
+        from octop.api.common.memory_client import user_memory_store_path  # noqa: PLC0415
+
+        db_a = user_memory_store_path(a_id)
+        db_a.parent.mkdir(parents=True, exist_ok=True)
+        Memory(
+            namespace=f"user_{a_id}", backend="sqlite", backend_config={"db_path": str(db_a)}
+        ).store(
+            "A 的私有偏好：喜欢周五提交周报",
+            topic="偏好",
+            kind="Preference",
+        )
+
+        list_a = await c.post(f"/api/agents/{agent_id}/memory/atoms/list", headers=user_a, json={})
+        list_b = await c.post(f"/api/agents/{agent_id}/memory/atoms/list", headers=user_b, json={})
+        assert list_a.status_code == 200, list_a.text
+        assert list_b.status_code == 200, list_b.text
+        assert list_a.json()["total"] == 1
+        assert list_b.json()["total"] == 0, "user B must not see user A's memory"
+
+        # A non-admin cannot pivot to another store through as_user.
+        spoof = await c.post(
+            f"/api/agents/{agent_id}/memory/atoms/list?as_user={a_id}",
+            headers=user_b,
+            json={},
+        )
+        assert spoof.status_code == 200
+        assert spoof.json()["total"] == 0
+    finally:
+        srv.services.settings_repo.set("memory_scope", "agent")

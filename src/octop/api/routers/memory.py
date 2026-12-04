@@ -829,6 +829,21 @@ router.add_api_route(
 )
 
 
+@router.get("/memory/scope", summary="Memory ownership scope")
+async def get_memory_scope(
+    server: Any = Depends(get_server),
+    _user: Any = Depends(current_user),
+) -> dict[str, str]:
+    """Report whether structured memory follows the user or the expert.
+
+    ``user`` means every store the dashboard reads belongs to the signed-in
+    account; experts hold no memory of their own.
+    """
+    from octop.infra.agents.memory.scope import resolve_memory_scope  # noqa: PLC0415
+
+    return {"scope": resolve_memory_scope(server.services.settings_repo.get)}
+
+
 # ---------------------------------------------------------------------------
 # Memory runtime and extraction config (read/write the agent's ``memory`` section)
 # ---------------------------------------------------------------------------

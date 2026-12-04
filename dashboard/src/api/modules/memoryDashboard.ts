@@ -739,6 +739,9 @@ export const memoryDashboardApi = {
       method: "PUT",
       body: JSON.stringify(body),
     }),
+
+  /** Whether memory follows the signed-in account ("user") or the expert ("agent"). */
+  getScope: () => request<{ scope: "agent" | "user" }>("/memory/scope"),
 };
 
 export default memoryDashboardApi;
