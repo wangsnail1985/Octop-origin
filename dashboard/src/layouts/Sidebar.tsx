@@ -478,6 +478,9 @@ export default function Sidebar({
   const wordmarkSrc = isDark
     ? publicUrl("logo_horizontal_white.png")
     : publicUrl("logo_horizontal_dark.png");
+  const markSrc = isDark
+    ? publicUrl("logo_mark_dark.svg")
+    : publicUrl("logo_mark_white.svg");
 
   const selectMinimalPane = useCallback(
     (pane: MinimalNavPane, opts?: { expand?: boolean }) => {
@@ -531,7 +534,7 @@ export default function Sidebar({
       )})`}
     >
       <img
-        src={publicUrl("logo_mark.svg")}
+        src={markSrc}
         alt="Coxwork"
         style={{
           height: 26,

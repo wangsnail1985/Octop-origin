@@ -79,7 +79,7 @@ describe("nav rail fold control", () => {
     const { container } = renderSidebar({ collapsed: true });
     // The mark itself acts as the expand control now.
     const expandBtn = container
-      .querySelector("button img[src*='logo_mark.svg']")
+      .querySelector("button img[src*='logo_mark']")
       ?.closest("button");
     expect(expandBtn).toBeTruthy();
   });
@@ -91,7 +91,7 @@ describe("nav rail fold control", () => {
       "var(--window-controls-inset-start, 0px)",
     );
     expect(rail.style.paddingLeft).toBe("");
-    expect(container.querySelector('img[src*="logo_mark.svg"]')).toBeTruthy();
+    expect(container.querySelector('img[src*="logo_mark"]')).toBeTruthy();
   });
 
   it("keeps the mobile close control in its drawer header", async () => {
