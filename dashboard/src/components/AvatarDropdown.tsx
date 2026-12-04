@@ -434,6 +434,44 @@ export default function AvatarDropdown({
       <section className={styles.settingsSection}>
         <div className={styles.settingsSectionRow}>
           <h3 className={styles.settingsSectionTitle}>{t("account.avatar")}</h3>
+          {/* 示例头像:一男一女可选,位于标题与上传头像之间 */}
+          {user ? (
+            <div className={styles.avatarSamples}>
+              {USER_AVATAR_PRESETS.filter(
+                (p) => p.id === "male" || p.id === "female",
+              ).map((preset) => {
+                const selected =
+                  !user.avatar_url && user.avatar_icon === preset.id;
+                return (
+                  <button
+                    key={preset.id}
+                    type="button"
+                    className={cx(
+                      styles.avatarSample,
+                      selected && styles.avatarSampleActive,
+                    )}
+                    title={t(preset.labelKey ?? "")}
+                    aria-pressed={selected}
+                    onClick={async () => {
+                      try {
+                        onUserChange?.(await authApi.setAvatarIcon(preset.id));
+                      } catch (err) {
+                        message.error(
+                          apiErrorMessage(
+                            err,
+                            t("experts.avatarUploadFailed"),
+                            t,
+                          ),
+                        );
+                      }
+                    }}
+                  >
+                    {preset.src ? <img src={preset.src} alt="" /> : null}
+                  </button>
+                );
+              })}
+            </div>
+          ) : null}
           {user ? (
             <Tooltip title={t("account.avatarDblClickUpload")}>
               <span
@@ -474,44 +512,6 @@ export default function AvatarDropdown({
             </Tooltip>
           ) : null}
         </div>
-        {/* 示例头像:一男一女可选 */}
-        {user ? (
-          <div className={styles.avatarSamples}>
-            {USER_AVATAR_PRESETS.filter(
-              (p) => p.id === "male" || p.id === "female",
-            ).map((preset) => {
-              const selected =
-                !user.avatar_url && user.avatar_icon === preset.id;
-              return (
-                <button
-                  key={preset.id}
-                  type="button"
-                  className={cx(
-                    styles.avatarSample,
-                    selected && styles.avatarSampleActive,
-                  )}
-                  title={t(preset.labelKey ?? "")}
-                  aria-pressed={selected}
-                  onClick={async () => {
-                    try {
-                      onUserChange?.(await authApi.setAvatarIcon(preset.id));
-                    } catch (err) {
-                      message.error(
-                        apiErrorMessage(
-                          err,
-                          t("experts.avatarUploadFailed"),
-                          t,
-                        ),
-                      );
-                    }
-                  }}
-                >
-                  {preset.src ? <img src={preset.src} alt="" /> : null}
-                </button>
-              );
-            })}
-          </div>
-        ) : null}
       </section>
 
       <Divider className={styles.settingsDivider} />
