@@ -21,11 +21,6 @@
       "icon": "Megaphone",
       "color": "#F97316"
     },
-    "project-management": {
-      "label": "项目管理",
-      "icon": "ClipboardList",
-      "color": "#0EA5E9"
-    },
     "specialized": {
       "label": "专项",
       "icon": "Sparkles",
@@ -41,20 +36,15 @@
       "icon": "FlaskConical",
       "color": "#F59E0B"
     },
-    "hr": {
-      "label": "人力资源",
-      "icon": "Users",
-      "color": "#F472B6"
-    },
-    "legal": {
-      "label": "法务",
-      "icon": "Scale",
-      "color": "#6366F1"
-    },
     "supply-chain": {
       "label": "供应链",
       "icon": "Truck",
       "color": "#0891B2"
+    },
+    "administrative": {
+      "label": "行政",
+      "icon": "ClipboardList",
+      "color": "#0EA5E9"
     }
   }
 }

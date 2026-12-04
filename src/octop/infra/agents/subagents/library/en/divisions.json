@@ -21,11 +21,6 @@
       "icon": "Megaphone",
       "color": "#F97316"
     },
-    "project-management": {
-      "label": "Project Management",
-      "icon": "ClipboardList",
-      "color": "#0EA5E9"
-    },
     "specialized": {
       "label": "Specialized",
       "icon": "Sparkles",
@@ -40,6 +35,11 @@
       "label": "Testing",
       "icon": "FlaskConical",
       "color": "#F59E0B"
+    },
+    "administrative": {
+      "label": "Administrative",
+      "icon": "ClipboardList",
+      "color": "#0EA5E9"
     }
   }
 }
