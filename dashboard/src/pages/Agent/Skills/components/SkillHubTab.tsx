@@ -14,6 +14,7 @@ import {
 } from "lucide-react";
 import { useTranslation } from "react-i18next";
 import { request } from "../../../../api/request";
+import { useAgent } from "../../../../context/AgentContext";
 import {
   publishedSkillsApi,
   type PublishedSkill,
@@ -141,6 +142,15 @@ export default function SkillHubTab({
   const agentId = target?.type === "agent" ? target.agentId : undefined;
   const packageId = target?.type === "package" ? target.packageId : undefined;
   const showSourceSwitch = target?.type === "agent" && !onPick;
+  // 用户级技能库：安装自动同步副本到全部本地专家（主专家失败才报错）。
+  const { agents } = useAgent();
+  const agentIds = useMemo(
+    () =>
+      agents
+        .map((agent) => agent.agent_id)
+        .filter((id) => !id.startsWith("bridge:")),
+    [agents],
+  );
 
   const browseTarget = useMemo<SkillInstallTarget>(() => {
     if (target?.type === "browse") {
@@ -307,6 +317,21 @@ export default function SkillHubTab({
           },
         );
         if (result?.installed) {
+          // Fan the same install out to the other owned experts (best effort).
+          if (installTarget.type === "agent" && agentId) {
+            void Promise.all(
+              agentIds
+                .filter((id) => id !== agentId)
+                .map((id) =>
+                  request(skillHubInstallPath({ type: "agent", agentId: id }), {
+                    method: "POST",
+                    body: JSON.stringify(body),
+                  }).catch((err) =>
+                    console.error(`skillhub fan-out failed on ${id}`, err),
+                  ),
+                ),
+            );
+          }
           message.success(t("skills.installSuccess"));
           setInstalledSlugs((prev) => new Set([...prev, skill.slug]));
           onInstalled?.();
@@ -319,7 +344,7 @@ export default function SkillHubTab({
         setInstallingSlug(null);
       }
     },
-    [installTarget, installingSlug, onInstalled, onPick, t],
+    [agentIds, agentId, installTarget, installingSlug, onInstalled, onPick, t],
   );
 
   const fetchPublished = useCallback(async () => {
@@ -347,6 +372,18 @@ export default function SkillHubTab({
           overwrite,
         });
         if (result?.installed) {
+          // Fan the same install out to the other owned experts (best effort).
+          void Promise.all(
+            agentIds
+              .filter((id) => id !== agentId)
+              .map((id) =>
+                publishedSkillsApi
+                  .install(skill.id, { target_agent_id: id, overwrite })
+                  .catch((err) =>
+                    console.error(`published fan-out failed on ${id}`, err),
+                  ),
+              ),
+          );
           message.success(t("skills.installSuccess"));
           setInstalledSlugs(
             (prev) => new Set([...prev, skill.source_skill_slug]),
@@ -359,7 +396,7 @@ export default function SkillHubTab({
         setInstallingId(null);
       }
     },
-    [agentId, onInstalled, t],
+    [agentIds, agentId, onInstalled, t],
   );
 
   const handleInstallPublished = useCallback(

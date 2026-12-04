@@ -48,6 +48,11 @@
   font-weight: 500;
   border-radius: var(--fn-radius-md, 8px);
   cursor: pointer;
+
+  &:disabled {
+    opacity: 0.45;
+    cursor: not-allowed;
+  }
 }
 
 .skillActionBtn {
@@ -61,11 +66,6 @@
   border: 1px solid var(--fn-color-brand);
   background: var(--fn-color-brand);
   color: #fff;
-
-  &:disabled {
-    opacity: 0.45;
-    cursor: not-allowed;
-  }
 }
 
 /* nav/wrap/list 三层撑满 30px 并垂直居中(antd nav 本身是 flex) */

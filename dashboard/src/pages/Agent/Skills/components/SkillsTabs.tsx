@@ -19,7 +19,7 @@ import TabBar, {
 import InstalledSkillsTab from "./InstalledSkillsTab";
 import SkillPackagesTab from "./SkillPackagesTab";
 import SkillHubTab from "./SkillHubTab";
-import { useSkills } from "../useSkills";
+import { useUserSkills } from "../useUserSkills";
 import styles from "../index.module.less";
 import { useCurrentUser } from "../../../../hooks/useCurrentUser";
 import { userCan, userCanAny, PERM } from "../../../../utils/permissions";
@@ -84,7 +84,8 @@ export default function SkillsTabs({
     resolvedTab === "custom" ||
     resolvedTab === "builtin" ||
     resolvedTab === "packages";
-  const installedSkills = useSkills(agentId, { enabled: onInstalledTab });
+  // 用户级技能库：列表合并所有专家的技能，不随所选专家变化（见 useUserSkills）。
+  const installedSkills = useUserSkills(agentId, { enabled: onInstalledTab });
 
   const noAgent = (
     <Empty
@@ -107,7 +108,6 @@ export default function SkillsTabs({
         {resolvedTab === "custom" || resolvedTab === "builtin" ? (
           agentId ? (
             <InstalledSkillsTab
-              key={agentId}
               agentId={agentId}
               kind={resolvedTab === "builtin" ? "builtin" : "custom"}
               {...installedSkills}
@@ -117,11 +117,8 @@ export default function SkillsTabs({
           )
         ) : resolvedTab === "skillhub" && agentId ? (
           <SkillHubTab key={agentId} target={{ type: "agent", agentId }} />
-        ) : resolvedTab === "packages" &&
-          agentId &&
-          tabs.some((tab) => tab.key === "packages") ? (
+        ) : resolvedTab === "packages" && agentId ? (
           <SkillPackagesTab
-            key={agentId}
             agentId={agentId}
             skills={installedSkills.skills}
             fetchSkills={installedSkills.fetchSkills}

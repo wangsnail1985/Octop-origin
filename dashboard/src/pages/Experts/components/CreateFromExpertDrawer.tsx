@@ -8,6 +8,7 @@ import {
   Drawer,
   Form,
   Input,
+  Radio,
   Select,
   Spin,
 } from "antd";
@@ -49,6 +50,7 @@ import {
   type AgentRuntimeFormValues,
 } from "../../../utils/agentRuntimeConfig";
 import { useAgentFormResources } from "../../../hooks/useAgentFormResources";
+import { useUserSkills } from "../../Agent/Skills/useUserSkills";
 import { useCurrentUser } from "../../../hooks/useCurrentUser";
 import { pickLocale } from "../../../utils/localizedText";
 import {
@@ -275,6 +277,12 @@ export default function CreateFromExpertDrawer({
   const [detailLoading, setDetailLoading] = useState(false);
   const [skillPackages, setSkillPackages] = useState<SkillPackage[]>([]);
   const [skillPackagesLoading, setSkillPackagesLoading] = useState(false);
+  /** 预置能力二选一：直选「我的技能」（复制进工作区）或挂载「技能包」。 */
+  const [presetMode, setPresetMode] = useState<"skills" | "packages">(
+    "packages",
+  );
+  const [presetSkillSlugs, setPresetSkillSlugs] = useState<string[]>([]);
+  const userSkills = useUserSkills(null, { enabled: open });
   const [colorPalette, setColorPalette] = useState<string>("rose");
   const [expertVisibility, setExpertVisibility] =
     useState<ResourceVisibilityMode>("owner");
@@ -354,6 +362,8 @@ export default function CreateFromExpertDrawer({
 
     setPendingHubSkills([]);
     setPendingCopySkills([]);
+    setPresetMode("packages");
+    setPresetSkillSlugs([]);
     setLocalEditPath(null);
     setSubagentPickerOpen(false);
     setDetailPrompts(null);
@@ -502,6 +512,28 @@ export default function CreateFromExpertDrawer({
         shouldWriteWelcomeManifest(welcomeSnap.status, welcomeSnap.dirty)
           ? serializeQuickPrompts(welcomeSnap.data.quick_prompts)
           : undefined;
+      // 预置能力二选一：技能模式把「我的技能」合入 copy_skills（复制进新专家
+      // 工作区），包模式走 skill_package_ids 挂载——两者互斥。
+      const presetCopySkills =
+        presetMode === "skills"
+          ? presetSkillSlugs
+              .map((slug) => {
+                const holder = userSkills.getHolder(slug);
+                return holder ? { agent_id: holder, slug } : null;
+              })
+              .filter((entry): entry is { agent_id: string; slug: string } =>
+                Boolean(entry),
+              )
+          : [];
+      const mergedCopySkills = [
+        ...pendingCopySkills,
+        ...presetCopySkills.filter(
+          (entry) =>
+            !pendingCopySkills.some(
+              (existing) => existing.slug === entry.slug,
+            ),
+        ),
+      ];
       const payload = {
         name: values.name,
         description: values.description || undefined,
@@ -509,9 +541,10 @@ export default function CreateFromExpertDrawer({
         default_model: defaultModelFromForm(values.default_model) ?? undefined,
         backend: backendSpec,
         ...(workspaceDir ? { workspace_dir: workspaceDir } : {}),
-        skill_package_ids: skillPackagesSupported
-          ? values.skill_package_ids ?? []
-          : [],
+        skill_package_ids:
+          presetMode === "packages" && skillPackagesSupported
+            ? values.skill_package_ids ?? []
+            : [],
         knowledge_base_ids: values.knowledge_base_ids ?? [],
         mcp_servers: values.mcp_servers ?? [],
         color: isCuratedPalette(colorPalette)
@@ -530,7 +563,7 @@ export default function CreateFromExpertDrawer({
           ? { omit_files: composerPatch.omit_files }
           : {}),
         ...(pendingHubSkills.length ? { hub_skills: pendingHubSkills } : {}),
-        ...(pendingCopySkills.length ? { copy_skills: pendingCopySkills } : {}),
+        ...(mergedCopySkills.length ? { copy_skills: mergedCopySkills } : {}),
         ...(pageConfigPrompts !== undefined
           ? { quick_prompts: pageConfigPrompts }
           : {}),
@@ -873,27 +906,73 @@ export default function CreateFromExpertDrawer({
             );
           }}
         />
-        <Form.Item
-          name="skill_package_ids"
-          label={t("experts.skillPackagesLabel")}
-          extra={
-            skillPackagesSupported
-              ? t("experts.skillPackagesHint")
-              : t("experts.skillPackagesUnsupportedHint")
-          }
-        >
-          <Select
-            mode="multiple"
-            allowClear
-            disabled={!skillPackagesSupported}
-            loading={skillPackagesLoading}
-            options={skillPackages.map((pack) => ({
-              value: pack.id,
-              label: pack.name,
-            }))}
-            placeholder={t("experts.skillPackagesPlaceholder")}
-          />
+        <Form.Item>
+          <Radio.Group
+            value={presetMode}
+            onChange={(event) => {
+              const next = event.target.value as "skills" | "packages";
+              setPresetMode(next);
+              // 互斥：切到一侧即清空另一侧的选择。
+              if (next === "skills") {
+                form.setFieldsValue({ skill_package_ids: [] });
+              } else {
+                setPresetSkillSlugs([]);
+              }
+            }}
+          >
+            <Radio.Button value="skills">
+              {t("experts.presetModeSkills")}
+            </Radio.Button>
+            <Radio.Button value="packages">
+              {t("experts.presetModePackages")}
+            </Radio.Button>
+          </Radio.Group>
         </Form.Item>
+        {presetMode === "skills" ? (
+          <Form.Item
+            label={t("experts.optionalSkillsLabel")}
+            extra={t("experts.optionalSkillsHint")}
+          >
+            <Select
+              mode="multiple"
+              allowClear
+              value={presetSkillSlugs}
+              onChange={(next) => setPresetSkillSlugs(next)}
+              loading={userSkills.loading}
+              options={userSkills.skills
+                .filter((skill) => skill.kind === "workspace")
+                .map((skill) => ({
+                  value: skill.slug,
+                  label: `${skill.emoji ? `${skill.emoji} ` : ""}${
+                    skill.displayName || skill.name || skill.slug
+                  }`,
+                }))}
+              placeholder={t("experts.optionalSkillsPlaceholder")}
+            />
+          </Form.Item>
+        ) : (
+          <Form.Item
+            name="skill_package_ids"
+            label={t("experts.skillPackagesLabel")}
+            extra={
+              skillPackagesSupported
+                ? t("experts.skillPackagesHint")
+                : t("experts.skillPackagesUnsupportedHint")
+            }
+          >
+            <Select
+              mode="multiple"
+              allowClear
+              disabled={!skillPackagesSupported}
+              loading={skillPackagesLoading}
+              options={skillPackages.map((pack) => ({
+                value: pack.id,
+                label: pack.name,
+              }))}
+              placeholder={t("experts.skillPackagesPlaceholder")}
+            />
+          </Form.Item>
+        )}
         <ExpertComposerDefaultsFields />
 
         <MoreConfigCollapse>

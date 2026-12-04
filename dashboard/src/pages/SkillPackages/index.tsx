@@ -24,10 +24,9 @@ import {
 } from "antd";
 import type { MenuProps } from "antd";
 import { message } from "@/utils/antdMessage";
-import { request } from "../../api/request";
 import { useSearchParams } from "react-router-dom";
 import { useAgent } from "../../context/AgentContext";
-import { useSkills } from "../Agent/Skills/useSkills";
+import { useUserSkills } from "../Agent/Skills/useUserSkills";
 
 import {
   ChevronLeft,
@@ -626,7 +625,9 @@ export default function SkillPackagesPage() {
   };
 
   const { activeAgentId } = useAgent();
-  const { skills: myInstalledSkills } = useSkills(activeAgentId);
+  // 用户级技能库：下拉列出所有专家技能的全集，不随所选专家变化。
+  const { skills: myInstalledSkills, getDetail: getLibrarySkillDetail } =
+    useUserSkills(activeAgentId);
   const [addingInstalled, setAddingInstalled] = useState(false);
   const inPackageSlugs = new Set((selected?.skills ?? []).map((s) => s.slug));
   // 与「我的技能」页同口径:仅 workspace 技能(排除内置)
@@ -635,16 +636,12 @@ export default function SkillPackagesPage() {
   );
 
   const addInstalledSkill = async (slug: string) => {
-    if (!selected || !activeAgentId) return;
+    if (!selected) return;
     setAddingInstalled(true);
     try {
-      const row = await request<Record<string, unknown>>(
-        `/agents/${encodeURIComponent(activeAgentId)}/skills/${encodeURIComponent(
-          slug,
-        )}`,
-        { cache: "no-store" },
-      );
-      const content = String((row as Record<string, unknown>).raw ?? (row as Record<string, unknown>).body ?? "");
+      const detail = await getLibrarySkillDetail(slug);
+      const content = detail ? detail.raw || detail.body : "";
+      if (!content) throw new Error("skill content unavailable");
       await skillPackagesApi.createSkill(selected.id, { name: slug, content });
       message.success(t("skillPackages.skillSaved"));
       await refreshSelected();

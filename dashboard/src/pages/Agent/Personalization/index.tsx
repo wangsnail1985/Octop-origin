@@ -174,6 +174,7 @@ export default function PersonalizationPage() {
                 <button
                   type="button"
                   className={styles.skillActionBtn}
+                  disabled={resolvedSkillsTab !== "custom"}
                   onClick={() =>
                     window.dispatchEvent(
                       new CustomEvent("octop:skills-installed-action", {
@@ -188,6 +189,7 @@ export default function PersonalizationPage() {
                 <button
                   type="button"
                   className={styles.skillActionBtnPrimary}
+                  disabled={resolvedSkillsTab !== "custom"}
                   onClick={() =>
                     window.dispatchEvent(
                       new CustomEvent("octop:skills-installed-action", {

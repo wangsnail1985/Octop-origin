@@ -1185,6 +1185,7 @@
     "defaultModeLabel": "默认对话模式",
     "defaultModeHint": "新建对话时使用的 Ask / Plan / Craft 模式；Craft 为完整执行模式。已有对话不受影响。",
     "skillPackagesLabel": "可选技能包",
+    "presetModeSkills": "可选技能",
     "skillPackagesHint": "创建时挂载选中的技能包（需本地存储，且根目录为 /）。",
     "managedSkillPackagesHint": "选中的技能包会放进这个智能体的技能目录。同名技能以先选中的包为准。",
     "skillPackagesUnsupportedHint": "当前沙箱无法直接挂载技能包目录，但仍可使用“复制技能”在工作区创建独立副本。",
@@ -1379,7 +1380,11 @@
       "yolo": "YOLO",
       "yoloHint": "新会话默认不审批。底层智能体会直接执行，包括改文件和运行命令。对话里仍可改回每次审批。",
       "sessionModeHint": "按当前托管智能体提供的模式。新对话默认用这里的选择，单个对话里还可以改。"
-    }
+    },
+    "presetModePackages": "可选技能包",
+    "optionalSkillsLabel": "可选技能",
+    "optionalSkillsHint": "创建时把选中的技能复制到该专家的工作区（来自「我的技能」）。",
+    "optionalSkillsPlaceholder": "选择技能"
   },
   "subagents": {
     "catalogTitle": "子智能体管理",
