@@ -193,7 +193,10 @@ def call_memory_rpc(
         resolve_memory_scope,
     )
 
-    user_scope = resolve_memory_scope(server.services.settings_repo.get) == MEMORY_SCOPE_USER
+    settings_repo = getattr(getattr(server, "services", None), "settings_repo", None)
+    user_scope = settings_repo is not None and (
+        resolve_memory_scope(settings_repo.get) == MEMORY_SCOPE_USER
+    )
     runtime = server.app_runtime
     coordinator = runtime.agent_registry.memory_slim if runtime is not None else None
     if coordinator is not None:
