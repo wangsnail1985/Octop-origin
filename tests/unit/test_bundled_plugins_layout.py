@@ -1,16 +1,14 @@
 from __future__ import annotations
 
-import json
 from pathlib import Path
 
 import pytest
 
-import octop.infra.market.http as market_http
 from octop.infra.agents.plugins.bundled import default_bundled_plugins_root
 from octop.infra.agents.plugins.manager import PluginManager
 from octop.infra.agents.plugins.seed import seed_bundled_plugins
 from octop.infra.errors import ErrorCode, OctopError
-from octop.infra.market import PortalMarketError, clear_market_cache
+from octop.infra.market import clear_market_cache
 
 
 def _catalog_ids() -> set[str]:
@@ -50,51 +48,42 @@ def test_install_path_copies_fixture_plugin(tmp_path: Path) -> None:
     assert (plugins_dir / sample.name / "plugin.yaml").is_file()
 
 
-def test_list_market_does_not_fall_back_to_bundled_plugins(
-    tmp_path: Path,
-    monkeypatch: pytest.MonkeyPatch,
-) -> None:
-    monkeypatch.setenv("OCTOP_PORTAL_ORIGIN", "")
+def test_list_market_reads_bundled_catalog(tmp_path: Path) -> None:
     clear_market_cache()
     mgr = PluginManager(plugins_dir=tmp_path / "plugins", config_path=tmp_path / "config.json")
-    with pytest.raises(OctopError) as raised:
-        mgr.list_market()
-    assert raised.value.code is ErrorCode.PLUGIN_MARKET_FAILED
+    rows = mgr.list_market("zh")
+    assert {row["id"] for row in rows} >= {"fortune", "weather", "hot-topics"}
 
 
-def test_list_market_network_failure_is_not_a_market_outage(
+def test_list_market_never_touches_network(
     tmp_path: Path,
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
-    monkeypatch.setenv("OCTOP_PORTAL_ORIGIN", "https://octop.cloud")
     clear_market_cache()
+    import socket
 
-    def fake_fetch(url: str, *, limit: int) -> bytes:
-        del url, limit
-        raise PortalMarketError("unreachable: down", network=True)
+    def boom(*args: object, **kwargs: object) -> None:
+        raise AssertionError("bundled plugin market must not open a socket")
 
-    monkeypatch.setattr(market_http, "fetch_bytes", fake_fetch)
+    monkeypatch.setattr(socket, "create_connection", boom)
     mgr = PluginManager(plugins_dir=tmp_path / "plugins", config_path=tmp_path / "config.json")
-    with pytest.raises(OctopError) as raised:
-        mgr.list_market()
-    assert raised.value.code is ErrorCode.NETWORK_ERROR
+    assert mgr.list_market("zh")
 
 
-def test_install_from_market_does_not_copy_bundled_plugin(
-    tmp_path: Path,
-    monkeypatch: pytest.MonkeyPatch,
-) -> None:
-    monkeypatch.setenv("OCTOP_PORTAL_ORIGIN", "https://octop.cloud")
+def test_install_from_market_uses_bundled_archive(tmp_path: Path) -> None:
     clear_market_cache()
+    plugins_dir = tmp_path / "plugins"
+    mgr = PluginManager(plugins_dir=plugins_dir, config_path=tmp_path / "config.json")
+    loaded = mgr.install_from_market("fortune")
+    assert loaded.manifest.id == "fortune"
+    assert (plugins_dir / "fortune" / "plugin.yaml").is_file()
 
-    def fake_fetch(url: str, *, limit: int) -> bytes:
-        del url, limit
-        return json.dumps({"success": True, "data": {"items": []}}).encode()
 
-    monkeypatch.setattr(market_http, "fetch_bytes", fake_fetch)
+def test_install_from_market_rejects_unknown_id(tmp_path: Path) -> None:
+    clear_market_cache()
     plugins_dir = tmp_path / "plugins"
     mgr = PluginManager(plugins_dir=plugins_dir, config_path=tmp_path / "config.json")
     with pytest.raises(OctopError) as raised:
-        mgr.install_from_market("fortune")
+        mgr.install_from_market("not-a-real-plugin")
     assert raised.value.code is ErrorCode.NOT_FOUND
-    assert not (plugins_dir / "fortune").exists()
+    assert not (plugins_dir / "not-a-real-plugin").exists()

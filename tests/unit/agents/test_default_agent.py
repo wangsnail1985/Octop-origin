@@ -154,10 +154,9 @@ async def test_bootstrap_rejects_unknown_template(catalog: ExpertCatalog) -> Non
     assert exc.value.code.value == "EXPERT_TEMPLATE_NOT_FOUND"
 
 
-async def test_materialize_returns_false_when_market_disabled(
-    monkeypatch: pytest.MonkeyPatch, tmp_path: Path
+async def test_materialize_returns_false_when_template_not_bundled(
+    tmp_path: Path,
 ) -> None:
-    monkeypatch.setenv("OCTOP_PORTAL_ORIGIN", "")
     catalog = ExpertCatalog(tmp_path)
     catalog.refresh()
     server = MagicMock()

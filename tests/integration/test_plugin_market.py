@@ -8,16 +8,17 @@ from octop.infra.market import clear_market_cache
 
 
 @pytest.fixture(autouse=True)
-def _empty_portal(monkeypatch: pytest.MonkeyPatch) -> None:
-    monkeypatch.setenv("OCTOP_PORTAL_ORIGIN", "")
+def _fresh_catalog() -> None:
     clear_market_cache()
 
 
-async def test_list_market_unavailable_without_portal(env: Any) -> None:
+async def test_list_market_serves_bundled_catalog(env: Any) -> None:
     client, _srv, auth = env
     response = await client.get("/api/plugins/market", headers=auth)
-    assert response.status_code == 502, response.text
-    assert response.json()["error"]["code"] == "PLUGIN_MARKET_FAILED"
+    assert response.status_code == 200, response.text
+    rows = response.json()
+    ids = {row["id"] for row in rows}
+    assert {"fortune", "weather", "hot-topics"} <= ids
 
 
 async def test_market_requires_plugin_market_permission(env_admin_alice: Any) -> None:

@@ -33,11 +33,11 @@ from octop.infra.errors import ErrorCode, OctopError, corrupt_config_error
 from octop.infra.market import (
     PortalMarketError,
     get_market_plugin,
-    is_market_archive_url,
     list_market_plugins,
     pick_localized,
 )
 from octop.infra.market.errors import local_network_error
+from octop.infra.market.source import bundled_archive
 from octop.infra.utils.json_file import (
     JsonFileCorruptError,
     read_json_object,
@@ -643,14 +643,14 @@ class PluginManager:
                 ErrorCode.NOT_FOUND,
                 f"marketplace plugin {plugin_id!r} version {requested!r} not found",
             )
-        url = remote.get("download_url")
-        if not isinstance(url, str) or not is_market_archive_url(url):
+        archive = bundled_archive("plugins", f"{plugin_id}-{catalog_version or 'latest'}.zip")
+        if not archive.is_file():
             raise OctopError(
                 ErrorCode.PLUGIN_INSTALL_FAILED,
-                f"marketplace plugin {plugin_id!r} has no archive",
+                f"marketplace plugin {plugin_id!r} has no bundled archive",
             )
-        loaded = self.install_url(
-            url,
+        loaded = self.install_archive(
+            archive,
             force=self._replace_market_release(
                 plugin_id,
                 requested or catalog_version,

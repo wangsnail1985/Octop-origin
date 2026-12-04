@@ -120,11 +120,6 @@ async def materialize_market_expert(server: Any, template_id: str) -> bool:
     catalog = getattr(server, "expert_catalog", None)
     if catalog is not None and catalog.get(template_id) is not None:
         return True
-    from octop.infra.market.http import portal_base  # noqa: PLC0415
-
-    if not portal_base():
-        logger.warning("skip expert template %s: market catalog is disabled", template_id)
-        return False
     paths = getattr(server, "paths", None)
     cache = getattr(paths, "expert_market_dir", None) if paths is not None else None
     if cache is None or catalog is None:

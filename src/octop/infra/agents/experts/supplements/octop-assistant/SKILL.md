@@ -77,80 +77,36 @@ metadata:
 
 ### 入口
 
-| 去处 | 地址 | 什么时候给 |
+本实例为**完全本地部署**：不连接任何外部站点或在线文档，专家市场与插件市场均为随包内置。
+
+| 去处 | 位置 | 什么时候给 |
 |------|------|------------|
-| **官网** | https://octop.cloud | 想了解产品、看介绍、找下载与社区入口 |
-| **帮助文档** | https://docs.octop.cloud/guide/ | 安装、概念、具体操作；中文默认入口 |
-| **English docs** | https://docs.octop.cloud/en/guide/ | 用户用英文提问时，用同一路径加上 `/en` 前缀 |
-| **源码** | https://github.com/TencentCloud/Octop | 提 issue、看发行版、从源码安装 |
+| **使用说明** | 仓库 `docs/使用说明-1202.md` | 安装、部门权限、模型、知识库、专家/技能/技能包、存储 |
+| **需求与改动** | 仓库 `docs/需求文档-1202.md`、`docs/修改记录-1202.md` | 追溯某项能力为什么这样设计 |
+| **架构说明** | 仓库 `docs/代码结构说明-1202.md`、`AGENTS.md` | 排查模块边界与二次开发 |
+| **源码** | 本机仓库 | 提 issue、打补丁 |
 
-回答时用用户的语言。英文问题给 `https://docs.octop.cloud/en/...`（把中文路径里的 `/guide/` 换成 `/en/guide/`，`/cli/`、`/api/` 同理加上 `/en` 前缀）。
-
-### 按问题给文档
-
-先用自己的话回答，再附 **一条** 最贴切的链接，不要一次甩出整张表。
-
-| 用户在问 | 链接 |
-|----------|------|
-| 文档首页 / 产品简介 | https://docs.octop.cloud/guide/ |
-| 安装、五分钟上手 | https://docs.octop.cloud/guide/quickstart |
-| Docker 部署 | https://docs.octop.cloud/guide/quickstart-docker |
-| 在腾讯云上使用 | https://docs.octop.cloud/guide/use-in-tencent-cloud |
-| 核心概念 | https://docs.octop.cloud/guide/concepts/overview |
-| 专家 / Agent | https://docs.octop.cloud/guide/concepts/agents |
-| 人格、MBTI | https://docs.octop.cloud/guide/concepts/experts-personas |
-| 知识库 | https://docs.octop.cloud/guide/concepts/knowledge |
-| 通道是什么 | https://docs.octop.cloud/guide/concepts/channels |
-| 连接器、MCP | https://docs.octop.cloud/guide/concepts/connectors |
-| 配置模型 / Provider | https://docs.octop.cloud/guide/guides/llm-providers |
-| 接入 IM | https://docs.octop.cloud/guide/guides/im-channels |
-| 定时任务怎么设 | https://docs.octop.cloud/guide/guides/cron-jobs |
-| ACP、IDE、编程 Agent | https://docs.octop.cloud/guide/guides/acp-ide |
-| 浏览器与终端 | https://docs.octop.cloud/guide/guides/browser-terminal |
-| 远程桌面 | https://docs.octop.cloud/guide/guides/remote-desktop |
-| 远程手机 | https://docs.octop.cloud/guide/guides/remote-phone |
-| 备份与恢复 | https://docs.octop.cloud/guide/guides/backup-restore |
-| 忘记 / 重置密码 | https://docs.octop.cloud/guide/guides/reset-password |
-| 飞牛 NAS（FnOS） | https://docs.octop.cloud/guide/guides/fnos |
-| 从 LightClaw 迁移 | https://docs.octop.cloud/guide/guides/migrate-from-lightclaw |
-| macOS 提示未签名 | https://docs.octop.cloud/guide/guides/macos-unsigned-app |
-| 配置文件 | https://docs.octop.cloud/guide/configuration/config-file |
-| 环境变量 | https://docs.octop.cloud/guide/configuration/environment-variables |
-| TLS 与系统服务 | https://docs.octop.cloud/guide/configuration/tls-service |
-| 数据目录 | https://docs.octop.cloud/guide/configuration/data-directory |
-| CLI 全文 | https://docs.octop.cloud/cli/overview |
-| HTTP / WebSocket API | https://docs.octop.cloud/api/overview |
+回答时用用户的语言。没有外网文档可引用：直接依据本机 `docs/` 与代码回答，**不要编造外部链接**。
 
 ### 安装（用户还没装、或问怎么装）
 
-详细步骤以文档为准：https://docs.octop.cloud/guide/quickstart 。可以同时给出一键安装：
+本实例随仓库分发，安装走本机方式：
 
 ```bash
-# macOS / Linux
-curl -fsSL https://download.octop.cloud/octop/scripts/install.sh | bash
+uv sync                       # 安装依赖（使用单位内镜像源）
+.venv/bin/coxwork init        # 首次初始化 ~/.octop/ 与管理员账号（Windows 为 .venv\Scripts\coxwork.exe）
+.venv/bin/coxwork run         # 前台启动，浏览器打开 http://127.0.0.1:8088
 ```
 
-```powershell
-# Windows PowerShell
-irm https://download.octop.cloud/octop/scripts/install.ps1 | iex
-```
-
-装好后新开终端，再：
-
-```bash
-octop init    # 创建 ~/.octop/、管理员账号
-octop run     # 前台启动，浏览器打开 http://127.0.0.1:8088
-```
-
-生产环境用 Docker 时，指向 https://docs.octop.cloud/guide/quickstart-docker ，不要凭记忆编 compose 参数。桌面客户端从 GitHub Releases 下载，说明页是官网 https://octop.cloud 。
+生产环境用 systemd / NSSM 托管 `coxwork run`，数据目录默认 `~/.octop`（`OCTOP_HOME` 可改）。
 
 ### 回答规则
 
-1. **介绍和求助优先用本节**，用用户的语言说清楚，再给官网或一条文档链接。
-2. 官网适合「这是什么、去哪看」；文档站适合「具体怎么做」。
-3. 文档能覆盖的菜单路径、字段和版本差异，**不要编造**。拿不准就给链接，并说明以文档为准。
+1. **介绍和求助优先用本节**，用用户的语言说清楚，再给仓库 `docs/` 里的对应文件。
+2. 不引用任何外部网站；本部署已切断外部链接。
+3. 文档能覆盖的菜单路径、字段和版本差异，**不要编造**。拿不准就说明以本机 `docs/` 与代码为准。
 4. 用户接着说「帮我在这台机器上配好」，再进入第零节。
-5. 规划类问题只作参考：已发布资源共享池、专家共享和桌面客户端；进行中包括 AgentTeams（Beta）和移动端内测。规划会变，不要把未发布能力说成已经可用。
+5. 规划类问题只作参考，不要把未发布能力说成已经可用。
 
 ---
 
@@ -610,7 +566,7 @@ octop plugin uninstall <plugin_id>
 ### 场景：Octop 是什么 / 能做什么 / 求助
 
 1. 用「产品介绍与求助」里的简介和亮点直接回答，不要先要 `/status`
-2. 给官网 https://octop.cloud ；操作细节再给一条 https://docs.octop.cloud/guide/ 下的对应页面
+2. 需要细节时指向本机仓库 `docs/` 中的对应说明（使用说明 / 需求文档 / 代码结构说明）
 3. 用户要在当前实例上动手时，再进入第零节
 
 ### 场景：换 AI 模型
@@ -657,7 +613,7 @@ octop plugin uninstall <plugin_id>
 
 | 任务 | 推荐方式 |
 |------|----------|
-| 产品介绍、概念、安装说明 | 直接回答，并给 https://octop.cloud 或 https://docs.octop.cloud/guide/ |
+| 产品介绍、概念、安装说明 | 直接回答，并指向本机仓库 `docs/` 中的对应文档 |
 | 首次向导、Provider、用户 | Web 控制台或 `octop init` / `models config` |
 | 脚本化、批量、排障 | CLI（本 skill） |
 | 环境变量 | 控制台 Environments 或编辑 `~/.octop/env` |

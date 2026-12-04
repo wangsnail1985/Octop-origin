@@ -186,38 +186,21 @@ This roadmap may shift as the community grows; treat it as indicative only.
 
 ### 1. Install
 
-**macOS / Linux** — one-line installer (recommended):
+**From this repository** (local deployment; the deployment no longer fetches
+installers or market data from any remote site):
 
 ```bash
-curl -fsSL https://download.octop.cloud/octop/scripts/install.sh | bash
+uv sync --default-index https://pypi.tuna.tsinghua.edu.cn/simple
+.venv/bin/coxwork init      # first run: create ~/.octop and the admin account
+.venv/bin/coxwork run       # serve on http://127.0.0.1:8088
 ```
 
-**Windows (PowerShell)**:
+On Windows use `.venv\Scripts\coxwork.exe` instead of `.venv/bin/coxwork`.
 
-```powershell
-irm https://download.octop.cloud/octop/scripts/install.ps1 | iex
-```
-
-**Windows (cmd)** — download and run, or from a cloned repo:
-
-```bat
-curl -fsSL https://download.octop.cloud/octop/scripts/install.bat -o install.bat
-install.bat
-```
-
-After installation, open a **new terminal** or reload your shell:
+Browser automation extras (optional):
 
 ```bash
-source ~/.zshrc   # Zsh
-# or
-source ~/.bashrc  # Bash
-```
-
-The installer places `octop` on your PATH via `~/.octop/bin`. Optional extras:
-
-```bash
-# Download Playwright Chromium for browser automation (skipped if a system Chrome/Chromium is already present)
-curl -fsSL https://download.octop.cloud/octop/scripts/install.sh | bash -s -- --extras browser
+uv sync --extra browser
 ```
 
 See [scripts/README.md](scripts/README.md) for all install options (`--version`, `--from-source`, `--mirror`, Windows flags).

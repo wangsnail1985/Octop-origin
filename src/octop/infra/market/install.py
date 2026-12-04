@@ -1,4 +1,4 @@
-"""Download one portal expert package into the local library cache."""
+"""Unpack one bundled expert package into the local library cache."""
 
 from __future__ import annotations
 
@@ -16,6 +16,7 @@ import octop.infra.market.http as market_http
 from octop.infra.market.errors import PortalMarketError
 from octop.infra.market.experts import get_market_expert
 from octop.infra.market.normalize import valid_id
+from octop.infra.market.source import bundled_archive
 
 logger = logging.getLogger(__name__)
 
@@ -32,24 +33,28 @@ class PortalExpertInstall:
 
 
 def install_portal_expert(slug: str, cache_root: Path) -> PortalExpertInstall | None:
-    """Cache a portal expert library under ``cache_root``.
+    """Cache a bundled expert library under ``cache_root``.
 
-    Returns ``None`` when the remote catalog is unavailable or does not list
-    ``slug``. A listed expert with a bad package raises :class:`PortalMarketError`.
+    Returns ``None`` when the bundled catalog does not list ``slug``. A listed
+    expert without a readable package raises :class:`PortalMarketError`.
+    No remote origin is contacted: the archive ships with the repository.
     """
     if not valid_id(slug):
         return None
     try:
         item = get_market_expert(slug)
     except PortalMarketError as exc:
-        logger.warning("expert market catalog unavailable: %s", exc)
+        logger.warning("bundled expert catalog unavailable: %s", exc)
         return None
     if item is None:
         return None
-    url = item.get("download_url")
-    if not isinstance(url, str) or not market_http.is_market_archive_url(url):
-        raise PortalMarketError("expert package url is missing")
-    payload = market_http.fetch_bytes(url, limit=market_http.MAX_ARCHIVE_BYTES)
+    archive_path = bundled_archive("experts", f"{slug}.zip")
+    try:
+        payload = archive_path.read_bytes()
+    except OSError as exc:
+        raise PortalMarketError(f"expert package {slug!r} is missing") from exc
+    if len(payload) > market_http.MAX_ARCHIVE_BYTES:
+        raise PortalMarketError("expert package is too large")
     expert_id = _install_zip(payload, cache_root, slug)
     icon = item.get("icon_url")
     return PortalExpertInstall(

@@ -188,38 +188,20 @@ Octop 支持两个方向的 ACP 集成：
 
 ### 1. 安装
 
-**macOS / Linux** — 一键安装（推荐）：
+**从本仓库安装**（本地部署；本部署不再从任何外部站点拉取安装脚本或市场数据）：
 
 ```bash
-curl -fsSL https://download.octop.cloud/octop/scripts/install.sh | bash
+uv sync --default-index https://pypi.tuna.tsinghua.edu.cn/simple
+.venv/bin/coxwork init      # 首次：创建 ~/.octop 与管理员账号
+.venv/bin/coxwork run       # 启动 http://127.0.0.1:8088
 ```
 
-**Windows（PowerShell）**：
+Windows 下把 `.venv/bin/coxwork` 换成 `.venv\Scripts\coxwork.exe`。
 
-```powershell
-irm https://download.octop.cloud/octop/scripts/install.ps1 | iex
-```
-
-**Windows（cmd）** — 下载后运行，或从已克隆的仓库执行：
-
-```bat
-curl -fsSL https://download.octop.cloud/octop/scripts/install.bat -o install.bat
-install.bat
-```
-
-安装完成后，请打开**新终端**，或重新加载 shell 配置：
+浏览器自动化附加组件（可选）：
 
 ```bash
-source ~/.zshrc   # Zsh
-# 或
-source ~/.bashrc  # Bash
-```
-
-安装脚本会将 `octop` 加入 PATH（`~/.octop/bin`）。可选附加组件：
-
-```bash
-# 下载 Playwright Chromium 用于浏览器自动化（若系统已有 Chrome / Chromium 则会跳过）
-curl -fsSL https://download.octop.cloud/octop/scripts/install.sh | bash -s -- --extras browser
+uv sync --extra browser
 ```
 
 完整安装选项见 [scripts/README.md](scripts/README.md)（`--version`、`--from-source`、`--mirror` 及 Windows 参数）。

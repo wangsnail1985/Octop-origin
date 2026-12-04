@@ -101,9 +101,8 @@ import {
   windowBackground,
 } from "./windows/chrome";
 
-const UPDATE_ENDPOINT = "https://octop.cloud/api/downloads";
-// Packaged renderer origin. Local dev replaces this with the Vite origin before
-// the relay starts, and the relay accepts upgrades only from that origin (§5.2).
+// Online desktop updates are disabled for this deployment: the app never
+// contacts the upstream portal, so the manifest fetch fails fast below.
 const WINDOW_ORIGIN = "octop://app";
 const PRELOAD_PATH = join(__dirname, "../preload/index.js");
 const SPLASH_PATH = join(__dirname, "../renderer/splash.html");
@@ -282,13 +281,7 @@ function registerProtocol(staticRootDir: string): void {
 }
 
 async function fetchUpdateManifest(): Promise<{ manifest: DownloadManifest; stableOnly: boolean }> {
-  const settings = settingsStore.load();
-  const res = await net.fetch(UPDATE_ENDPOINT, { cache: "no-store" });
-  if (!res.ok) throw new Error(`downloads endpoint returned ${res.status}`);
-  return {
-    manifest: manifestFromDownloadsResponse(await res.json()),
-    stableOnly: settings.stableOnly,
-  };
+  throw new Error("online desktop updates are disabled on this deployment");
 }
 
 async function resolveSelectedRelease(): Promise<SelectedRelease | null> {
@@ -381,8 +374,8 @@ async function runShellUpdate(
         });
         return dest;
       },
-      // §6.1 assets carry no digest; the URL is already pinned to https on
-      // download.octop.cloud by isValidAssetUrl() before it reaches this point.
+      // §6.1 assets carry no digest; isValidAssetUrl() already pinned the URL
+      // before it reaches this point.
       verify: async () => true,
       stopSidecar: async () => {
         // §6.3 step 1 — refuse new API admissions, then ask Python to exit.

@@ -1,4 +1,4 @@
-"""Expert records from the octop.cloud market portal."""
+"""Expert records from the bundled market catalog."""
 
 from __future__ import annotations
 
@@ -8,20 +8,9 @@ from octop.infra.market.normalize import order_slugs, pick_localized, valid_id
 from octop.infra.market.source import cached
 
 _SCENE_ORDER = (
-    "ecommerce",
-    "finance",
-    "content-creation",
-    "lifestyle",
-    "marketing",
-    "mysticism",
-    "academic",
-    "legal",
-    "tech",
-    "education",
-    "healthcare",
-    "hr",
-    "media",
-    "design",
+    "office",
+    "docs",
+    "general",
 )
 
 

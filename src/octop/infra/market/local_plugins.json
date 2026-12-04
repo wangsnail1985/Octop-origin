@@ -1,0 +1,578 @@
+{
+  "generated_at": "2026-12-04",
+  "note": "Bundled plugin market catalog. Archives live under src/octop/infra/market/packages/plugins and icons under dashboard/public/market/plugins. No remote portal is contacted.",
+  "items": [
+    {
+      "id": "arxiv-search",
+      "version": "0.1.0",
+      "name": {
+        "zh": "arXiv 论文查询",
+        "en": "arXiv Search"
+      },
+      "kind": "tool",
+      "description": {
+        "zh": "查询 arXiv 论文的标题、作者、摘要和原文链接，无需 API Key",
+        "en": "Look up arXiv paper titles, authors, abstracts, and links. No API key."
+      },
+      "icon": "/market/plugins/arxiv-search.svg",
+      "group": "tools",
+      "requires": [
+        "httpx>=0.27"
+      ],
+      "size_bytes": 6924,
+      "sha256": "6c447f09ebe1b3013089299f7f126cc98dbd4b21c84862cd10cc5f8069266b5a",
+      "download_url": "bundled:packages/plugins/arxiv-search-0.1.0.zip",
+      "updated_at": "2026-12-01T13:32:22.000Z"
+    },
+    {
+      "id": "github-trending",
+      "version": "0.1.0",
+      "name": {
+        "zh": "GitHub 趋势",
+        "en": "GitHub Trending"
+      },
+      "kind": "tool",
+      "description": {
+        "zh": "按语言与时间范围查看 GitHub 新星仓库排行",
+        "en": "Browse rising GitHub repositories by language and time range."
+      },
+      "icon": "/market/plugins/github-trending.svg",
+      "group": "news",
+      "requires": [
+        "httpx>=0.27"
+      ],
+      "size_bytes": 3455,
+      "sha256": "bfcac6ab9eabbfd9a8a6d68943020e310f8e87d0f53a3da01ba189d79661aa72",
+      "download_url": "bundled:packages/plugins/github-trending-0.1.0.zip",
+      "updated_at": "2026-12-01T13:32:22.000Z"
+    },
+    {
+      "id": "ip-lookup",
+      "version": "0.1.0",
+      "name": {
+        "zh": "IP 查询",
+        "en": "IP Lookup"
+      },
+      "kind": "tool",
+      "description": {
+        "zh": "查询 IP 归属地与 ISP 信息",
+        "en": "Look up an IP address location and ISP."
+      },
+      "icon": "/market/plugins/ip-lookup.svg",
+      "group": "tools",
+      "requires": [
+        "httpx>=0.27"
+      ],
+      "size_bytes": 2409,
+      "sha256": "4fa6d8365caba08ffca14211584f5633ee5ffbf2d1bd4b6260c6add9dbb3fa0f",
+      "download_url": "bundled:packages/plugins/ip-lookup-0.1.0.zip",
+      "updated_at": "2026-12-01T13:32:22.000Z"
+    },
+    {
+      "id": "qrcode",
+      "version": "0.2.2",
+      "name": {
+        "zh": "二维码",
+        "en": "QR Code"
+      },
+      "kind": "tool",
+      "description": {
+        "zh": "把文本或链接生成二维码图片卡片",
+        "en": "Turn text or a link into a QR code card."
+      },
+      "icon": "/market/plugins/qrcode.svg",
+      "group": "tools",
+      "requires": [
+        "segno>=1.6"
+      ],
+      "size_bytes": 2519,
+      "sha256": "07522c5765b5af0fae1288bcaebde1aa07180ca4a1383129295a2d71192af78b",
+      "download_url": "bundled:packages/plugins/qrcode-0.2.2.zip",
+      "updated_at": "2026-12-01T13:32:22.000Z"
+    },
+    {
+      "id": "what-to-eat",
+      "version": "0.1.0",
+      "name": {
+        "zh": "今天吃什么",
+        "en": "What to Eat"
+      },
+      "kind": "tool",
+      "description": {
+        "zh": "按餐次与口味随机推荐菜品",
+        "en": "Suggest a dish by meal and taste."
+      },
+      "icon": "/market/plugins/what-to-eat.svg",
+      "group": "lifestyle",
+      "requires": [],
+      "size_bytes": 2626,
+      "sha256": "bfdb7cfab1e69e090edcebac660e63b7aa74a49b4a70fcc34b0fe7ca7fdd129a",
+      "download_url": "bundled:packages/plugins/what-to-eat-0.1.0.zip",
+      "updated_at": "2026-12-01T13:32:22.000Z"
+    },
+    {
+      "id": "tetris",
+      "version": "0.2.2",
+      "name": {
+        "zh": "俄罗斯方块",
+        "en": "Tetris"
+      },
+      "kind": "tool",
+      "description": {
+        "zh": "在聊天卡片里玩俄罗斯方块，支持键盘与按钮操作",
+        "en": "Play Tetris in a chat card, with keyboard and button controls."
+      },
+      "icon": "/market/plugins/tetris.svg",
+      "group": "games",
+      "requires": [],
+      "size_bytes": 5498,
+      "sha256": "cdf02885d0257ed223cacaf322e53746d33948026c6c3b1480dbebef6f4d5f05",
+      "download_url": "bundled:packages/plugins/tetris-0.2.2.zip",
+      "updated_at": "2026-12-01T13:32:22.000Z"
+    },
+    {
+      "id": "unit-convert",
+      "version": "0.1.0",
+      "name": {
+        "zh": "单位换算",
+        "en": "Unit Convert"
+      },
+      "kind": "tool",
+      "description": {
+        "zh": "长度、质量与温度单位互转",
+        "en": "Convert length, mass, and temperature."
+      },
+      "icon": "/market/plugins/unit-convert.svg",
+      "group": "tools",
+      "requires": [],
+      "size_bytes": 2672,
+      "sha256": "266c1d466949cec26b045e7c034ef91e2fb645ddc673987b1a51998429fdc363",
+      "download_url": "bundled:packages/plugins/unit-convert-0.1.0.zip",
+      "updated_at": "2026-12-01T13:32:22.000Z"
+    },
+    {
+      "id": "bilibili-anime",
+      "version": "0.2.4",
+      "name": {
+        "zh": "哔哩哔哩番剧",
+        "en": "Bilibili Anime"
+      },
+      "kind": "tool",
+      "description": {
+        "zh": "在聊天中搜索哔哩哔哩番剧，并支持分集播放与切换",
+        "en": "Search Bilibili anime in chat, and play or switch episodes."
+      },
+      "icon": "/market/plugins/bilibili-anime.svg",
+      "group": "media",
+      "requires": [
+        "httpx>=0.27"
+      ],
+      "size_bytes": 5492,
+      "sha256": "ceff2462d533d67300f74a3287c1b0c743876ee9c3013c45be209079da14da5c",
+      "download_url": "bundled:packages/plugins/bilibili-anime-0.2.4.zip",
+      "updated_at": "2026-12-01T13:32:22.000Z"
+    },
+    {
+      "id": "weather",
+      "version": "0.2.2",
+      "name": {
+        "zh": "天气",
+        "en": "Weather"
+      },
+      "kind": "tool",
+      "description": {
+        "zh": "查询全球城市天气与未来预报，在聊天中展示天气卡片",
+        "en": "City weather and forecasts, shown as a chat card."
+      },
+      "icon": "/market/plugins/weather.svg",
+      "group": "lifestyle",
+      "requires": [
+        "httpx>=0.27"
+      ],
+      "size_bytes": 4816,
+      "sha256": "5bc19635e8935ff4298c8c5ced767987b3db3a555f35386f16ce42c73e9613cd",
+      "download_url": "bundled:packages/plugins/weather-0.2.2.zip",
+      "updated_at": "2026-12-01T13:32:22.000Z"
+    },
+    {
+      "id": "mini-games",
+      "version": "0.2.2",
+      "name": {
+        "zh": "小游戏",
+        "en": "Mini Games"
+      },
+      "kind": "tool",
+      "description": {
+        "zh": "井字棋与猜数字，在聊天中展示棋盘与提示",
+        "en": "Tic-tac-toe and number guessing, with a board and hints in chat."
+      },
+      "icon": "/market/plugins/mini-games.svg",
+      "group": "games",
+      "requires": [],
+      "size_bytes": 3909,
+      "sha256": "b44a90e2fdd5b6bac21eb5cf9447a4a7231742f4a699c39e5da8c421edaddb6f",
+      "download_url": "bundled:packages/plugins/mini-games-0.2.2.zip",
+      "updated_at": "2026-12-01T13:32:22.000Z"
+    },
+    {
+      "id": "movie-search",
+      "version": "0.1.0",
+      "name": {
+        "zh": "影视搜索",
+        "en": "Movie Search"
+      },
+      "kind": "tool",
+      "description": {
+        "zh": "在 Bangumi 搜索动画与电影条目",
+        "en": "Search anime and film entries on Bangumi."
+      },
+      "icon": "/market/plugins/movie-search.svg",
+      "group": "media",
+      "requires": [
+        "httpx>=0.27"
+      ],
+      "size_bytes": 3307,
+      "sha256": "53cac007d3125f535146a4ba9c232c133572f3f3a44b0d0edc1a3e1e3cb8a5fd",
+      "download_url": "bundled:packages/plugins/movie-search-0.1.0.zip",
+      "updated_at": "2026-12-01T13:32:22.000Z"
+    },
+    {
+      "id": "parcel-tracker",
+      "version": "0.2.2",
+      "name": {
+        "zh": "快递查询",
+        "en": "Parcel Tracker"
+      },
+      "kind": "tool",
+      "description": {
+        "zh": "查询国内快递轨迹，失败时提供快递 100 链接",
+        "en": "Track domestic parcels, with a kuaidi100 link when lookup fails."
+      },
+      "icon": "/market/plugins/parcel-tracker.svg",
+      "group": "lifestyle",
+      "requires": [
+        "httpx>=0.27"
+      ],
+      "size_bytes": 3728,
+      "sha256": "94f6ecf3a0497c9c65d43408f308d6ad72f62875ed0f3c8fb97d5c757a6b7854",
+      "download_url": "bundled:packages/plugins/parcel-tracker-0.2.2.zip",
+      "updated_at": "2026-12-01T13:32:22.000Z"
+    },
+    {
+      "id": "fortune",
+      "version": "0.2.2",
+      "name": {
+        "zh": "抽签运势",
+        "en": "Fortune"
+      },
+      "kind": "tool",
+      "description": {
+        "zh": "掷骰子、今日运势与抽签，在聊天中展示结果卡片",
+        "en": "Roll dice, draw a lot, or see today's fortune as a chat card."
+      },
+      "icon": "/market/plugins/fortune.svg",
+      "group": "fun",
+      "requires": [],
+      "size_bytes": 4419,
+      "sha256": "15ec9c4face00b1c9752d7ad2d14efaafdaf29b27c7268400d04343be9c2ffb8",
+      "download_url": "bundled:packages/plugins/fortune-0.2.2.zip",
+      "updated_at": "2026-12-01T13:32:22.000Z"
+    },
+    {
+      "id": "slack-calendar",
+      "version": "0.1.0",
+      "name": {
+        "zh": "摸鱼日历",
+        "en": "Slacking Calendar"
+      },
+      "kind": "tool",
+      "description": {
+        "zh": "距周末与节假日倒计时，附今日摸鱼宜忌卡片",
+        "en": "Countdown to the weekend and holidays, plus today's slacking tips."
+      },
+      "icon": "/market/plugins/slack-calendar.svg",
+      "group": "fun",
+      "requires": [],
+      "size_bytes": 3426,
+      "sha256": "d409b7a8dc2693960e2f56b6358a77923364dfef4522ca86bfbb449fcef6a4c9",
+      "download_url": "bundled:packages/plugins/slack-calendar-0.1.0.zip",
+      "updated_at": "2026-12-01T13:32:22.000Z"
+    },
+    {
+      "id": "travel-inspire",
+      "version": "0.1.0",
+      "name": {
+        "zh": "旅行灵感",
+        "en": "Travel Ideas"
+      },
+      "kind": "tool",
+      "description": {
+        "zh": "按心情推荐目的地与最佳季节",
+        "en": "Suggest destinations and the best season by mood."
+      },
+      "icon": "/market/plugins/travel-inspire.svg",
+      "group": "lifestyle",
+      "requires": [],
+      "size_bytes": 3347,
+      "sha256": "be3a392c5925607ed85326bda6cdc5248712a00844a0581126940611e688d973",
+      "download_url": "bundled:packages/plugins/travel-inspire-0.1.0.zip",
+      "updated_at": "2026-12-01T13:32:22.000Z"
+    },
+    {
+      "id": "server-status",
+      "version": "0.2.2",
+      "name": {
+        "zh": "服务器状态",
+        "en": "Server Status"
+      },
+      "kind": "tool",
+      "description": {
+        "zh": "在聊天中展示当前服务器的操作系统、内核与 CPU / 内存 / 磁盘负载",
+        "en": "Show this server's OS, kernel, and CPU, memory, and disk load in chat."
+      },
+      "icon": "/market/plugins/server-status.svg",
+      "group": "ops",
+      "requires": [
+        "psutil>=5.9"
+      ],
+      "size_bytes": 4374,
+      "sha256": "f0b39c9bb1640299e9d868183a2b535092969b75fdeda771e87afa8d8cb51993",
+      "download_url": "bundled:packages/plugins/server-status-0.2.2.zip",
+      "updated_at": "2026-12-01T13:32:22.000Z"
+    },
+    {
+      "id": "daily-english",
+      "version": "0.1.0",
+      "name": {
+        "zh": "每日英语",
+        "en": "Daily English"
+      },
+      "kind": "tool",
+      "description": {
+        "zh": "每日一词：音标、释义与例句",
+        "en": "A word a day, with pronunciation, definition, and an example."
+      },
+      "icon": "/market/plugins/daily-english.svg",
+      "group": "tools",
+      "requires": [],
+      "size_bytes": 4183,
+      "sha256": "c41157310211bd6fcb91298a619ccc09a05a5e7d9c0c2f1bdcc769de3c774635",
+      "download_url": "bundled:packages/plugins/daily-english-0.1.0.zip",
+      "updated_at": "2026-12-01T13:32:22.000Z"
+    },
+    {
+      "id": "hot-topics",
+      "version": "0.2.2",
+      "name": {
+        "zh": "热榜",
+        "en": "Hot Topics"
+      },
+      "kind": "tool",
+      "description": {
+        "zh": "查看微博、知乎与 Hacker News 热榜，在聊天中展示可点击列表",
+        "en": "Weibo, Zhihu, and Hacker News hot lists as a clickable chat card."
+      },
+      "icon": "/market/plugins/hot-topics.svg",
+      "group": "news",
+      "requires": [
+        "httpx>=0.27"
+      ],
+      "size_bytes": 4182,
+      "sha256": "8e12804d6e15d19e2e7eda9e085c300b7f230b24fac5cfa92022c54d97af678e",
+      "download_url": "bundled:packages/plugins/hot-topics-0.2.2.zip",
+      "updated_at": "2026-12-01T13:32:22.000Z"
+    },
+    {
+      "id": "pomodoro",
+      "version": "0.2.2",
+      "name": {
+        "zh": "番茄钟",
+        "en": "Pomodoro"
+      },
+      "kind": "tool",
+      "description": {
+        "zh": "在聊天中启动番茄钟或倒数日卡片",
+        "en": "Start a Pomodoro timer or countdown card in chat."
+      },
+      "icon": "/market/plugins/pomodoro.svg",
+      "group": "tools",
+      "requires": [],
+      "size_bytes": 4022,
+      "sha256": "13d3ba668ed1f87394121360d060c9d132666fc34c1b1cdf415c0ba254ceed50",
+      "download_url": "bundled:packages/plugins/pomodoro-0.2.2.zip",
+      "updated_at": "2026-12-01T13:32:22.000Z"
+    },
+    {
+      "id": "short-link",
+      "version": "0.1.0",
+      "name": {
+        "zh": "短链接",
+        "en": "Short Link"
+      },
+      "kind": "tool",
+      "description": {
+        "zh": "将长 URL 压缩为 is.gd 短链",
+        "en": "Shorten a long URL with is.gd."
+      },
+      "icon": "/market/plugins/short-link.svg",
+      "group": "tools",
+      "requires": [
+        "httpx>=0.27"
+      ],
+      "size_bytes": 2313,
+      "sha256": "e995d89fc43e62e4825a66bc35638eea2e9b3286d0490db26ccfc6f47ae1a529",
+      "download_url": "bundled:packages/plugins/short-link-0.1.0.zip",
+      "updated_at": "2026-12-01T13:32:22.000Z"
+    },
+    {
+      "id": "air-quality",
+      "version": "0.1.0",
+      "name": {
+        "zh": "空气质量",
+        "en": "Air Quality"
+      },
+      "kind": "tool",
+      "description": {
+        "zh": "查询城市 PM2.5 与 AQI 指数",
+        "en": "Look up a city's PM2.5 and AQI."
+      },
+      "icon": "/market/plugins/air-quality.svg",
+      "group": "lifestyle",
+      "requires": [
+        "httpx>=0.27"
+      ],
+      "size_bytes": 3119,
+      "sha256": "80b1b23ecbadfd97cc5c8a1c336cf4eda5a37de999bd1820acb8396ed95445c0",
+      "download_url": "bundled:packages/plugins/air-quality-0.1.0.zip",
+      "updated_at": "2026-12-01T13:32:22.000Z"
+    },
+    {
+      "id": "wiki-summary",
+      "version": "0.1.0",
+      "name": {
+        "zh": "维基摘要",
+        "en": "Wiki Summary"
+      },
+      "kind": "tool",
+      "description": {
+        "zh": "读取 Wikipedia 条目摘要",
+        "en": "Read a Wikipedia article summary."
+      },
+      "icon": "/market/plugins/wiki-summary.svg",
+      "group": "tools",
+      "requires": [
+        "httpx>=0.27"
+      ],
+      "size_bytes": 2922,
+      "sha256": "7237b045f33b67707cee70bb214ef80874de0947a56d309b98617112f71f669d",
+      "download_url": "bundled:packages/plugins/wiki-summary-0.1.0.zip",
+      "updated_at": "2026-12-01T13:32:22.000Z"
+    },
+    {
+      "id": "market-quotes",
+      "version": "0.2.2",
+      "name": {
+        "zh": "行情",
+        "en": "Market Quotes"
+      },
+      "kind": "tool",
+      "description": {
+        "zh": "查询汇率、加密货币与 A 股行情卡片",
+        "en": "Exchange rates, crypto prices, and A-share quote cards."
+      },
+      "icon": "/market/plugins/market-quotes.svg",
+      "group": "finance",
+      "requires": [
+        "httpx>=0.27"
+      ],
+      "size_bytes": 4417,
+      "sha256": "d1abc5aa01eb5af6894ddbd9acc91475b396a773ef2b4ad53282fb85012f3cdd",
+      "download_url": "bundled:packages/plugins/market-quotes-0.2.2.zip",
+      "updated_at": "2026-12-01T13:32:22.000Z"
+    },
+    {
+      "id": "meme-maker",
+      "version": "0.1.0",
+      "name": {
+        "zh": "表情包",
+        "en": "Meme Maker"
+      },
+      "kind": "tool",
+      "description": {
+        "zh": "用 memegen.link 生成梗图",
+        "en": "Generate memes with memegen.link."
+      },
+      "icon": "/market/plugins/meme-maker.svg",
+      "group": "fun",
+      "requires": [
+        "httpx>=0.27"
+      ],
+      "size_bytes": 3099,
+      "sha256": "b97b443d652905103e1162dab1e5ca2b802a8b5540e63c583c061e439ba80c99",
+      "download_url": "bundled:packages/plugins/meme-maker-0.1.0.zip",
+      "updated_at": "2026-12-01T13:32:22.000Z"
+    },
+    {
+      "id": "sports-scores",
+      "version": "0.1.0",
+      "name": {
+        "zh": "赛况",
+        "en": "Sports Scores"
+      },
+      "kind": "tool",
+      "description": {
+        "zh": "英超等联赛近期比分（TheSportsDB）",
+        "en": "Recent scores for leagues such as the Premier League (TheSportsDB)."
+      },
+      "icon": "/market/plugins/sports-scores.svg",
+      "group": "news",
+      "requires": [
+        "httpx>=0.27"
+      ],
+      "size_bytes": 2889,
+      "sha256": "35d71865fbb1b0a022465ea7fffd9a3895a1bd46e179faff3e4c792a8f77d028",
+      "download_url": "bundled:packages/plugins/sports-scores-0.1.0.zip",
+      "updated_at": "2026-12-01T13:32:22.000Z"
+    },
+    {
+      "id": "fun-facts",
+      "version": "0.1.0",
+      "name": {
+        "zh": "趣味百科",
+        "en": "Fun Facts"
+      },
+      "kind": "tool",
+      "description": {
+        "zh": "随机冷知识与轻松笑话",
+        "en": "Random trivia and light jokes."
+      },
+      "icon": "/market/plugins/fun-facts.svg",
+      "group": "fun",
+      "requires": [],
+      "size_bytes": 3365,
+      "sha256": "af30b8554237025cdd0940d71dd8cbf82dcdd725fc43a83f2d9a8f62fb2749a2",
+      "download_url": "bundled:packages/plugins/fun-facts-0.1.0.zip",
+      "updated_at": "2026-12-01T13:32:22.000Z"
+    },
+    {
+      "id": "color-convert",
+      "version": "0.1.0",
+      "name": {
+        "zh": "颜色转换",
+        "en": "Color Convert"
+      },
+      "kind": "tool",
+      "description": {
+        "zh": "在 HEX、RGB 与 HSL 之间转换颜色",
+        "en": "Convert colors between HEX, RGB, and HSL."
+      },
+      "icon": "/market/plugins/color-convert.svg",
+      "group": "tools",
+      "requires": [],
+      "size_bytes": 2705,
+      "sha256": "c1aa016b9aa7389f0e345bd418dce3d81d85f6d138eebbd65b18fc87af0d7a64",
+      "download_url": "bundled:packages/plugins/color-convert-0.1.0.zip",
+      "updated_at": "2026-12-01T13:32:22.000Z"
+    }
+  ]
+}

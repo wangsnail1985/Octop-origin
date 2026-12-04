@@ -66,26 +66,17 @@
 - **无需** 预先安装 Python —— 安装脚本会通过 [uv](https://docs.astral.sh/uv/) 在 `~/.octop/` 下自动创建隔离的 Python 3.12 虚拟环境。
 - 需要可访问外网，用于下载安装脚本与依赖。
 
-### 2.2 一键脚本安装（推荐）
+### 2.2 从仓库安装（本部署不联网安装）
 
-**macOS / Linux**
+本部署随仓库分发，不再从外部站点下载安装脚本：
 
 ```bash
-curl -fsSL https://download.octop.cloud/octop/scripts/install.sh | bash
+uv sync --default-index https://pypi.tuna.tsinghua.edu.cn/simple
+.venv/bin/coxwork init      # 首次：创建 ~/.octop 与管理员账号
+.venv/bin/coxwork run       # 启动 http://127.0.0.1:8088
 ```
 
-**Windows（PowerShell）**
-
-```powershell
-irm https://download.octop.cloud/octop/scripts/install.ps1 | iex
-```
-
-**Windows（cmd）** —— 先下载再运行：
-
-```bat
-curl -fsSL https://download.octop.cloud/octop/scripts/install.bat -o install.bat
-install.bat
-```
+Windows 使用 `.venv\Scripts\coxwork.exe`。浏览器自动化附加组件：`uv sync --extra browser`。
 
 安装完成后，**打开一个新终端** 或重新加载 shell 配置，使 PATH 生效：
 
@@ -433,8 +424,8 @@ Octop 支持两个方向的 ACP 集成：
 **Q：如何修改监听地址让局域网访问？**
 - 启动时：`octop run --host 0.0.0.0 --port 8088`；或设置环境变量 `OCTOP_BIND_HOST=0.0.0.0`、`OCTOP_PORT=8088`。
 
-**Q：局域网访问不了插件市场和专家市场？**
-- 这两处默认请求公网的 `octop.cloud`。在内网自建兼容目录的步骤见 [内网自建市场](private-market.md)。
+**Q：插件市场和专家市场的数据从哪里来？**
+- 完全内置在仓库中，不访问任何外部站点。增删条目与安装包的位置见 [内置市场](private-market.md)。
 
 **Q：局域网访问不了技能市场？**
 - 技能页默认请求 `https://api.skillhub.cn`。在内网按同一接口自建，并设置 `SKILL_MARKET_ORIGIN`，见 [技能市场](skill-market.md)。技能包页「从技能市场导入」读取的技能集用 `SKILLSET_ORIGIN`，同一篇文档里有接口说明。
