@@ -26,11 +26,6 @@
       "icon": "ClipboardList",
       "color": "#0EA5E9"
     },
-    "sales": {
-      "label": "Sales",
-      "icon": "TrendingUp",
-      "color": "#10B981"
-    },
     "specialized": {
       "label": "Specialized",
       "icon": "Sparkles",

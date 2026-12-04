@@ -26,11 +26,6 @@
       "icon": "ClipboardList",
       "color": "#0EA5E9"
     },
-    "sales": {
-      "label": "销售",
-      "icon": "TrendingUp",
-      "color": "#10B981"
-    },
     "specialized": {
       "label": "专项",
       "icon": "Sparkles",

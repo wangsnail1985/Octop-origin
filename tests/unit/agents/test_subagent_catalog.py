@@ -192,8 +192,8 @@ def test_bundled_library_non_empty() -> None:
     catalog = SubagentCatalog(default_package_root())
     catalog.refresh()
     assert len(catalog.list_summaries()) > 100
-    # 7 divisions were removed for this deployment, leaving 12.
-    assert len(catalog.list_divisions()) == 12
+    # 7 divisions were removed and sales merged into marketing, leaving 11.
+    assert len(catalog.list_divisions()) == 11
     assert catalog.get("design-brand-guardian") is not None
 
 
