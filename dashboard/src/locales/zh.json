@@ -6557,7 +6557,9 @@
     "mfaReset": "重置 MFA",
     "mfaResetConfirm": "清除 {{username}} 的全部 MFA 因素？对方需要重新登记。",
     "mfaResetSuccess": "已重置 MFA。",
-    "mfaResetFailed": "无法重置 MFA。"
+    "mfaResetFailed": "无法重置 MFA。",
+    "avatarIconMale": "男性",
+    "avatarIconFemale": "女性"
   },
   "adminSso": {
     "ldap": {

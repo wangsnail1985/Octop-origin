@@ -60,4 +60,14 @@ export const USER_AVATAR_PRESETS: AvatarPreset[] = [
     labelKey: "adminUsers.avatarIconOps",
     src: opsPortrait,
   },
+  {
+    id: "male",
+    labelKey: "adminUsers.avatarIconMale",
+    src: staffPortrait,
+  },
+  {
+    id: "female",
+    labelKey: "adminUsers.avatarIconFemale",
+    src: supportPortrait,
+  },
 ];

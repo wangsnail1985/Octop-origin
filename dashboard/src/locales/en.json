@@ -6557,7 +6557,9 @@
     "mfaReset": "Reset MFA",
     "mfaResetConfirm": "Clear all MFA factors for {{username}}? They will need to enroll again.",
     "mfaResetSuccess": "MFA reset.",
-    "mfaResetFailed": "Could not reset MFA."
+    "mfaResetFailed": "Could not reset MFA.",
+    "avatarIconMale": "Male",
+    "avatarIconFemale": "Female"
   },
   "adminSso": {
     "ldap": {
