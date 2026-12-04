@@ -19,7 +19,6 @@ import {
   Settings,
   Palette,
   KeyRound,
-  ShieldCheck,
   SlidersHorizontal,
 } from "lucide-react";
 import { useNavigate } from "react-router-dom";
@@ -47,7 +46,7 @@ import {
   ProfileAvatar,
   ProfileAvatarPicker,
 } from "../pages/Admin/Users/ProfileAvatar";
-import AccountSecurityDrawer from "./AccountSecurityDrawer";
+import ChangePasswordCard from "./ChangePasswordCard";
 import styles from "./AvatarDropdown.module.less";
 
 const APP_OAUTH_KINDS = new Set(["feishu", "dingtalk", "wecom"]);
@@ -96,7 +95,6 @@ export default function AvatarDropdown({
   const { layoutMode, setLayoutMode } = useLayoutMode();
   const [menuOpen, setMenuOpen] = useState(false);
   const [settingsOpen, setSettingsOpen] = useState(false);
-  const [securityOpen, setSecurityOpen] = useState(false);
   const [saving, setSaving] = useState(false);
   const [ssoProviders, setSsoProviders] = useState<
     { kind: string; display_name: string; enabled: boolean }[]
@@ -227,12 +225,6 @@ export default function AvatarDropdown({
     deferOpen(() => setSettingsOpen(true));
   };
 
-  const openSecurity = () => {
-    setMenuOpen(false);
-    onBeforeOpenSettings?.();
-    deferOpen(() => setSecurityOpen(true));
-  };
-
   const openCustomizeNav = () => {
     setMenuOpen(false);
     onBeforeOpenSettings?.();
@@ -331,11 +323,6 @@ export default function AvatarDropdown({
       <button type="button" className={styles.menuItem} onClick={openSettings}>
         <Settings size={16} strokeWidth={1.8} />
         <span>{t("account.settings")}</span>
-      </button>
-
-      <button type="button" className={styles.menuItem} onClick={openSecurity}>
-        <ShieldCheck size={16} strokeWidth={1.8} />
-        <span>{t("account.security")}</span>
       </button>
 
       <Divider className={styles.menuDivider} />
@@ -560,6 +547,10 @@ export default function AvatarDropdown({
         <PaletteSwitcher />
       </section>
 
+      <Divider className={styles.settingsDivider} />
+
+      <ChangePasswordCard />
+
       {ssoRows.length > 0 && (
         <>
           <Divider className={styles.settingsDivider} />
@@ -672,11 +663,6 @@ export default function AvatarDropdown({
       >
         {settingsBody}
       </Drawer>
-
-      <AccountSecurityDrawer
-        open={securityOpen}
-        onClose={() => setSecurityOpen(false)}
-      />
     </>
   );
 }

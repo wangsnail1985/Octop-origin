@@ -1,22 +1,26 @@
 /**
  * Embeddable memory dashboard (tabs + content). Used by the Memory page,
  * Experts MemoryCatalogDrawer, and Personalization.
+ *
+ * Tab layout (simplified 2026-12-04, was 11 tabs):
+ *   概览      Overview + lazy 整理流水 (JournalList)
+ *   记忆库    Profile / Topic tree / Flat list / Raw events / Conversations
+ *   记忆沉淀  Candidate review queue (pending badge)
+ *   手动档案  Strong memory / User file (same component, different document)
+ *   主动关心  Care settings / Emotional journal
+ *   设置      Memory settings
  */
 
 import { useEffect, useMemo, useState, type ReactNode } from "react";
-import { Empty, Segmented, Tabs } from "antd";
+import { Collapse, Empty, Segmented, Tabs } from "antd";
 import type { LucideIcon } from "lucide-react";
 import {
   Bell,
-  Heart,
   Inbox,
   LayoutDashboard,
-  MessageSquare,
   Network,
   Pin,
-  ScrollText,
   Settings,
-  User,
 } from "lucide-react";
 import { useTranslation } from "react-i18next";
 import TabLabel from "../../../components/TabLabel";
@@ -40,18 +44,20 @@ import styles from "./index.module.less";
 
 type MemoryTab =
   | "overview"
-  | "strong"
-  | "userFile"
-  | "profile"
   | "library"
-  | "episodes"
   | "candidates"
-  | "journal"
-  | "conversations"
+  | "documents"
   | "proactive"
   | "settings";
 
-type LibraryView = "tree" | "atoms" | "raw";
+/** Memory library views: profile summary, topic tree, flat list, raw layer, chat history. */
+type LibraryView = "profile" | "tree" | "atoms" | "raw" | "conversations";
+
+/** Manual documents: the curated strong memory and the user profile file. */
+type DocumentsView = "strong" | "user";
+
+/** Proactive care: its settings and the emotional journal it draws on. */
+type ProactiveView = "config" | "episodes";
 
 interface TabDef {
   key: MemoryTab;
@@ -69,34 +75,10 @@ const TABS: TabDef[] = [
     icon: LayoutDashboard,
   },
   {
-    key: "profile",
-    labelKey: "memory.tabs.profile",
-    fallback: "用户画像",
-    icon: User,
-  },
-  {
     key: "library",
     labelKey: "memory.tabs.library",
-    fallback: "记忆树",
+    fallback: "记忆库",
     icon: Network,
-  },
-  {
-    key: "strong",
-    labelKey: "memory.tabs.strong",
-    fallback: "强记忆",
-    icon: Pin,
-  },
-  {
-    key: "userFile",
-    labelKey: "memory.tabs.userFile",
-    fallback: "用户档案",
-    icon: User,
-  },
-  {
-    key: "episodes",
-    labelKey: "memory.tabs.episodes",
-    fallback: "情绪日记",
-    icon: Heart,
   },
   {
     key: "candidates",
@@ -106,16 +88,10 @@ const TABS: TabDef[] = [
     icon: Inbox,
   },
   {
-    key: "journal",
-    labelKey: "memory.tabs.journal",
-    fallback: "整理记录",
-    icon: ScrollText,
-  },
-  {
-    key: "conversations",
-    labelKey: "memory.conversationHistory",
-    fallback: "对话记录",
-    icon: MessageSquare,
+    key: "documents",
+    labelKey: "memory.tabs.documents",
+    fallback: "手动档案",
+    icon: Pin,
   },
   {
     key: "proactive",
@@ -153,11 +129,12 @@ export default function MemoryPanel({
   const { agents } = useAgent();
   const agentKind = agents.find((agent) => agent.agent_id === agentId)?.kind;
   const tabs = useMemo(() => memoryTabsForKind(agentKind), [agentKind]);
-  const conversationsOnly =
-    tabs.length === 1 && tabs[0]?.key === "conversations";
 
   const [activeTab, setActiveTab] = useState<MemoryTab>("overview");
   const [libraryView, setLibraryView] = useState<LibraryView>("tree");
+  const [documentsView, setDocumentsView] = useState<DocumentsView>("strong");
+  const [proactiveView, setProactiveView] = useState<ProactiveView>("config");
+  const [journalOpen, setJournalOpen] = useState(false);
   const [pendingCount, setPendingCount] = useState(0);
   const [expandEntityId, setExpandEntityId] = useState<string | undefined>(
     undefined,
@@ -165,7 +142,7 @@ export default function MemoryPanel({
   const [expandKey, setExpandKey] = useState(0);
 
   useEffect(() => {
-    if (!agentId || conversationsOnly) {
+    if (!agentId) {
       setPendingCount(0);
       return;
     }
@@ -181,10 +158,25 @@ export default function MemoryPanel({
     return () => {
       cancelled = true;
     };
-  }, [agentId, activeTab, conversationsOnly]);
+  }, [agentId, activeTab]);
 
   const tabItems = useMemo(() => {
     if (!agentId) return [];
+
+    const libraryHintKey: Record<LibraryView, string> = {
+      profile: "memory.library.hintProfile",
+      tree: "memory.library.hintTree",
+      atoms: "memory.library.hintAtoms",
+      raw: "memory.library.hintRaw",
+      conversations: "memory.library.hintConversations",
+    };
+    const libraryHintFallback: Record<LibraryView, string> = {
+      profile: "汇总专家对你的了解：偏好、关键主题与近期关注点",
+      tree: "按人、项目、工具等主题，分组浏览相关记忆",
+      atoms: "扁平展示全部记忆，可按重要程度筛选",
+      raw: "提炼前捕获的原始对话记忆（条数与「对话记录」不一一对应）",
+      conversations: "记忆来源的完整对话历史",
+    };
 
     const library = (
       <div>
@@ -193,6 +185,10 @@ export default function MemoryPanel({
             value={libraryView}
             onChange={(v) => setLibraryView(v as LibraryView)}
             options={[
+              {
+                label: t("memory.library.viewProfile", "用户画像"),
+                value: "profile",
+              },
               {
                 label: t("memory.library.viewTree", "主题视图"),
                 value: "tree",
@@ -205,26 +201,27 @@ export default function MemoryPanel({
                 label: t("memory.library.viewRaw", "原始素材"),
                 value: "raw",
               },
+              {
+                label: t("memory.library.viewConversations", "对话记录"),
+                value: "conversations",
+              },
             ]}
           />
           <span className={styles.librarySwitchHint}>
-            {libraryView === "tree"
-              ? t(
-                  "memory.library.hintTree",
-                  "按人、项目、工具等主题，分组浏览相关记忆",
-                )
-              : libraryView === "atoms"
-              ? t(
-                  "memory.library.hintAtoms",
-                  "扁平展示全部记忆，可按重要程度筛选",
-                )
-              : t(
-                  "memory.library.hintRaw",
-                  "提炼前捕获的原始对话记忆（条数与「对话记录」不一一对应）",
-                )}
+            {t(libraryHintKey[libraryView], libraryHintFallback[libraryView])}
           </span>
         </div>
-        {libraryView === "tree" ? (
+        {libraryView === "profile" ? (
+          <ProfileOverview
+            agentId={agentId}
+            onReview={() => setActiveTab("candidates")}
+            onViewAll={(entityId) => {
+              setExpandEntityId(entityId);
+              setExpandKey((k) => k + 1);
+              setLibraryView("tree");
+            }}
+          />
+        ) : libraryView === "tree" ? (
           <MemoryTree
             key={expandKey}
             agentId={agentId}
@@ -232,10 +229,113 @@ export default function MemoryPanel({
           />
         ) : libraryView === "atoms" ? (
           <AtomsList agentId={agentId} />
-        ) : (
+        ) : libraryView === "raw" ? (
           <RawEventsList agentId={agentId} />
+        ) : (
+          <ConversationRecords agentId={agentId} />
         )}
       </div>
+    );
+
+    const documents = (
+      <div>
+        <div className={styles.librarySwitchRow}>
+          <Segmented
+            value={documentsView}
+            onChange={(v) => setDocumentsView(v as DocumentsView)}
+            options={[
+              {
+                label: t("memory.tabs.strong", "强记忆"),
+                value: "strong",
+              },
+              {
+                label: t("memory.tabs.userFile", "用户档案"),
+                value: "user",
+              },
+            ]}
+          />
+          <span className={styles.librarySwitchHint}>
+            {documentsView === "strong"
+              ? t(
+                  "memory.strong.hint",
+                  "手工维护、始终生效的高优先级记忆，参与每轮对话",
+                )
+              : t("memory.userFile.hint", "你希望专家长期参考的个人档案信息")}
+          </span>
+        </div>
+        {documentsView === "strong" ? (
+          <StrongMemory
+            key={agentId}
+            agentId={agentId}
+            onReviewCandidates={() => setActiveTab("candidates")}
+          />
+        ) : (
+          <StrongMemory
+            key={`${agentId}:user`}
+            agentId={agentId}
+            document="user"
+            onReviewCandidates={() => setActiveTab("candidates")}
+          />
+        )}
+      </div>
+    );
+
+    const proactive = (
+      <div>
+        <div className={styles.librarySwitchRow}>
+          <Segmented
+            value={proactiveView}
+            onChange={(v) => setProactiveView(v as ProactiveView)}
+            options={[
+              {
+                label: t("memory.proactive.viewConfig", "关心设置"),
+                value: "config",
+              },
+              {
+                label: t("memory.tabs.episodes", "情绪日记"),
+                value: "episodes",
+              },
+            ]}
+          />
+          <span className={styles.librarySwitchHint}>
+            {proactiveView === "config"
+              ? t(
+                  "memory.proactive.hintConfig",
+                  "设置专家在空闲时段主动关心的频率与范围",
+                )
+              : t(
+                  "memory.proactive.hintEpisodes",
+                  "主动关心参考的情绪与事件记录",
+                )}
+          </span>
+        </div>
+        {proactiveView === "config" ? (
+          <ProactiveConfig
+            agentId={agentId}
+            onSwitchToEpisodes={() => setProactiveView("episodes")}
+          />
+        ) : (
+          <EpisodesList agentId={agentId} />
+        )}
+      </div>
+    );
+
+    const journalCollapse = (
+      <Collapse
+        className={styles.journalSection}
+        activeKey={journalOpen ? ["journal"] : []}
+        onChange={(keys) => {
+          const list = Array.isArray(keys) ? keys : [keys];
+          setJournalOpen(list.includes("journal"));
+        }}
+        items={[
+          {
+            key: "journal",
+            label: t("memory.tabs.journal", "整理记录"),
+            children: journalOpen ? <JournalList agentId={agentId} /> : null,
+          },
+        ]}
+      />
     );
 
     return tabs.map((tab) => {
@@ -255,67 +355,27 @@ export default function MemoryPanel({
           children = (
             <Overview
               agentId={agentId}
-              onViewConversations={() => setActiveTab("conversations")}
-              onReviewCandidates={() => setActiveTab("candidates")}
-              onOpenSettings={() => setActiveTab("settings")}
-            />
-          );
-          break;
-        case "strong":
-          children = (
-            <StrongMemory
-              key={agentId}
-              agentId={agentId}
-              onReviewCandidates={() => setActiveTab("candidates")}
-            />
-          );
-          break;
-        case "userFile":
-          children = (
-            <StrongMemory
-              key={`${agentId}:user`}
-              agentId={agentId}
-              document="user"
-              onReviewCandidates={() => setActiveTab("candidates")}
-            />
-          );
-          break;
-        case "profile":
-          children = (
-            <ProfileOverview
-              agentId={agentId}
-              onReview={() => setActiveTab("candidates")}
-              onViewAll={(entityId) => {
-                setExpandEntityId(entityId);
-                setExpandKey((k) => k + 1);
-                setLibraryView("tree");
+              extras={journalCollapse}
+              onViewConversations={() => {
+                setLibraryView("conversations");
                 setActiveTab("library");
               }}
+              onReviewCandidates={() => setActiveTab("candidates")}
+              onOpenSettings={() => setActiveTab("settings")}
             />
           );
           break;
         case "library":
           children = library;
           break;
-        case "episodes":
-          children = <EpisodesList agentId={agentId} />;
-          break;
         case "candidates":
           children = <CandidatesReview agentId={agentId} />;
           break;
-        case "journal":
-          children = <JournalList agentId={agentId} />;
-          break;
-        case "conversations":
-          children = <ConversationRecords agentId={agentId} />;
+        case "documents":
+          children = documents;
           break;
         case "proactive":
-          children = (
-            <ProactiveConfig
-              agentId={agentId}
-              onSwitchToEpisodes={() => setActiveTab("episodes")}
-            />
-          );
+          children = proactive;
           break;
         case "settings":
           children = <MemorySettings agentId={agentId} />;
@@ -324,7 +384,18 @@ export default function MemoryPanel({
 
       return { key: tab.key, label, children };
     });
-  }, [agentId, expandEntityId, expandKey, libraryView, pendingCount, t, tabs]);
+  }, [
+    agentId,
+    documentsView,
+    expandEntityId,
+    expandKey,
+    journalOpen,
+    libraryView,
+    pendingCount,
+    proactiveView,
+    t,
+    tabs,
+  ]);
 
   if (!agentId) {
     return (
@@ -339,7 +410,7 @@ export default function MemoryPanel({
     <Tabs
       className={styles.memoryTabs}
       style={fill ? undefined : { height: "auto" }}
-      activeKey={conversationsOnly ? "conversations" : activeTab}
+      activeKey={activeTab}
       onChange={(k) => setActiveTab(k as MemoryTab)}
       destroyOnHidden
       items={tabItems}

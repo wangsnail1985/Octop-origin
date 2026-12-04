@@ -31,16 +31,7 @@ vi.mock("../context/LayoutModeContext", () => ({
 vi.mock("../api/modules/auth", () => ({
   authApi: {
     me: () => Promise.resolve({ id: 1, username: "ada", has_password: true }),
-    mfaStatus: () =>
-      Promise.resolve({
-        totp_verified: false,
-        passkeys: [],
-        recovery_remaining: 0,
-        is_last_factor: false,
-        can_enroll: true,
-        has_password: true,
-        sso_linked: false,
-      }),
+    changePassword: vi.fn(),
     getOauthStatus: () => Promise.resolve({ providers: [] }),
     updateProfile: vi.fn(),
     logout: vi.fn(),
@@ -107,15 +98,8 @@ describe("AvatarDropdown personal settings", () => {
     expect(screen.getByTestId("avatar-picker")).toBeInTheDocument();
   });
 
-  it("opens account security with the password form in one drawer", async () => {
-    const view = userEvent.setup();
-    render(<AvatarDropdown user={user} placement="sidebar" />);
-
-    await view.click(screen.getByRole("button", { name: /Ada/ }));
-    expect(
-      screen.queryByRole("button", { name: "account.changePassword" }),
-    ).not.toBeInTheDocument();
-    await view.click(screen.getByRole("button", { name: "account.security" }));
+  it("renders the change-password card inside the settings drawer", async () => {
+    await openSettings();
 
     expect(
       await screen.findByText("account.currentPassword"),

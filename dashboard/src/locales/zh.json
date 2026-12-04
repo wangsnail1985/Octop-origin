@@ -4538,7 +4538,6 @@
     "ssoBindFailed": "无法开始绑定",
     "ssoUnbindFailed": "无法解除绑定",
     "ssoPopupBlocked": "请允许弹出窗口以继续单点登录。",
-    "security": "账户安全",
     "securityPasskeyEmpty": "尚未添加通行密钥。",
     "securityRecoveryRemaining": "剩余 {{count}} 个未使用恢复码"
   },
@@ -4616,13 +4615,14 @@
       "overview": "概览",
       "strong": "强记忆",
       "profile": "用户画像",
-      "library": "记忆树",
+      "library": "记忆库",
       "episodes": "情绪日记",
       "candidates": "记忆沉淀",
       "journal": "整理记录",
       "proactive": "主动关心",
       "settings": "设置",
-      "userFile": "用户档案"
+      "userFile": "用户档案",
+      "documents": "手动档案"
     },
     "strong": {
       "contextNotice": "每个会话开始时加载一次强记忆，并持续用于该会话上下文。",
@@ -4632,7 +4632,8 @@
       "discard": "撤销修改",
       "saved": "强记忆已保存，将在新会话中生效。",
       "loadFailed": "加载强记忆失败，请重试。",
-      "saveFailed": "保存失败，修改内容已保留，请重试。"
+      "saveFailed": "保存失败，修改内容已保留，请重试。",
+      "hint": "手工维护、始终生效的高优先级记忆，参与每轮对话"
     },
     "library": {
       "viewTree": "主题视图",
@@ -4640,7 +4641,11 @@
       "viewRaw": "原始素材",
       "hintTree": "按人、项目、工具等主题，分组浏览相关记忆",
       "hintAtoms": "扁平展示全部记忆，可按重要程度筛选",
-      "hintRaw": "提炼前捕获的原始对话记忆（条数与「对话记录」不一一对应）"
+      "hintRaw": "提炼前捕获的原始对话记忆（条数与「对话记录」不一一对应）",
+      "viewProfile": "用户画像",
+      "viewConversations": "对话记录",
+      "hintProfile": "汇总专家对你的了解：偏好、关键主题与近期关注点",
+      "hintConversations": "记忆来源的完整对话历史"
     },
     "raw": {
       "typeFilter": "类型",
@@ -5164,7 +5169,8 @@
       "placeholder": "填写你的个人信息和偏好，支持 Markdown。",
       "saved": "用户档案已保存，将在新会话中生效。",
       "loadFailed": "加载用户档案失败，请重试。",
-      "saveFailed": "保存失败，修改内容已保留，请重试。"
+      "saveFailed": "保存失败，修改内容已保留，请重试。",
+      "hint": "你希望专家长期参考的个人档案信息"
     },
     "manualReview": {
       "check": "检查重复与冲突",
@@ -5180,6 +5186,11 @@
       "details": "手动文档优先。相同档案快照中的 {{count}} 条重复记忆不再重复注入；已确认的冲突转为候选，旧记忆停用并保留原始证据。核对基于已保存的 USER.md 和 MEMORY.md。",
       "openCandidates": "查看候选",
       "uncertain": "部分信息无法确定，原记忆保持不变。请补充明确档案后重新检查。"
+    },
+    "proactive": {
+      "viewConfig": "关心设置",
+      "hintConfig": "设置专家在空闲时段主动关心的频率与范围",
+      "hintEpisodes": "主动关心参考的情绪与事件记录"
     }
   },
   "personalization": {

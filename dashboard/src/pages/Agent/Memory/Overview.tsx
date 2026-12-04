@@ -1,4 +1,10 @@
-import { useCallback, useEffect, useMemo, useState } from "react";
+import {
+  useCallback,
+  useEffect,
+  useMemo,
+  useState,
+  type ReactNode,
+} from "react";
 import { Button, Card, Empty, Skeleton, Tooltip } from "antd";
 import {
   BrainCircuit,
@@ -47,6 +53,8 @@ interface Props {
   onViewConversations?: () => void;
   onReviewCandidates?: () => void;
   onOpenSettings?: () => void;
+  /** Extra section appended below the charts (e.g. the activity journal). */
+  extras?: ReactNode;
 }
 
 interface PageState {
@@ -79,6 +87,7 @@ export default function Overview({
   onViewConversations,
   onReviewCandidates,
   onOpenSettings,
+  extras,
 }: Props) {
   const { t } = useTranslation();
   const { palette, isDark } = useTheme();
@@ -367,6 +376,7 @@ export default function Overview({
           )}
         </Card>
       </div>
+      {extras}
     </div>
   );
 }

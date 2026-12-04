@@ -1,23 +1,23 @@
 import { useState } from "react";
-import { Button, Drawer, Form, Input } from "antd";
+import { Button, Form, Input } from "antd";
 import { Lock, LockOpen } from "lucide-react";
 import { useTranslation } from "react-i18next";
 import { message } from "@/utils/antdMessage";
 import { authApi } from "../api/modules/auth";
 import { apiErrorMessage } from "../utils/apiError";
-import { useIsMobile } from "../hooks/useIsMobile";
 import {
   MIN_PASSWORD_LENGTH,
   passwordPolicyIssue,
 } from "../utils/passwordPolicy";
-import styles from "./AccountSecurityDrawer.module.less";
+import styles from "./ChangePasswordCard.module.less";
 
 const PASSWORD_FIELD_ICON_PROPS = {
   size: 14 as const,
   style: { color: "var(--fn-text-tertiary)" },
 };
 
-function ChangePasswordCard() {
+/** Change-password card shared by the personal-settings drawer. */
+export default function ChangePasswordCard() {
   const { t } = useTranslation();
   const [changing, setChanging] = useState(false);
   const [form] = Form.useForm<{
@@ -139,35 +139,5 @@ function ChangePasswordCard() {
         </div>
       </Form>
     </section>
-  );
-}
-
-interface AccountSecurityDrawerProps {
-  open: boolean;
-  onClose: () => void;
-}
-
-/** Account security: password change (MFA management removed by request). */
-export default function AccountSecurityDrawer({
-  open,
-  onClose,
-}: AccountSecurityDrawerProps) {
-  const { t } = useTranslation();
-  const isMobile = useIsMobile();
-
-  return (
-    <Drawer
-      title={t("account.security")}
-      open={open}
-      onClose={onClose}
-      placement="right"
-      width={isMobile ? "100%" : 520}
-      destroyOnHidden
-      className={styles.drawer}
-    >
-      <div className={styles.body}>
-        <ChangePasswordCard />
-      </div>
-    </Drawer>
   );
 }

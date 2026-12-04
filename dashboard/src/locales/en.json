@@ -4538,7 +4538,6 @@
     "ssoBindFailed": "Could not start account linking",
     "ssoUnbindFailed": "Could not unlink single sign-on",
     "ssoPopupBlocked": "Allow pop-ups to continue with single sign-on.",
-    "security": "Account security",
     "securityPasskeyEmpty": "No passkeys yet.",
     "securityRecoveryRemaining": "{{count}} unused codes remaining"
   },
@@ -4616,13 +4615,14 @@
       "overview": "Overview",
       "strong": "Strong memory",
       "profile": "Profile",
-      "library": "Memory tree",
+      "library": "Memory library",
       "episodes": "Emotional journal",
       "candidates": "Memory distillation",
       "journal": "Activity",
       "proactive": "Proactive care",
       "settings": "Settings",
-      "userFile": "User profile"
+      "userFile": "User profile",
+      "documents": "Manual dossiers"
     },
     "strong": {
       "contextNotice": "Strong memory is loaded once when a session starts and stays in that session's context.",
@@ -4632,7 +4632,8 @@
       "discard": "Discard changes",
       "saved": "Strong memory saved. It will apply to new sessions.",
       "loadFailed": "Could not load strong memory. Please retry.",
-      "saveFailed": "Could not save. Your changes have been kept; please retry."
+      "saveFailed": "Could not save. Your changes have been kept; please retry.",
+      "hint": "Hand-maintained, always-on high-priority memory used in every turn"
     },
     "vs": {
       "title": "Semantic Search",
@@ -4717,7 +4718,11 @@
       "hintAtoms": "All memories in a flat list, filterable by importance",
       "hintTree": "Browse related memories grouped by people, projects, tools and more",
       "viewAtoms": "List view",
-      "viewTree": "Topic view"
+      "viewTree": "Topic view",
+      "viewProfile": "Profile",
+      "viewConversations": "Conversations",
+      "hintProfile": "What the expert understands about you: preferences, key topics and recent focus",
+      "hintConversations": "Full conversation history behind these memories"
     },
     "raw": {
       "typeFilter": "Type",
@@ -5164,7 +5169,8 @@
       "placeholder": "Enter personal details and preferences. Markdown is supported.",
       "saved": "User profile saved. It will apply to new sessions.",
       "loadFailed": "Could not load the user profile. Please retry.",
-      "saveFailed": "Could not save. Your changes have been kept; please retry."
+      "saveFailed": "Could not save. Your changes have been kept; please retry.",
+      "hint": "Personal dossier the expert should always keep in mind"
     },
     "manualReview": {
       "check": "Check duplicates and conflicts",
@@ -5180,6 +5186,11 @@
       "details": "Manual documents take priority. {{count}} duplicate memories are omitted from recall when the session snapshot matches. Confirmed conflicts become review candidates; old facts are retired and source evidence is preserved. Review uses the saved USER.md and MEMORY.md.",
       "openCandidates": "Review candidates",
       "uncertain": "Some comparisons are uncertain. Original memories are unchanged. Clarify the manual documents and retry."
+    },
+    "proactive": {
+      "viewConfig": "Care settings",
+      "hintConfig": "Configure how often and where the expert reaches out when idle",
+      "hintEpisodes": "Emotional and event records the proactive care draws on"
     }
   },
   "personalization": {
