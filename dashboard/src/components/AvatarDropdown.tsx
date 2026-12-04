@@ -41,10 +41,13 @@ import type { LayoutMode } from "../layouts/layoutModeStorage";
 import feishuIcon from "../assets/channels/feishu.svg";
 import dingtalkIcon from "../assets/channels/dingtalk.svg";
 import wecomIcon from "../assets/channels/wecom.svg";
+import { ProfileAvatar } from "../pages/Admin/Users/ProfileAvatar";
 import {
-  ProfileAvatar,
-  ProfileAvatarPicker,
-} from "../pages/Admin/Users/ProfileAvatar";
+  ResourceAvatar,
+  USER_AVATAR_PRESETS,
+  pickImageFile,
+  validateAvatarFile,
+} from "./AvatarPicker";
 import ChangePasswordCard from "./ChangePasswordCard";
 import styles from "./AvatarDropdown.module.less";
 
@@ -429,60 +432,48 @@ export default function AvatarDropdown({
       </div>
 
       <section className={styles.settingsSection}>
-        <div className={styles.settingsSectionHead}>
+        <div className={styles.settingsSectionRow}>
           <h3 className={styles.settingsSectionTitle}>{t("account.avatar")}</h3>
-          <p className={styles.settingsSectionDesc}>
-            {t("account.avatarHint")}
-          </p>
-        </div>
-        {user ? (
-          <div className={styles.settingsAvatarPicker}>
-            <ProfileAvatarPicker
-              kind="user"
-              avatarUrl={user.avatar_url}
-              icon={user.avatar_icon}
-              onSelectIcon={async (icon) => {
-                if (user) {
-                  onUserChange?.({
-                    ...user,
-                    avatar_icon: icon,
-                    avatar_url: null,
+          {user ? (
+            <Tooltip title={t("account.avatarDblClickUpload")}>
+              <span
+                className={styles.avatarDblClickTarget}
+                onDoubleClick={() => {
+                  void pickImageFile().then(async (file) => {
+                    if (!file) return;
+                    const err = validateAvatarFile(file, t);
+                    if (err) {
+                      message.error(err);
+                      return;
+                    }
+                    try {
+                      const result = await authApi.uploadAvatar(file);
+                      onUserChange?.({
+                        ...user,
+                        avatar_url: result.avatar_url,
+                      });
+                    } catch (uploadErr) {
+                      message.error(
+                        apiErrorMessage(
+                          uploadErr,
+                          t("experts.avatarUploadFailed"),
+                          t,
+                        ),
+                      );
+                    }
                   });
-                }
-                try {
-                  onUserChange?.(await authApi.setAvatarIcon(icon));
-                } catch (err) {
-                  message.error(
-                    apiErrorMessage(err, t("experts.avatarUploadFailed"), t),
-                  );
-                  throw err;
-                }
-              }}
-              onPick={async (file) => {
-                try {
-                  const result = await authApi.uploadAvatar(file);
-                  onUserChange?.({ ...user, avatar_url: result.avatar_url });
-                } catch (err) {
-                  message.error(
-                    apiErrorMessage(err, t("experts.avatarUploadFailed"), t),
-                  );
-                  throw err;
-                }
-              }}
-              onRemove={async () => {
-                try {
-                  await authApi.deleteAvatar();
-                  onUserChange?.({ ...user, avatar_url: null });
-                } catch (err) {
-                  message.error(
-                    apiErrorMessage(err, t("experts.avatarRemoveFailed"), t),
-                  );
-                  throw err;
-                }
-              }}
-            />
-          </div>
-        ) : null}
+                }}
+              >
+                <ResourceAvatar
+                  url={user.avatar_url}
+                  icon={user.avatar_icon}
+                  presets={USER_AVATAR_PRESETS}
+                  large
+                />
+              </span>
+            </Tooltip>
+          ) : null}
+        </div>
       </section>
 
       <Divider className={styles.settingsDivider} />

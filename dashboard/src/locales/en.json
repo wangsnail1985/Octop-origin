@@ -1089,20 +1089,9 @@
     "sceneFeatured": "Featured",
     "featuredHint": "Expert templates that shipped with Coxwork before the expert market",
     "scenes": {
-      "academic": "Academic",
-      "content-creation": "Content Creation",
-      "design": "Design",
-      "ecommerce": "E-commerce",
-      "education": "Education",
-      "finance": "Finance",
-      "healthcare": "Healthcare",
-      "hr": "HR & Admin",
-      "legal": "Legal",
-      "lifestyle": "Lifestyle",
-      "marketing": "Marketing",
-      "media": "Media",
-      "mysticism": "Mysticism",
-      "tech": "Tech"
+      "office": "Office Administration",
+      "docs": "Document Processing",
+      "general": "Everyday"
     },
     "emptyMarket": "No market experts available",
     "emptyMarketHint": "Try another keyword or check again later.",
@@ -4493,7 +4482,6 @@
     "roleAdmin": "Administrator",
     "roleUser": "User",
     "avatar": "Avatar",
-    "avatarHint": "Pick a default icon, or upload your own image.",
     "saveDisplayName": "Save name",
     "currentPassword": "Current password",
     "newPassword": "New password",
@@ -4534,7 +4522,8 @@
     "ssoPopupBlocked": "Allow pop-ups to continue with single sign-on.",
     "securityPasskeyEmpty": "No passkeys yet.",
     "securityRecoveryRemaining": "{{count}} unused codes remaining",
-    "doubleClickEditName": "Double-click to edit the display name"
+    "doubleClickEditName": "Double-click to edit the display name",
+    "avatarDblClickUpload": "Double-click the avatar to upload (max 5 MB)"
   },
   "user": {
     "title": "User Settings",

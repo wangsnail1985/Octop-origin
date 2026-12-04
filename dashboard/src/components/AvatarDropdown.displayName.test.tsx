@@ -47,7 +47,6 @@ vi.mock("./PaletteSwitcher", () => ({ default: () => null }));
 
 vi.mock("../pages/Admin/Users/ProfileAvatar", () => ({
   ProfileAvatar: () => <span data-testid="profile-avatar" />,
-  ProfileAvatarPicker: () => <div data-testid="avatar-picker" />,
 }));
 
 import AvatarDropdown from "./AvatarDropdown";
@@ -113,7 +112,10 @@ describe("AvatarDropdown personal settings", () => {
       /Ada[\s\S]*@ada[\s\S]*account\.roleUser/,
     );
     expect(identity.querySelector("[data-testid='profile-avatar']")).toBeNull();
-    expect(screen.getByTestId("avatar-picker")).toBeInTheDocument();
+    // 头像区:双击上传目标存在于设置抽屉
+    expect(
+      document.querySelector("[class*='avatarDblClickTarget']"),
+    ).toBeInTheDocument();
   });
 
   it("renders the change-password card inside the settings drawer", async () => {
