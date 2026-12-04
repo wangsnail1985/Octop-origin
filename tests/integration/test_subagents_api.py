@@ -103,8 +103,8 @@ async def test_catalog_divisions(env: Any) -> None:
     r = await c.get("/api/subagent-catalog/divisions", headers=auth)
     assert r.status_code == 200, r.text
     rows = r.json()
-    assert len(rows) == 19
-    assert any(row["id"] == "engineering" and row["count"] > 0 for row in rows)
+    assert len(rows) == 14
+    assert any(row["id"] == "design" and row["count"] > 0 for row in rows)
 
 
 async def test_catalog_divisions_localized(env: Any) -> None:
@@ -117,13 +117,13 @@ async def test_catalog_divisions_localized(env: Any) -> None:
     )
     assert r.status_code == 200, r.text
     rows = r.json()
-    engineering = next(d for d in rows if d["id"] == "engineering")
-    assert engineering["labels"]["zh"] == "工程"
-    assert engineering["labels"]["en"] == "Engineering"
+    design = next(d for d in rows if d["id"] == "design")
+    assert design["labels"]["zh"] == "设计"
+    assert design["labels"]["en"] == "Design"
     r_default = await c.get("/api/subagent-catalog/divisions", headers=auth)
     rows_default = r_default.json()
-    engineering_default = next(d for d in rows_default if d["id"] == "engineering")
-    assert engineering_default["labels"]["zh"] == "工程"
+    design_default = next(d for d in rows_default if d["id"] == "design")
+    assert design_default["labels"]["zh"] == "设计"
 
 
 async def test_catalog_divisions_accept_language_header(env: Any) -> None:
@@ -132,18 +132,18 @@ async def test_catalog_divisions_accept_language_header(env: Any) -> None:
     headers = {**auth, "Accept-Language": "en"}
     r = await c.get("/api/subagent-catalog/divisions", headers=headers)
     assert r.status_code == 200, r.text
-    engineering = next(d for d in r.json() if d["id"] == "engineering")
-    assert engineering["labels"]["zh"] == "工程"
-    assert engineering["labels"]["en"] == "Engineering"
+    design = next(d for d in r.json() if d["id"] == "design")
+    assert design["labels"]["zh"] == "设计"
+    assert design["labels"]["en"] == "Design"
 
 
 async def test_catalog_detail(env: Any) -> None:
     c, _srv, auth, _aid = env
 
-    r = await c.get("/api/subagent-catalog/engineering-software-architect", headers=auth)
+    r = await c.get("/api/subagent-catalog/design-brand-guardian", headers=auth)
     assert r.status_code == 200, r.text
     body = r.json()
-    assert body["slug"] == "engineering-software-architect"
+    assert body["slug"] == "design-brand-guardian"
     assert isinstance(body["name"], dict)
     assert isinstance(body["content"], dict)
     zh_content = body["content"].get("zh") or ""
@@ -155,7 +155,7 @@ async def test_catalog_detail_accept_language(env: Any) -> None:
     c, _srv, auth, _aid = env
 
     headers = {**auth, "Accept-Language": "en"}
-    r = await c.get("/api/subagent-catalog/engineering-software-architect", headers=headers)
+    r = await c.get("/api/subagent-catalog/design-brand-guardian", headers=headers)
     assert r.status_code == 200, r.text
     body = r.json()
     assert isinstance(body["content"], dict)
@@ -168,20 +168,20 @@ async def test_install_catalog_subagent(env: Any) -> None:
     r = await c.post(
         f"/api/agents/{aid}/subagents/install",
         headers=auth,
-        json={"slug": "engineering-software-architect"},
+        json={"slug": "design-brand-guardian"},
     )
     assert r.status_code == 201, r.text
     body = r.json()
     assert body["installed"] is True
-    assert body["slug"] == "engineering-software-architect"
-    assert body["path"] == "agents/engineering-software-architect.md"
+    assert body["slug"] == "design-brand-guardian"
+    assert body["path"] == "agents/design-brand-guardian.md"
     assert body["locale"] in ("zh", "en")
     assert body["requested_locale"] in ("zh", "en")
 
     r_file = await c.get(
         f"/api/agents/{aid}/workspace/file",
         params={
-            "path": "/agents/engineering-software-architect.md",
+            "path": "/agents/design-brand-guardian.md",
             "from_workspace": "true",
         },
         headers=auth,
@@ -193,7 +193,7 @@ async def test_install_catalog_subagent(env: Any) -> None:
     r2 = await c.get(f"/api/agents/{aid}/subagents", headers=auth)
     assert r2.status_code == 200, r.text
     slugs = {row["slug"] for row in r2.json()}
-    assert "engineering-software-architect" in slugs
+    assert "design-brand-guardian" in slugs
 
 
 async def test_install_catalog_subagent_locale_override(env: Any) -> None:
@@ -202,7 +202,7 @@ async def test_install_catalog_subagent_locale_override(env: Any) -> None:
     r = await c.post(
         f"/api/agents/{aid}/subagents/install",
         headers=auth,
-        json={"slug": "engineering-software-architect", "locale": "en"},
+        json={"slug": "design-brand-guardian", "locale": "en"},
     )
     assert r.status_code == 201, r.text
     body = r.json()
@@ -212,10 +212,10 @@ async def test_install_catalog_subagent_locale_override(env: Any) -> None:
     r_file = await c.get(
         f"/api/agents/{aid}/workspace/file",
         params={
-            "path": "/agents/engineering-software-architect.md",
+            "path": "/agents/design-brand-guardian.md",
             "from_workspace": "true",
         },
         headers=auth,
     )
     assert r_file.status_code == 200, r_file.text
-    assert "Software Architect" in r_file.json()["content"]
+    assert "Brand Guardian" in r_file.json()["content"]

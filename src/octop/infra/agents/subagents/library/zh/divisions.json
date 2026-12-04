@@ -11,40 +11,15 @@
       "icon": "PenTool",
       "color": "#EC4899"
     },
-    "engineering": {
-      "label": "工程",
-      "icon": "Code",
-      "color": "#3B82F6"
-    },
     "finance": {
       "label": "金融",
       "icon": "DollarSign",
       "color": "#22C55E"
     },
-    "game-development": {
-      "label": "游戏开发",
-      "icon": "Gamepad2",
-      "color": "#A855F7"
-    },
-    "gis": {
-      "label": "地理信息",
-      "icon": "Map",
-      "color": "#14B8A6"
-    },
     "marketing": {
       "label": "市场营销",
       "icon": "Megaphone",
       "color": "#F97316"
-    },
-    "paid-media": {
-      "label": "付费媒体",
-      "icon": "Target",
-      "color": "#EAB308"
-    },
-    "product": {
-      "label": "产品",
-      "icon": "Box",
-      "color": "#D946EF"
     },
     "project-management": {
       "label": "项目管理",
