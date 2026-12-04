@@ -1,10 +1,4 @@
-import {
-  useState,
-  useCallback,
-  useEffect,
-  type ReactNode,
-  type SyntheticEvent,
-} from "react";
+import { useState, useCallback, useEffect, type ReactNode } from "react";
 import {
   Drawer,
   Form,
@@ -24,11 +18,9 @@ import {
   ChevronUp,
   Settings,
   Palette,
-  RefreshCw,
   KeyRound,
   ShieldCheck,
   SlidersHorizontal,
-  Compass,
 } from "lucide-react";
 import { useNavigate } from "react-router-dom";
 import { useTranslation } from "react-i18next";
@@ -43,13 +35,11 @@ import { apiErrorMessage } from "../utils/apiError";
 import { isSsoPopupMessage, openSsoPopup } from "../utils/ssoPopup";
 import { useUserRole } from "../hooks/useUserRole";
 import { useIsMobile } from "../hooks/useIsMobile";
-import AppVersionBadge from "./AppVersionBadge";
 import ThemeSwitcher from "./ThemeSwitcher";
 import PaletteSwitcher from "./PaletteSwitcher";
 import type { OctopUser } from "../api/modules/auth";
 import { useLayoutMode } from "../context/LayoutModeContext";
 import type { LayoutMode } from "../layouts/layoutModeStorage";
-import { userCan } from "../utils/permissions";
 import feishuIcon from "../assets/channels/feishu.svg";
 import dingtalkIcon from "../assets/channels/dingtalk.svg";
 import wecomIcon from "../assets/channels/wecom.svg";
@@ -89,8 +79,6 @@ interface AvatarDropdownProps {
   onBeforeOpenSettings?: () => void;
   /** Opens the sidebar layout editor. Omitted when that editor is unavailable. */
   onCustomizeNav?: () => void;
-  /** Reopens the welcome guide. Omitted when the guide is not mounted. */
-  onOpenOnboarding?: () => void;
 }
 
 export default function AvatarDropdown({
@@ -100,7 +88,6 @@ export default function AvatarDropdown({
   compact = false,
   onBeforeOpenSettings,
   onCustomizeNav,
-  onOpenOnboarding,
 }: AvatarDropdownProps) {
   const { t, i18n } = useTranslation();
   const navigate = useNavigate();
@@ -252,12 +239,6 @@ export default function AvatarDropdown({
     deferOpen(() => onCustomizeNav?.());
   };
 
-  const openOnboarding = () => {
-    setMenuOpen(false);
-    onBeforeOpenSettings?.();
-    deferOpen(() => onOpenOnboarding?.());
-  };
-
   const closeSettings = () => setSettingsOpen(false);
 
   useEffect(() => {
@@ -336,17 +317,6 @@ export default function AvatarDropdown({
         <ThemeSwitcher compact />
       </div>
 
-      {onOpenOnboarding ? (
-        <button
-          type="button"
-          className={styles.menuItem}
-          onClick={openOnboarding}
-        >
-          <Compass size={16} strokeWidth={1.8} />
-          <span>{t("account.onboarding")}</span>
-        </button>
-      ) : null}
-
       {onCustomizeNav ? (
         <button
           type="button"
@@ -367,20 +337,6 @@ export default function AvatarDropdown({
         <ShieldCheck size={16} strokeWidth={1.8} />
         <span>{t("account.security")}</span>
       </button>
-
-      {userCan(user, "update") && (
-        <button
-          type="button"
-          className={styles.menuItem}
-          onClick={() => {
-            setMenuOpen(false);
-            navigate("/admin/advanced?tab=updates");
-          }}
-        >
-          <RefreshCw size={16} strokeWidth={1.8} />
-          <span>{t("account.checkUpdates")}</span>
-        </button>
-      )}
 
       <Divider className={styles.menuDivider} />
 
@@ -670,10 +626,6 @@ export default function AvatarDropdown({
     </div>
   );
 
-  const stopUpgradeEvent = (event: SyntheticEvent) => {
-    event.stopPropagation();
-  };
-
   return (
     <>
       <div
@@ -695,19 +647,6 @@ export default function AvatarDropdown({
         >
           {triggerButton}
         </Popover>
-        {placement === "sidebar" ? (
-          <div
-            className={cx(
-              styles.accountUpgrade,
-              compact && styles.accountUpgradeCompact,
-            )}
-            onClick={stopUpgradeEvent}
-            onMouseDown={stopUpgradeEvent}
-            onPointerDown={stopUpgradeEvent}
-          >
-            <AppVersionBadge isMobile={isMobile} />
-          </div>
-        ) : null}
       </div>
 
       <Drawer

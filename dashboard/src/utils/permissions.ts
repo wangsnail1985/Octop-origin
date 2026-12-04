@@ -139,7 +139,6 @@ export const ADVANCED_TAB_PERMISSIONS = {
   observability: "observability",
   backup: "backup",
   https: "tls",
-  updates: "update",
   config: "app_config",
   captcha: "captcha",
   // Same gate as /api/settings/webauthn (require_permission("captcha")).

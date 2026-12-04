@@ -321,9 +321,6 @@
     "advancedSettings": "Advanced Settings",
     "embedding": "Embedding",
     "tokenUsage": "Token Usage",
-    "checkUpdates": "App Updates",
-    "newVersionBadge": "New version",
-    "newVersionBadgeShort": "NEW",
     "admin": "Admin",
     "adminUsers": "User Management",
     "adminSso": "Single sign-on",
@@ -4161,44 +4158,6 @@
       "sourceConfiguredDesc": "A third-party search provider is configured, so the built-in search is no longer loaded by default, avoiding multiple search tools being exposed to the model at once."
     },
     "update": {
-      "title": "Version & Updates",
-      "description": "Check for the latest release and upgrade in place; use the guide on the right for other install methods.",
-      "panelTitle": "Version upgrade",
-      "panelDesc": "Check for a new release and install it when supported. Restart the service after a successful upgrade.",
-      "stableOnlyLabel": "Stable releases only",
-      "stableOnlyHint": "Automatic checks do not remind you about alpha, beta, rc, or dev builds. You can still check and upgrade to a pre-release manually.",
-      "prereleaseBadge": "Pre-release",
-      "prereleaseHint": "v{{version}} is a pre-release test build.",
-      "prereleaseConfirmTitle": "Upgrade to a pre-release?",
-      "prereleaseConfirmBody": "v{{version}} is a test build and may be unstable. Upgrade anyway?",
-      "prereleaseConfirmCancel": "Cancel",
-      "currentVersion": "Current Version",
-      "latestVersion": "Latest Version",
-      "checkButton": "Check for Updates",
-      "upgradeButton": "Upgrade Now",
-      "later": "Later",
-      "shellConfirmTitle": "New version {{version}}",
-      "shellConfirmBody": "You are on {{current}}. The upgrade downloads an installer, then quits so the installer can replace the client. Your database, workspace, and settings are kept.",
-      "checking": "Checking...",
-      "upgrading": "Upgrading...",
-      "alreadyLatest": "You are on the latest version.",
-      "updateAvailable": "New version available",
-      "upgradeSuccess": "Upgrade completed!",
-      "upgradeFailed": "Upgrade failed",
-      "restartHint": "Please restart Coxwork for the update to take effect.",
-      "restartCommand": "Restart command",
-      "editableHint": "Development install detected. Use git pull to update.",
-      "networkError": "Could not reach update server. Check your network.",
-      "mirrorSource": "Version info served by mirror {{source}}; it may lag slightly behind pypi.org.",
-      "errors": {
-        "pypi_unreachable": "Could not reach PyPI. Check your network and try again."
-      },
-      "notChecked": "Not checked yet",
-      "stageStarting": "Starting...",
-      "stageDownloading": "Downloading...",
-      "stageInstalling": "Installing...",
-      "mirrorErrorsTitle": "Per-mirror details",
-      "manualUpgradeHint": "You can also run: octop update --verbose",
       "restartServiceBtn": "Restart Service",
       "restarting": "Restarting...",
       "restartingHint": "This typically takes 1-2 minutes. Please wait.",
@@ -4208,43 +4167,7 @@
       "restartSuccess": "Restarted successfully, refreshing...",
       "restartReadyHint": "Service is back online. Refreshing shortly.",
       "restartTimeout": "Restart timed out. Run manually: octop service restart",
-      "restartFailed": "Restart request failed. Check the service and try again.",
-      "releaseNotes": "Release Notes",
-      "shellManaged": "The desktop client is updated by its shell, which detects, downloads and installs the shell, frontend and bundled Python runtime as one release.",
-      "updateModalTitle": "New Version Available",
-      "guideTitle": "Update by install method",
-      "guideIntro": "If the one-click upgrade on the left is unavailable, pick the commands for your install method. Restart after upgrading; data stays in ~/.octop (or OCTOP_HOME).",
-      "guideDataNote": "Upgrades do not wipe local data: accounts, experts, chats and memory, skills, channels, and model settings live in the working directory. Reinstalling or updating the package keeps using that data.",
-      "guide": {
-        "ui": {
-          "title": "In-console upgrade",
-          "body": "Prefer Check for Updates and Upgrade Now on the left (package installs, not editable/source). In service mode you can Restart Service when done."
-        },
-        "installer": {
-          "title": "One-line installer",
-          "body": "If you used the official install script, re-run the same install command to upgrade in place (it reuses the environment and data under ~/.octop)."
-        },
-        "cli": {
-          "title": "CLI: octop update",
-          "body": "If the octop command is on your PATH (installer or managed venv), run:"
-        },
-        "pip": {
-          "title": "pip install",
-          "body": "If you installed into your own Python environment with pip:"
-        },
-        "source": {
-          "title": "From source",
-          "body": "For git / editable installs, in-page upgrade is disabled. Pull the latest code, build the dashboard, then reinstall:"
-        },
-        "docker": {
-          "title": "Docker",
-          "body": "Rebuild and restart the image, and keep the same data volume (~/.octop or octop-data) so nothing is lost:"
-        },
-        "restart": {
-          "title": "Restart after upgrade",
-          "body": "The new package only takes effect after the process restarts. Use the command that matches how you launched Coxwork:"
-        }
-      }
+      "restartFailed": "Restart request failed. Check the service and try again."
     },
     "webauthn": {
       "title": "Passkeys (WebAuthn)",
@@ -4516,7 +4439,6 @@
       "slate": "Slate",
       "custom": "Custom color"
     },
-    "versionUpdateAvailable": "v{{current}} installed — v{{latest}} is available. Click to open Updates.",
     "versionUpdateAvailableReadonly": "v{{current}} installed — v{{latest}} is available",
     "newVersionBadge": "New version",
     "betaBadge": "Beta",
@@ -4556,61 +4478,6 @@
     "disableFailed": "Failed to disable, please check your password",
     "logout": "Log out"
   },
-  "onboarding": {
-    "skip": "Skip",
-    "back": "Back",
-    "next": "Next",
-    "start": "Start the tour",
-    "later": "Maybe later",
-    "finish": "Finish",
-    "progress": "Step {{current}} of {{total}}",
-    "keyboardHint": "← → to move, Esc to exit",
-    "intro": {
-      "title": "Welcome to Coxwork",
-      "body": "Follow the tour through the pages below. Leave any time, and replay it later from Getting started in your account menu.",
-      "duration": "{{count}} steps, about a minute"
-    },
-    "done": {
-      "title": "You're all set",
-      "body": "You've seen the main building blocks. To replay the tour, open your account menu and choose Getting started.",
-      "chat": "Start chatting",
-      "experts": "Create your first expert"
-    },
-    "steps": {
-      "chat": {
-        "title": "Conversation",
-        "body": "This is where you chat with experts. Each expert is its own AI assistant with a persona, tools and memory, and every thread is saved.",
-        "tip": "Use the thread list on the left to jump back into earlier conversations."
-      },
-      "experts": {
-        "title": "Experts",
-        "body": "Create an expert in one click from a scenario template with its identity, persona and system prompt ready, or set one up from scratch.",
-        "tip": "Once it exists, chat with it from the Conversation page."
-      },
-      "models": {
-        "title": "Model Configuration",
-        "body": "Experts need a language model to work. Add model providers here (OpenAI-compatible APIs, local Ollama models and more) and pick a default model.",
-        "tip": "Enable at least one model so experts can reply.",
-        "bodyMember": "Your administrator connects the model providers, so you can use the models they made available.",
-        "tipMember": "Switch models from the model picker in the chat input."
-      },
-      "channels": {
-        "title": "Channels",
-        "body": "Connect experts to Feishu, WeCom, DingTalk, Telegram and other messaging apps, so you can talk to them where you already chat.",
-        "tip": "Some platforms let you create the bot by scanning a QR code."
-      },
-      "knowledgeBases": {
-        "title": "Knowledge Bases",
-        "body": "Upload documents to build a knowledge base that experts can search and cite in conversations.",
-        "tip": "You can share a knowledge base with other users on this instance."
-      },
-      "skillPackages": {
-        "title": "Skill Packages",
-        "body": "Skill packages bundle skills into reusable capabilities. Create or import one and mount it on an expert to use those skills.",
-        "tip": "One skill package can be mounted on several experts."
-      }
-    }
-  },
   "account": {
     "myAccount": "My Account",
     "settings": "Personal Settings",
@@ -4621,9 +4488,7 @@
     "languageHint": "Choose the console display language.",
     "themeLight": "Light",
     "themeDark": "Dark",
-    "onboarding": "Getting started",
     "helpBuilding": "Under construction",
-    "checkUpdates": "Check for Updates",
     "username": "Username",
     "role": "Role",
     "roleAdmin": "Administrator",
@@ -7627,9 +7492,6 @@
     "notePrivate": "private"
   },
   "pwa": {
-    "updateReady": "A new version is ready",
-    "updateNow": "Update now",
-    "later": "Later",
     "addToHomeScreen": "Add to Home Screen",
     "close": "Close",
     "installAsAppDesc": "Install Coxwork as an app for one-tap access anytime.",

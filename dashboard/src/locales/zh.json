@@ -321,9 +321,6 @@
     "advancedSettings": "高级设置",
     "embedding": "Embedding",
     "tokenUsage": "Token 统计",
-    "checkUpdates": "应用更新",
-    "newVersionBadge": "有新版本",
-    "newVersionBadgeShort": "新",
     "admin": "管理",
     "adminUsers": "用户管理",
     "adminSso": "单点登录",
@@ -4161,44 +4158,6 @@
       "sourceConfiguredDesc": "已配置第三方搜索服务，内置搜索默认不再加载，避免多个搜索工具同时暴露给模型。"
     },
     "update": {
-      "title": "版本与更新",
-      "description": "检查最新版本，一键升级 Coxwork；右侧可按安装方式查看完整升级说明。",
-      "panelTitle": "版本升级",
-      "panelDesc": "检查是否有新版本，并在支持时一键安装。更新完成后请重启服务。",
-      "stableOnlyLabel": "只更新稳定版",
-      "stableOnlyHint": "自动检查不会提醒测试版（alpha / beta / rc / dev）。仍可手动检查并升级到测试版。",
-      "prereleaseBadge": "测试版",
-      "prereleaseHint": "v{{version}} 是测试版本。",
-      "prereleaseConfirmTitle": "升级到测试版？",
-      "prereleaseConfirmBody": "v{{version}} 是测试版本，可能不稳定。确定要升级吗？",
-      "prereleaseConfirmCancel": "取消",
-      "currentVersion": "当前版本",
-      "latestVersion": "最新版本",
-      "checkButton": "检查更新",
-      "upgradeButton": "立即升级",
-      "later": "稍后",
-      "shellConfirmTitle": "发现新版本 {{version}}",
-      "shellConfirmBody": "当前版本 {{current}}。升级会下载安装包，然后退出并由安装程序替换客户端；数据库、工作区和配置都会保留。",
-      "checking": "正在检查...",
-      "upgrading": "正在升级...",
-      "alreadyLatest": "已是最新版本。",
-      "updateAvailable": "发现新版本",
-      "upgradeSuccess": "升级完成！",
-      "upgradeFailed": "升级失败",
-      "restartHint": "请重启 Coxwork 使更新生效。",
-      "restartCommand": "重启命令",
-      "editableHint": "检测到开发版安装，请使用 git pull 更新。",
-      "networkError": "无法连接更新服务器，请检查网络。",
-      "mirrorSource": "版本信息来自镜像 {{source}}，可能略滞后于官方源。",
-      "errors": {
-        "pypi_unreachable": "无法连接 PyPI，请检查网络后重试。"
-      },
-      "notChecked": "尚未检查",
-      "stageStarting": "启动中...",
-      "stageDownloading": "下载中...",
-      "stageInstalling": "安装中...",
-      "mirrorErrorsTitle": "各镜像详情",
-      "manualUpgradeHint": "也可手动运行：octop update --verbose",
       "restartServiceBtn": "重启服务",
       "restarting": "正在重启...",
       "restartingHint": "预计需要 1-2 分钟完成，请耐心等待",
@@ -4208,43 +4167,7 @@
       "restartSuccess": "重启成功，正在刷新页面...",
       "restartReadyHint": "服务已恢复，页面即将自动刷新。",
       "restartTimeout": "重启超时，请手动执行：octop service restart",
-      "restartFailed": "重启请求失败，请检查服务状态后重试",
-      "releaseNotes": "更新说明",
-      "shellManaged": "桌面客户端的更新由壳统一检测、下载并安装：壳、前端界面与内置 Python 运行时随同一版本一起发布。",
-      "updateModalTitle": "发现新版本",
-      "guideTitle": "按安装方式更新",
-      "guideIntro": "若不能使用左侧一键升级，请按你的安装方式选择下方命令。升级后请重启服务；配置与数据默认保留在 ~/.octop（或 OCTOP_HOME）。",
-      "guideDataNote": "升级不会清空本机数据：用户账号、专家、对话与记忆、技能、通道与模型配置等均保存在工作目录中，重新安装或更新软件本身即可继续使用。",
-      "guide": {
-        "ui": {
-          "title": "控制台一键升级",
-          "body": "优先使用左侧「检查更新」与「立即升级」（非源码/可编辑安装）。服务模式可在完成后点「重启服务」。"
-        },
-        "installer": {
-          "title": "一键安装脚本",
-          "body": "若你是用官方安装脚本装的，重新执行同一安装命令即可自动升级到最新版（会复用 ~/.octop 下的环境与数据）。"
-        },
-        "cli": {
-          "title": "CLI：octop update",
-          "body": "若命令行可直接使用 octop（安装脚本或 venv 布局），在终端执行："
-        },
-        "pip": {
-          "title": "pip 安装",
-          "body": "若你是用 pip 装到自己的 Python 环境，可升级包本身："
-        },
-        "source": {
-          "title": "源码安装",
-          "body": "从 Git 源码开发/editable 安装时，本页一键升级不可用。请拉取最新代码、构建控制台前端后重新安装到当前环境："
-        },
-        "docker": {
-          "title": "Docker",
-          "body": "Docker 部署请重新构建并启动镜像，并继续挂载原有数据卷（~/.octop 或 octop-data），避免丢数据："
-        },
-        "restart": {
-          "title": "升级后重启",
-          "body": "包更新完成后需要重启进程才生效。任选与你的启动方式匹配的命令："
-        }
-      }
+      "restartFailed": "重启请求失败，请检查服务状态后重试"
     },
     "webauthn": {
       "title": "通行密钥（WebAuthn）",
@@ -4516,7 +4439,6 @@
       "slate": "石墨",
       "custom": "自定义颜色"
     },
-    "versionUpdateAvailable": "当前 v{{current}}，新版本 v{{latest}} 可用，点击前往更新",
     "versionUpdateAvailableReadonly": "当前 v{{current}}，新版本 v{{latest}} 可用",
     "newVersionBadge": "有新版本",
     "betaBadge": "Beta",
@@ -4556,61 +4478,6 @@
     "disableFailed": "关闭失败，请检查密码是否正确",
     "logout": "退出登录"
   },
-  "onboarding": {
-    "skip": "跳过",
-    "back": "上一步",
-    "next": "下一步",
-    "start": "开始导览",
-    "later": "稍后再说",
-    "finish": "完成",
-    "progress": "第 {{current}} 步，共 {{total}} 步",
-    "keyboardHint": "← → 切换，Esc 退出",
-    "intro": {
-      "title": "欢迎使用 Coxwork",
-      "body": "跟着导览打开下面这些页面。随时可以退出，之后从左下角头像菜单的「新手引导」再看一遍。",
-      "duration": "共 {{count}} 步，约 1 分钟"
-    },
-    "done": {
-      "title": "导览完成",
-      "body": "核心功能都认识了。想再看一遍，点左下角头像，选「新手引导」。",
-      "chat": "开始对话",
-      "experts": "创建第一个专家"
-    },
-    "steps": {
-      "chat": {
-        "title": "对话",
-        "body": "这里是和专家聊天的地方。每位专家都是独立的 AI 助手，有自己的人设、工具和记忆，聊天记录按会话保存。",
-        "tip": "左侧会话列表可以随时切回之前的对话。"
-      },
-      "experts": {
-        "title": "专家",
-        "body": "用场景模板一键创建专家，模板预置了身份、人设和系统提示词；也可以从零开始配置。",
-        "tip": "新建专家后，回到「对话」页就能和它聊天。"
-      },
-      "models": {
-        "title": "模型配置",
-        "body": "专家要接入大模型才能工作。在这里添加模型服务商（OpenAI 兼容接口、Ollama 本地模型等），并选好默认模型。",
-        "tip": "至少启用一个模型，专家才能回复。",
-        "bodyMember": "模型服务由管理员统一接入，你可以直接使用他们开放的模型。",
-        "tipMember": "对话时在输入框的模型选择器里切换模型。"
-      },
-      "channels": {
-        "title": "通道",
-        "body": "把专家接入飞书、企业微信、钉钉、Telegram 等聊天工具，在平时用的聊天软件里直接和专家对话。",
-        "tip": "部分平台支持扫码一键创建机器人。"
-      },
-      "knowledgeBases": {
-        "title": "知识库",
-        "body": "上传文档建立知识库，专家在对话中可以检索并引用其中的内容。",
-        "tip": "知识库可以共享给同一实例的其他用户。"
-      },
-      "skillPackages": {
-        "title": "技能包",
-        "body": "技能包把一组技能打包成可复用的能力，创建或导入后挂载到专家上，专家就能使用这些技能。",
-        "tip": "一个技能包可以同时挂载到多位专家。"
-      }
-    }
-  },
   "account": {
     "myAccount": "我的账户",
     "settings": "个人设置",
@@ -4621,9 +4488,7 @@
     "languageHint": "选择界面显示语言。",
     "themeLight": "浅色",
     "themeDark": "深色",
-    "onboarding": "新手引导",
     "helpBuilding": "正在建设中",
-    "checkUpdates": "检查更新",
     "username": "用户名",
     "role": "角色",
     "roleAdmin": "管理员",
@@ -7627,9 +7492,6 @@
     "notePrivate": "仅本人可见"
   },
   "pwa": {
-    "updateReady": "新版本已就绪",
-    "updateNow": "立即更新",
-    "later": "稍后更新",
     "addToHomeScreen": "添加到主屏幕",
     "close": "关闭",
     "installAsAppDesc": "将 Coxwork 安装为 App，随时一键打开。",

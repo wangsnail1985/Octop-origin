@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 import { useLocation, useNavigate } from "react-router-dom";
 import { useTranslation } from "react-i18next";
 import type { TFunction } from "i18next";
@@ -8,9 +8,7 @@ import cx from "classnames";
 import { useTheme } from "../context/ThemeContext";
 import { useLayoutMode } from "../context/LayoutModeContext";
 import { useDesktopChromeStyle } from "../hooks/useDesktopChrome";
-import { useUserRole } from "../hooks/useUserRole";
 import { useCurrentUser, useSetCurrentUser } from "../hooks/useCurrentUser";
-import { useUpdateStatus } from "../hooks/useUpdateStatus";
 import { prefetchRoute } from "../routes/prefetch";
 import { useServerCapabilities } from "../hooks/useServerCapabilities";
 import { EXPAND_CHAT_RAIL_EVENT } from "../pages/Chat/chatRailEvents";
@@ -41,7 +39,6 @@ import {
 } from "./sidebarNav";
 import { sectionsFromLayout, type SidebarNavLayout } from "./sidebarNavLayout";
 import SidebarNavCustomizer from "./SidebarNavCustomizer";
-import OnboardingGuide from "../components/OnboardingGuide";
 import styles from "./Sidebar.module.less";
 import { typeSize } from "../utils/mobileTypeScale";
 
@@ -149,8 +146,6 @@ function NavItemButton({
   onToggleChatRail,
   showChatRailToggle,
   chatRailOpen,
-  role,
-  hasUpdate,
   t,
 }: {
   item: NavItem;
@@ -160,8 +155,6 @@ function NavItemButton({
   onToggleChatRail?: () => void;
   showChatRailToggle?: boolean;
   chatRailOpen?: boolean;
-  role: string | null;
-  hasUpdate: boolean;
   t: TFunction<"translation", undefined>;
 }) {
   const showToggle = Boolean(
@@ -228,11 +221,6 @@ function NavItemButton({
           }}
         >
           {t(item.labelKey)}
-          {item.key === "admin-advanced" && role === "admin" && hasUpdate ? (
-            <span className={styles.navUpdateBadge}>
-              {t("nav.newVersionBadge", "有新版本")}
-            </span>
-          ) : null}
           {item.badge && (
             <span
               className="nav-badge-new"
@@ -301,8 +289,6 @@ function NavList({
   hideHeaderIds?: ReadonlySet<string>;
 }) {
   const { t } = useTranslation();
-  const role = useUserRole();
-  const { hasUpdate } = useUpdateStatus();
   const navSections = sections.filter((section) => {
     if (sectionFilter === "primary") return !section.id;
     if (sectionFilter === "grouped") return Boolean(section.id);
@@ -351,8 +337,6 @@ function NavList({
                     onToggleChatRail={onToggleChatRail}
                     showChatRailToggle={showChatRailToggle}
                     chatRailOpen={chatRailOpen}
-                    role={role}
-                    hasUpdate={hasUpdate}
                     t={t}
                   />
                 ))}
@@ -395,8 +379,6 @@ function NavList({
                     onToggleChatRail={onToggleChatRail}
                     showChatRailToggle={showChatRailToggle}
                     chatRailOpen={chatRailOpen}
-                    role={role}
-                    hasUpdate={hasUpdate}
                     t={t}
                   />
                 ))}
@@ -420,10 +402,8 @@ export default function Sidebar({
   const location = useLocation();
   const { t } = useTranslation();
   const { isDark } = useTheme();
-  const role = useUserRole();
   const user = useCurrentUser();
   const setUser = useSetCurrentUser();
-  const { hasUpdate } = useUpdateStatus();
   const { mobileEnabled } = useServerCapabilities();
   const { layoutMode, minimalPane, setMinimalPane } = useLayoutMode();
   const isMinimal = layoutMode === "minimal";
@@ -437,8 +417,6 @@ export default function Sidebar({
   );
   const [savedLayout, setSavedLayout] = useState<SidebarNavLayout | null>(null);
   const [customizerOpen, setCustomizerOpen] = useState(false);
-  const [onboardingOpen, setOnboardingOpen] = useState(false);
-  const onboardingChecked = useRef(false);
   const navSections = useMemo(
     () => sectionsFromLayout(catalog, savedLayout),
     [catalog, savedLayout],
@@ -456,12 +434,6 @@ export default function Sidebar({
       .then((prefs) => {
         if (cancelled) return;
         setSavedLayout(prefs.sidebar_nav ?? null);
-        // Open the welcome guide once per session for users who have not
-        // finished or skipped it yet.
-        if (!onboardingChecked.current) {
-          onboardingChecked.current = true;
-          if (!prefs.onboarding_completed) setOnboardingOpen(true);
-        }
       })
       .catch(() => {
         /* keep the default nav */
@@ -581,7 +553,6 @@ export default function Sidebar({
         compact={isRailCollapsed}
         onBeforeOpenSettings={isMobile && !collapsed ? onToggle : undefined}
         onCustomizeNav={() => setCustomizerOpen(true)}
-        onOpenOnboarding={() => setOnboardingOpen(true)}
       />
     </div>
   );
@@ -593,13 +564,6 @@ export default function Sidebar({
       layout={savedLayout}
       onClose={() => setCustomizerOpen(false)}
       onSaved={setSavedLayout}
-    />
-  );
-
-  const onboarding = (
-    <OnboardingGuide
-      open={onboardingOpen}
-      onClose={() => setOnboardingOpen(false)}
     />
   );
 
@@ -646,8 +610,6 @@ export default function Sidebar({
       })}
       selectedKey={selectedKey}
       onNavigate={handleNavigate}
-      role={role}
-      hasUpdate={hasUpdate}
       t={t}
     />
   ) : (
@@ -672,8 +634,6 @@ export default function Sidebar({
             items={primaryItems}
             selectedKey={selectedKey}
             onNavigate={handleNavigate}
-            role={role}
-            hasUpdate={hasUpdate}
             t={t}
           />
           {paneToggle}
@@ -682,8 +642,6 @@ export default function Sidebar({
               items={groupedItems}
               selectedKey={selectedKey}
               onNavigate={handleNavigate}
-              role={role}
-              hasUpdate={hasUpdate}
               t={t}
             />
           ) : null}
@@ -827,7 +785,6 @@ export default function Sidebar({
         >
           {userFooter}
           {customizer}
-          {onboarding}
         </div>
       </div>
     );
@@ -914,7 +871,6 @@ export default function Sidebar({
 
         {userFooter}
         {customizer}
-        {onboarding}
       </div>
     </div>
   );

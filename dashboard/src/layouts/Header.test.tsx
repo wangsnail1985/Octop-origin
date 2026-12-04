@@ -9,10 +9,6 @@ vi.mock("../components/PwaInstallPrompt", () => ({
   default: () => null,
 }));
 
-vi.mock("../components/AppVersionBadge", () => ({
-  default: () => null,
-}));
-
 import Header from "./Header";
 
 describe("Header", () => {
