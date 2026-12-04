@@ -103,7 +103,7 @@ async def test_catalog_divisions(env: Any) -> None:
     r = await c.get("/api/subagent-catalog/divisions", headers=auth)
     assert r.status_code == 200, r.text
     rows = r.json()
-    assert len(rows) == 14
+    assert len(rows) == 12
     assert any(row["id"] == "design" and row["count"] > 0 for row in rows)
 
 

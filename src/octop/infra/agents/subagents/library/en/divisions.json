@@ -31,16 +31,6 @@
       "icon": "TrendingUp",
       "color": "#10B981"
     },
-    "security": {
-      "label": "Security",
-      "icon": "ShieldCheck",
-      "color": "#EF4444"
-    },
-    "spatial-computing": {
-      "label": "Spatial Computing",
-      "icon": "Boxes",
-      "color": "#06B6D4"
-    },
     "specialized": {
       "label": "Specialized",
       "icon": "Sparkles",

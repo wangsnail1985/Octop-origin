@@ -31,16 +31,6 @@
       "icon": "TrendingUp",
       "color": "#10B981"
     },
-    "security": {
-      "label": "安全",
-      "icon": "ShieldCheck",
-      "color": "#EF4444"
-    },
-    "spatial-computing": {
-      "label": "空间计算",
-      "icon": "Boxes",
-      "color": "#06B6D4"
-    },
     "specialized": {
       "label": "专项",
       "icon": "Sparkles",
