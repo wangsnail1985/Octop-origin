@@ -186470,7 +186470,7 @@ index bf167e6c..824fd1cd 100644
              onInsertSkillCommand={insertSkillCommand}
              availableExperts={availableExperts.filter(
 diff --git a/dashboard/src/pages/Chat/components/ChatInputActionsRow.tsx b/dashboard/src/pages/Chat/components/ChatInputActionsRow.tsx
-index 9ab02024..c0a93091 100644
+index 9ab02024..60efc416 100644
 --- a/dashboard/src/pages/Chat/components/ChatInputActionsRow.tsx
 +++ b/dashboard/src/pages/Chat/components/ChatInputActionsRow.tsx
 @@ -2,7 +2,7 @@ import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
@@ -186528,6 +186528,66 @@ index 9ab02024..c0a93091 100644
              content={
                <div className={styles.plusFlyout}>
                  {!isMobile || !compactPicker ? (
+@@ -1329,29 +1340,6 @@ export default function ChatInputActionsRow({
+             disabledHint={settingsLockedHint}
+           />
+         ) : null}
+-        {!useCompactControls && !managed && (
+-          <Popover
+-            trigger="click"
+-            placement="topLeft"
+-            open={shortcutOpen}
+-            onOpenChange={setShortcutOpen}
+-            overlayClassName={styles.skillPickerPopover}
+-            content={shortcutMenu}
+-          >
+-            <Tooltip
+-              title={t("shortcut.title", "快捷指令")}
+-              mouseEnterDelay={0.4}
+-            >
+-              <button
+-                className={styles.secondaryBtn}
+-                type="button"
+-                aria-label={t("shortcut.title", "快捷指令")}
+-              >
+-                <Zap size={16} />
+-              </button>
+-            </Tooltip>
+-          </Popover>
+-        )}
+         {!useCompactControls && (
+           <Popover
+             trigger="click"
+@@ -1397,6 +1385,29 @@ export default function ChatInputActionsRow({
+         </p>
+       ) : null}
+       <div className={styles.inputActions}>
++        {!useCompactControls && !managed && (
++          <Popover
++            trigger="click"
++            placement="topRight"
++            open={shortcutOpen}
++            onOpenChange={setShortcutOpen}
++            overlayClassName={styles.skillPickerPopover}
++            content={shortcutMenu}
++          >
++            <Tooltip
++              title={t("shortcut.title", "快捷指令")}
++              mouseEnterDelay={0.4}
++            >
++              <button
++                className={styles.secondaryBtn}
++                type="button"
++                aria-label={t("shortcut.title", "快捷指令")}
++              >
++                <Zap size={16} />
++              </button>
++            </Tooltip>
++          </Popover>
++        )}
+         {!managed && (
+           <ContextWindowRing
+             usedTokens={contextUsedTokens}
 @@ -1572,7 +1583,7 @@ export default function ChatInputActionsRow({
                  type="button"
                  aria-label={t("chat.queue.action")}
@@ -190794,7 +190854,7 @@ index c0c4db6c..e1f3f4c0 100644
          open={!!teamDrawer}
          mode={teamDrawer?.mode ?? "create"}
 diff --git a/dashboard/src/pages/KnowledgeBases/index.module.less b/dashboard/src/pages/KnowledgeBases/index.module.less
-index 5cafefdd..77279edf 100644
+index 5cafefdd..29cfdba7 100644
 --- a/dashboard/src/pages/KnowledgeBases/index.module.less
 +++ b/dashboard/src/pages/KnowledgeBases/index.module.less
 @@ -148,6 +148,57 @@
@@ -190855,19 +190915,40 @@ index 5cafefdd..77279edf 100644
  .switchLabel {
    display: inline-flex;
    align-items: center;
-@@ -318,7 +369,10 @@
+@@ -300,8 +351,7 @@
+   height: 100%;
+   min-height: 0;
+   overflow: hidden;
+-  border: 1px solid var(--fn-border-secondary);
+-  border-radius: var(--fn-radius-lg);
++  border-radius: 0;
+   background: var(--fn-bg-container);
+ }
+ 
+@@ -318,7 +368,9 @@
    width: var(--knowledge-bases-sidebar-width, 280px);
    min-height: 0;
    padding: 16px;
 -  background: var(--fn-bg-secondary);
-+  /* 与文档区边框一致 */
-+  border: 1px solid var(--fn-border-secondary);
-+  border-radius: var(--fn-radius-lg);
++  /* 与文档区之间仅保留一条分割线（收起列表时随面板一起卸载消失） */
++  border-right: 1px solid var(--fn-border-secondary);
 +  background: var(--fn-bg-container);
  }
  
  .listPanelHeader {
-@@ -408,7 +462,8 @@
+@@ -327,6 +379,11 @@
+   justify-content: space-between;
+   gap: 8px;
+   flex-shrink: 0;
++  min-height: 28px;
++  /* 与右侧文档工具栏折叠按钮同一水平中线：
++     左侧 16(padding) + 6(margin) + 14 = 36；
++     右侧 detail padding-top 16 + gridToolbar padding-top 4 + 32px 按钮行内 2px 居中 + 14 = 36。 */
++  margin-top: 6px;
+ }
+ 
+ .listPanelTitle {
+@@ -408,7 +465,8 @@
  .listName {
    display: flex;
    align-items: center;
@@ -190877,7 +190958,7 @@ index 5cafefdd..77279edf 100644
    min-width: 0;
    color: var(--fn-text-primary);
    font-weight: 600;
-@@ -429,7 +484,7 @@
+@@ -429,7 +487,7 @@
    flex-shrink: 0;
    width: 24px;
    height: 24px;
@@ -190886,7 +190967,7 @@ index 5cafefdd..77279edf 100644
    padding: 0;
    border: none;
    border-radius: 6px;
-@@ -446,6 +501,31 @@
+@@ -446,6 +504,31 @@
    }
  }
  
@@ -190918,7 +190999,7 @@ index 5cafefdd..77279edf 100644
  .listIcon {
    display: inline-flex;
    flex-shrink: 0;
-@@ -557,16 +637,6 @@
+@@ -557,16 +640,6 @@
    background: #e6f4ff;
  }
  
@@ -197765,10 +197846,10 @@ index 00000000..747100d0
 +> 《代码结构说明-1202》,逐条改动见《修改记录-1202》。
 diff --git "a/docs/\344\277\256\346\224\271\350\256\260\345\275\225-1202.md" "b/docs/\344\277\256\346\224\271\350\256\260\345\275\225-1202.md"
 new file mode 100644
-index 00000000..9ff57f0b
+index 00000000..dda5a5b5
 --- /dev/null
 +++ "b/docs/\344\277\256\346\224\271\350\256\260\345\275\225-1202.md"
-@@ -0,0 +1,378 @@
+@@ -0,0 +1,389 @@
 +# 青山政务智能体平台 — 修改记录
 +
 +> 版本:`qingshan-pre-finish` 前置整理版(2026-12-02)
@@ -198147,6 +198228,17 @@ index 00000000..9ff57f0b
 +**验证**：新增单测（admin 旁路通过 / 所属人通过 / 无关普通用户 404），
 +`tests/unit/agents` 全量 **922 passed**；API 实测：admin PATCH 小青携带 `BN60AP`
 +返回 200、admin 创建带该库的专家返回 201（修复前 404），验证专家已清理。
++
++### 12.9 知识库可见性管理员旁路与补丁更新（12-05 深夜）
++
++| Commit | 内容与理由 |
++|--------|------|
++| `46476ab7` | docs: 补记 12.8 九个提交并重生成全量补丁至 `0ccc14c0` |
++| `8a79a040` | **fix(knowledge): 知识库可见性校验增加管理员旁路**——修改理由：admin 保存/创建携带他人知识库的专家时，`validate_knowledge_base_ids` 按「操作者可见集」校验必失败（实测 admin 可见集只有 `test1`，而小青模板携带 test2 的 `BN60AP` → 404「未找到知识库或文档」toast 反复出现）；与全库 `assert_agent_owner` 的 admin 旁路约定一致，admin 管理他人专家不应被不可见资源拦截；普通用户与所属人语义不变（新增单测：admin 通过 / 所属人通过 / 无关用户 404） |
++| （本提交） | docs: §12.9 补记；全量补丁 `kb-modify.patch` 重生成（基线 `87999e0c` → `8a79a040`，`--binary`，926+ 文件，排除补丁自身，不含并行会话未提交 WIP） |
++
++验证：agents 全量 **922 passed**；API 实测 admin PATCH 小青携带 `BN60AP` 返回 200、
++创建带该库的专家返回 201（修复前 404），验证专家已删除。
 diff --git "a/docs/\350\257\204\344\274\260.md" "b/docs/\350\257\204\344\274\260.md"
 new file mode 100644
 index 00000000..87b2b837
