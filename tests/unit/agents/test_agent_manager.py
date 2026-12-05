@@ -3235,6 +3235,10 @@ async def test_restore_respects_runtime_capability_and_expert_scope(
     monkeypatch.setattr(MemoryMiddleware, "_arm_maintenance", lambda *a, **k: None)
     if legacy_runtime:
         monkeypatch.setattr(MemoryMiddleware, "pause_background", None, raising=False)
+    # Restore/slim operate on the agent's own store — agent-scope machinery.
+    # Pin it explicitly: the default scope is now "user" (per-account stores,
+    # built lazily per speaker, so the runtime has no construction-time Memory).
+    manager._repos.settings_repo.set("memory_scope", "agent")
     _seed_test_provider(manager)
     manager._harness_manager = HarnessAgentManager(
         providers=manager.providers.build_harness_configs(), log_dir=str(manager.paths.logs_dir)
