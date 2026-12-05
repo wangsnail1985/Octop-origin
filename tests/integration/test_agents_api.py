@@ -376,7 +376,7 @@ async def test_user_scope_memory_routes_to_user_store(env, tmp_path, monkeypatch
 
     scope = await c.get("/api/memory/scope", headers=auth)
     assert scope.status_code == 200
-    assert scope.json()["scope"] == "agent"
+    assert scope.json()["scope"] == "user"
 
     srv.services.settings_repo.set("memory_scope", "user")
     try:
@@ -453,30 +453,30 @@ async def test_memory_scope_settings_admin_only(env):
     c, srv, admin_auth = env
     before = await c.get("/api/settings/memory-scope", headers=admin_auth)
     assert before.status_code == 200
-    assert before.json()["scope"] == "agent"
+    assert before.json()["scope"] == "user"
 
     member = await create_user(c, admin_auth, username="scope-member")
     denied = await c.put(
         "/api/settings/memory-scope",
         headers=member,
-        json={"scope": "user"},
+        json={"scope": "agent"},
     )
     assert denied.status_code == 403
 
     switched = await c.put(
         "/api/settings/memory-scope",
         headers=admin_auth,
-        json={"scope": "user"},
+        json={"scope": "agent"},
     )
     assert switched.status_code == 200
-    assert switched.json()["scope"] == "user"
+    assert switched.json()["scope"] == "agent"
     try:
         visible = await c.get("/api/memory/scope", headers=member)
-        assert visible.json()["scope"] == "user"
+        assert visible.json()["scope"] == "agent"
     finally:
         restored = await c.put(
             "/api/settings/memory-scope",
             headers=admin_auth,
-            json={"scope": "agent"},
+            json={"scope": "user"},
         )
-        assert restored.json()["scope"] == "agent"
+        assert restored.json()["scope"] == "user"

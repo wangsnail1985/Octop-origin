@@ -24,9 +24,13 @@ USER_MEMORY_NAMESPACE_PREFIX = "user_"
 
 
 def resolve_memory_scope(settings_get: Callable[[str], Any]) -> str:
-    """Read the instance memory scope; anything but ``user`` means agent scope."""
+    """Read the instance memory scope.
+
+    Default is ``user``: one store per speaking account, experts hold no
+    memory of their own. Only an explicit ``agent`` keeps per-agent stores.
+    """
     raw = str(settings_get(MEMORY_SCOPE_KEY) or "").strip().lower()
-    return MEMORY_SCOPE_USER if raw == MEMORY_SCOPE_USER else MEMORY_SCOPE_AGENT
+    return MEMORY_SCOPE_AGENT if raw == MEMORY_SCOPE_AGENT else MEMORY_SCOPE_USER
 
 
 def memory_scope_harness_kwargs(

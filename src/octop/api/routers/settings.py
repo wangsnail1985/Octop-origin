@@ -64,10 +64,10 @@ async def get_timezone_settings(
 
 class MemoryScopeSettingsResponse(BaseModel):
     scope: Literal["agent", "user"] = Field(
-        default="agent",
+        default="user",
         description=(
-            "``agent``: structured memory belongs to each expert. ``user``: one store "
-            "per account; experts hold no memory and only read the speaker's store."
+            "``user`` (default): one store per account; experts hold no memory and only "
+            "read the speaker's store. ``agent``: structured memory belongs to each expert."
         ),
     )
 
