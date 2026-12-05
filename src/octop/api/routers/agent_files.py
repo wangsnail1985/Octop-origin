@@ -27,6 +27,11 @@ the v1 dashboard which only ever runs against ``local_shell``.
 
 ``MEMORY.md`` and ``USER.md`` are user-maintained documents exposed through
 owner-only ``memory/strong`` and ``memory/user`` endpoints, including stopped agents.
+
+With ``memory_scope=user`` these two documents live in the *account's* store
+directory (``{OCTOP_HOME}/users/<uid>/``): any authenticated user edits their own
+dossier through the agent URL, admins may target another account via ``as_user``,
+and the manual-review endpoints reconcile against that account's memory store.
 The full file is snapshotted once per session; edits apply to new sessions. ``HEARTBEAT.md`` uses
 the general workspace file endpoints.
 """
@@ -37,6 +42,7 @@ import asyncio
 import json
 import logging
 import re
+from pathlib import Path
 from typing import Any
 
 from fastapi import APIRouter, Depends, Response
@@ -52,6 +58,58 @@ from octop.infra.errors import ErrorCode, OctopError
 logger = logging.getLogger(__name__)
 
 router = APIRouter()
+
+_MANUAL_DOC_NAMES = ("USER.md", "MEMORY.md")
+_MANUAL_REVIEW_BATCH = 20
+
+_MANUAL_DOC_NAMES = ("USER.md", "MEMORY.md")
+
+
+def _user_scope(server: Any) -> bool:
+    """True when memory ownership follows the account (memory_scope=user)."""
+    settings_repo = getattr(getattr(server, "services", None), "settings_repo", None)
+    if settings_repo is None:
+        return False
+    from octop.infra.agents.memory.scope import (  # noqa: PLC0415
+        MEMORY_SCOPE_USER,
+        resolve_memory_scope,
+    )
+
+    return resolve_memory_scope(settings_repo.get) == MEMORY_SCOPE_USER
+
+
+def _target_user_id(user: Any, as_user: int | None) -> int:
+    """Account whose manual documents this request touches.
+
+    Non-admin ``as_user`` is ignored (never pivot to another account).
+    """
+    if as_user is not None and bool(getattr(user, "is_admin", False)):
+        return int(as_user)
+    return int(user.id)
+
+
+def _user_doc_path(server: Any, user_id: int, filename: str) -> Path:
+    """Manual dossier file in the user's own store directory."""
+    from octop.infra.utils.paths import PathLayout  # noqa: PLC0415
+
+    return PathLayout.from_env().root / "users" / str(user_id) / filename
+
+
+def _read_user_doc(server: Any, user_id: int, filename: str) -> str | None:
+    path = _user_doc_path(server, user_id, filename)
+    if not path.exists():
+        return None
+    return path.read_text(encoding="utf-8")
+
+
+def _write_user_doc(server: Any, user_id: int, filename: str, content: str) -> None:
+    path = _user_doc_path(server, user_id, filename)
+    try:
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.write_text(content, encoding="utf-8")
+    except OSError:
+        logger.warning("cannot write user doc %s", path, exc_info=True)
+        raise OctopError(ErrorCode.INTERNAL_ERROR, "cannot write manual document") from None
 
 
 class StrongMemoryBody(BaseModel):
@@ -86,6 +144,10 @@ async def get_strong_memory(
     user: Any = Depends(require_permission("memory")),
     server: Any = Depends(get_server),
 ) -> StrongMemoryFile:
+    if _user_scope(server):
+        uid = _target_user_id(user, as_user)
+        content = _read_user_doc(server, uid, "MEMORY.md")
+        return StrongMemoryFile(content=content or "", exists=content is not None)
     ws = await require_agent_workspace(
         agent_id, user=user, as_user=as_user, server=server, owner_only=True
     )
@@ -108,6 +170,10 @@ async def put_strong_memory(
     user: Any = Depends(require_permission("memory")),
     server: Any = Depends(get_server),
 ) -> StrongMemoryFile:
+    if _user_scope(server):
+        uid = _target_user_id(user, as_user)
+        _write_user_doc(server, uid, "MEMORY.md", body.content)
+        return StrongMemoryFile(content=body.content, exists=True)
     require_agent_owner_row(agent_id, user=user, as_user=as_user, server=server)
     await server.app_runtime.agent_registry.save_manual_memory_document(
         agent_id, "MEMORY.md", body.content
@@ -127,6 +193,10 @@ async def get_user_profile(
     user: Any = Depends(require_permission("memory")),
     server: Any = Depends(get_server),
 ) -> UserProfileFile:
+    if _user_scope(server):
+        uid = _target_user_id(user, as_user)
+        content = _read_user_doc(server, uid, "USER.md")
+        return UserProfileFile(content=content or "", exists=content is not None)
     ws = await require_agent_workspace(
         agent_id, user=user, as_user=as_user, server=server, owner_only=True
     )
@@ -149,6 +219,10 @@ async def put_user_profile(
     user: Any = Depends(require_permission("memory")),
     server: Any = Depends(get_server),
 ) -> UserProfileFile:
+    if _user_scope(server):
+        uid = _target_user_id(user, as_user)
+        _write_user_doc(server, uid, "USER.md", body.content)
+        return UserProfileFile(content=body.content, exists=True)
     require_agent_owner_row(agent_id, user=user, as_user=as_user, server=server)
     await server.app_runtime.agent_registry.save_manual_memory_document(
         agent_id, "USER.md", body.content
@@ -179,6 +253,19 @@ async def review_manual_memory(
     user: Any = Depends(require_permission("memory")),
     server: Any = Depends(get_server),
 ) -> ManualMemoryReview:
+    if _user_scope(server):
+        uid = _target_user_id(user, as_user)
+        documents = {name: _read_user_doc(server, uid, name) or "" for name in _MANUAL_DOC_NAMES}
+        result = await asyncio.to_thread(
+            call_memory_rpc,
+            agent_id=agent_id,
+            method="reconcile_manual_documents",
+            params={"documents": documents, "maxAtoms": _MANUAL_REVIEW_BATCH},
+            user=user,
+            as_user=as_user,
+            server=server,
+        )
+        return ManualMemoryReview.model_validate(result)
     require_agent_owner_row(agent_id, user=user, as_user=as_user, server=server)
     result = await server.app_runtime.agent_registry.review_manual_memory_documents(agent_id)
     return ManualMemoryReview.model_validate(result)
@@ -196,13 +283,17 @@ async def get_manual_memory_review(
     user: Any = Depends(require_permission("memory")),
     server: Any = Depends(get_server),
 ) -> ManualMemoryReview:
-    ws = await require_agent_workspace(
-        agent_id, user=user, as_user=as_user, server=server, owner_only=True
-    )
-    documents = {}
-    for filename in ("USER.md", "MEMORY.md"):
-        data = await ws.adownload_bytes(filename)
-        documents[filename] = data.decode("utf-8") if data is not None else ""
+    if _user_scope(server):
+        uid = _target_user_id(user, as_user)
+        documents = {name: _read_user_doc(server, uid, name) or "" for name in _MANUAL_DOC_NAMES}
+    else:
+        ws = await require_agent_workspace(
+            agent_id, user=user, as_user=as_user, server=server, owner_only=True
+        )
+        documents = {}
+        for filename in ("USER.md", "MEMORY.md"):
+            data = await ws.adownload_bytes(filename)
+            documents[filename] = data.decode("utf-8") if data is not None else ""
     result = await asyncio.to_thread(
         call_memory_rpc,
         agent_id=agent_id,

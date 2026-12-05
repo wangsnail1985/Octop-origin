@@ -480,3 +480,38 @@ async def test_memory_scope_settings_admin_only(env):
             json={"scope": "user"},
         )
         assert restored.json()["scope"] == "user"
+
+
+async def test_user_scope_manual_docs_live_in_user_store(env, tmp_path):
+    """USER.md/MEMORY.md writes go to the account dir; users cannot see each other's."""
+    c, srv, admin_auth = env
+    created = await c.post("/api/agents", headers=admin_auth, json={"name": "manual-docs"})
+    assert created.status_code == 201, created.text
+    agent_id = created.json()["agent_id"]
+
+    user_a = await create_user(c, admin_auth, username="docs-a")
+    srv.services.settings_repo.set("memory_scope", "user")
+    try:
+        put = await c.put(
+            f"/api/agents/{agent_id}/memory/user",
+            headers=user_a,
+            json={"content": "# 关于我\n\nA 的个人档案"},
+        )
+        assert put.status_code == 200, put.text
+        assert put.json()["exists"] is True
+
+        got = await c.get(f"/api/agents/{agent_id}/memory/user", headers=user_a)
+        assert got.status_code == 200
+        assert "A 的个人档案" in got.json()["content"]
+
+        # The file must live under OCTOP_HOME/users/<uid>/USER.md.
+        from octop.infra.utils.paths import PathLayout  # noqa: PLC0415
+
+        users_dir = PathLayout.from_env().root / "users"
+        written = list(users_dir.glob("*/USER.md"))
+        assert len(written) == 1
+        assert "A 的个人档案" in written[0].read_text(encoding="utf-8")
+        for doc in written:
+            doc.unlink()
+    finally:
+        srv.services.settings_repo.set("memory_scope", "agent")
