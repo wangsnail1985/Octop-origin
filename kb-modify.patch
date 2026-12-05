@@ -197579,6 +197579,19 @@ index 7cff9007..04846951 100644
        verify: async () => true,
        stopSidecar: async () => {
          // §6.3 step 1 — refuse new API admissions, then ask Python to exit.
+diff --git a/docs/adr/003-skill-package-kb-pg-storage.md b/docs/adr/003-skill-package-kb-pg-storage.md
+index fb8e4016..d2da7380 100644
+--- a/docs/adr/003-skill-package-kb-pg-storage.md
++++ b/docs/adr/003-skill-package-kb-pg-storage.md
+@@ -42,7 +42,7 @@
+ 
+ ### 4. PG 文件存储：复用 PostgresBackend 形态，分表隔离
+ 
+-不新造 zip 整包或平行 bytea 协议。技能包源、知识库原文均按 harness [`PostgresBackend`](../../../octop-harness/src/octop_harness/backends/postgres.py) 的方式入库（`path` + `content` JSONB 等），并与专家 workspace 表隔离，例如：
++不新造 zip 整包或平行 bytea 协议。技能包源、知识库原文均按 harness `PostgresBackend`（合并仓库根 `src/octop_harness/backends/postgres.py`）的方式入库（`path` + `content` JSONB 等），并与专家 workspace 表隔离，例如：
+ 
+ - `public.skill_package_files`
+ - `public.knowledge_files`
 diff --git a/docs/configuration.md b/docs/configuration.md
 index 69c339b2..da4066af 100644
 --- a/docs/configuration.md
@@ -198260,10 +198273,10 @@ index d7a71c5c..66f1b80b 100644
  - 全部在 `~/.octop/`：
 diff --git "a/docs/\344\273\243\347\240\201\347\273\223\346\236\204\350\257\264\346\230\216-1202.md" "b/docs/\344\273\243\347\240\201\347\273\223\346\236\204\350\257\264\346\230\216-1202.md"
 new file mode 100644
-index 00000000..55ae6018
+index 00000000..8bfbab5d
 --- /dev/null
 +++ "b/docs/\344\273\243\347\240\201\347\273\223\346\236\204\350\257\264\346\230\216-1202.md"
-@@ -0,0 +1,110 @@
+@@ -0,0 +1,168 @@
 +# 青山政务智能体平台 — 代码结构说明
 +
 +> 版本:`qingshan-pre-finish` 前置整理版(2026-12-02)
@@ -198374,6 +198387,64 @@ index 00000000..55ae6018
 +| C7 | `knowledge_bases` 重建索引 | 存量库需手动重建才有锚点/树 | 已在《使用说明-1202》§5.6 明确升级步骤，后续可按需增加启动检测提醒 |
 +| C8 | `kb-modify.patch` | 历史补丁归档 | 已保留于 git 历史 `bcabd5cc`，工作区精简为 4 份正式文档 |
 +| C9 | 工作区防呆 | 创建/更新专家时校验工作区位于 `root_dir` 内 | **已完善**：`workspace_outside_local_root()` 判定 + 创建严格拦截（`WORKSPACE_OUTSIDE_BACKEND_ROOT`）+ 更新自动重映射 + 前端只读自动路径提示 |
++
++
++## 6. 增量:12-03 ~ 12-05 结构变化(合并仓库)
++
++> 本文 §1–§5 写于 2026-12-02。之后仓库结构发生两件大事:**合并仓库**与**账号级记忆**。本节补记,便于 AI 与新人直接对齐现状。
++
++### 6.1 合并仓库布局(最重要)
++
++本分支(`octop-qingshan-kb`)现在以 **git subtree** 形式并入合并仓库 `qingshan-1205`,前缀为 `Octop-origin/`:
++
++```
++qingshan-1205/                 合并仓库根 = octop-harness 包根
++├─ AGENTS.md                   AI 导航总图(仓库地图/命名陷阱/生成物/红线)
++├─ pyproject.toml              octop-harness 包
++├─ src/octop_harness/          harness 源码
++├─ tests/                      harness 测试
++├─ docs/                       跨包文档(INDEX.md、记忆模块说明.md、plans/、upstream/)
++├─ else/                       无法归类的文件(见 else/README.md)
++├─ .octop-data/                运行数据(OCTOP_HOME 指向这里,已 gitignore)
++└─ Octop-origin/               ← 本分支(subtree 锚点,内部结构不变)
++```
++
++因此本文所有路径在合并仓库中都要加 `Octop-origin/` 前缀。合并仓库根的 `AGENTS.md` 是**导航总图**,本分支根的 `AGENTS.md` 是应用侧协作规范,两者不冲突。
++
++同步方式:`git fetch octop-origin octop-qingshan-kb && git merge -X subtree=Octop-origin FETCH_HEAD`;
++全量补丁重生成:`git diff 87999e0c HEAD:Octop-origin --binary -- ':(exclude)kb-modify.patch' > Octop-origin/kb-modify.patch`。
++
++### 6.2 账号级记忆(`memory_scope=user`,默认)
++
++记忆归属从「每个专家一份」改为「每个用户账号一份」。落点变化:
++
++| 侧 | 位置 | 变化 |
++|----|------|------|
++| harness | `src/octop_harness/memory/`、`middleware/memory.py`、`middleware/memory_dossier.py`、`builtin/tools/memory_tools.py` | 运行时召回/捕获/提炼,新增说话人解析与手动档案中间件。**fork 有未发布 WIP,应用仍 pin `v1.0.11-qingshan.3`** |
++| 应用 | `src/octop/infra/agents/memory/`(`scope.py`/`slim.py`/`thread_cleanup.py`)、`api/common/memory_client.py`、`api/routers/memory_portable.py` | 作用域开关、说话人解析、记忆接口、删除用户时清理 |
++| 前端 | `dashboard/src/pages/Agent/Memory/` | 概览/存储/设置/专家栏;user 作用域下隐藏专家级入口 |
++| 文档 | 合并仓库根 `docs/记忆模块说明.md` | **现状权威说明**;方案见同目录 `账号级记忆改造方案.md`,流水见 `修改记录-1202.md` §10–12 |
++
++### 6.3 知识库与界面定制
++
++- 知识库可见性校验增加**管理员旁路**(`infra/knowledge/` 可见性判定);
++- 知识库页:去大区域外边框、库内无文档/无知识库空状态改为 `emptyDocsState`、支持的文件说明移到底部页脚、目录树选中态改「透明背景 + 1px 品牌色描边」(`dashboard/src/pages/KnowledgeBases/`);
++- 头像选择器 `ResourceAvatarPicker` 改紧凑横排(`dashboard/src/components/AvatarPicker/`,共享组件,专家/团队/管理员/桥接/技能包同步变化);
++- 聊天输入区快捷指令按钮移至上下文占用环左侧(`dashboard/src/pages/Chat/`);
++- 空文档提示文案 `knowledgeBases.emptyDocumentsDesc` → 「做好知识库，开启效率办公」(`dashboard/src/locales/zh.json`)。
++
++### 6.4 技能与市场
++
++- 技能页移除专家选择下拉(四个页签均为用户/实例级);
++- 用户级技能库导出改为**账号级**(按 slug 跨自有专家工作区查找打包);
++- 技能市场本地化 100 个免密钥技能并断开 SkillHub。
++
++### 6.5 工程与文档
++
++- 合并仓库根新增 `AGENTS.md`、`docs/INDEX.md`、`docs/plans/结构梳理计划-v3.md`、`docs/upstream/octop-harness/README.md`;
++- 根 `PKG-INFO` 移入 `else/`;根 `.gitignore` 扩充(`.zcode/`、`.octop-data/`、`.venv/`、`node_modules/` 等);
++- 运行数据从 `Octop-origin/.octop-data` 迁到合并仓库根 `.octop-data`;
++- `docs/adr/003` 中指向 harness 源码的相对链接改为合并仓库根路径表述(原链接依赖已删除的同级 clone 布局)。
 diff --git "a/docs/\344\275\277\347\224\250\350\257\264\346\230\216-1202.md" "b/docs/\344\275\277\347\224\250\350\257\264\346\230\216-1202.md"
 new file mode 100644
 index 00000000..747100d0
@@ -198600,10 +198671,10 @@ index 00000000..747100d0
 +> 《代码结构说明-1202》,逐条改动见《修改记录-1202》。
 diff --git "a/docs/\344\277\256\346\224\271\350\256\260\345\275\225-1202.md" "b/docs/\344\277\256\346\224\271\350\256\260\345\275\225-1202.md"
 new file mode 100644
-index 00000000..b7f7746f
+index 00000000..11810a95
 --- /dev/null
 +++ "b/docs/\344\277\256\346\224\271\350\256\260\345\275\225-1202.md"
-@@ -0,0 +1,397 @@
+@@ -0,0 +1,423 @@
 +# 青山政务智能体平台 — 修改记录
 +
 +> 版本:`qingshan-pre-finish` 前置整理版(2026-12-02)
@@ -199001,6 +199072,32 @@ index 00000000..b7f7746f
 +| `31c6ab21` | feat(ui): 聊天输入区**快捷指令按钮移至右侧上下文占用环左侧**——修改理由：快捷指令为高频入口，按用户要求与收发主操作区聚拢；弹出方向同步 `topLeft` → `topRight`（按钮贴右缘后菜单向左展开，与圆环弹层一致，避免溢出视口）；显示条件不变（桌面宽度且非托管专家，窄屏仍折叠进「更多工具」）。验证：ChatInputActionsRow 组件测试 **19 passed**、`tsc -b`、生产构建、浏览器实测（DOM 顺序与坐标确认按钮位于圆环左侧，菜单完整在视口内） |
 +| `8bc8ca37` | feat(ui): 知识库页**去大区域外边框、左右两区仅保留一条分割线**——修改理由：原 `.layout` 与 `.baseList` 各自带边框视觉冗余（用户要求扁平化）；`.baseList` 仅留 `border-right: 1px` 作列表区/文档区分割线（收起列表时面板条件渲染卸载，分割线随之消失，不留孤线）；`.listPanelHeader` `margin-top` 5px → 6px 补偿去边框后的 1px 偏移，维持与右侧文档工具栏折叠按钮同一水平中线。验证：生产构建 + 浏览器实测（`.layout` 边框 `0px none`、aside 仅右 1px、左右工具栏中线偏差 **0**、截图确认） |
 +| （本提交） | docs: §12.10 补记；全量补丁 `kb-modify.patch` 重生成（基线 `87999e0c` → `8bc8ca37`，`--binary`，928 文件，`:(exclude)kb-modify.patch` 排除补丁自身，不含并行会话未提交 WIP——吉祥物新图 `coxwork-mascot-peek.webp` → `octop-mascot-peek.webp` 改名为并行会话进行中工作，未入本次提交与补丁） |
++
++### 12.11 知识库页与头像选择器对齐校级知识库样式（12-05）
++
++| Commit | 内容与理由 |
++|--------|------|
++| `ce8eaad8` | feat(knowledge): **知识库页空状态/文件说明/目录树选中态与头像选择器对齐校级知识库**——以校级知识库项目（kb-octop-1130）为视觉基准逐字移植。①**头像选择器**（`ResourceAvatarPicker`+less）：上下堆叠（预览+上传按钮+提示行+「示例图标」标签+44px 图标）→ 紧凑横排（预览左、7 列 aspect-ratio 图标网格右、20px 图标），无照片预览改品牌色浅底 plain 样式，上传入口改为网格末尾虚线方块（保留 5MB/类型校验与移除链接）；共享组件，专家/团队/管理员用户/桥接设置/技能包同步一致。②**库内无文档空状态**：吉祥物+三步引导卡片 → `emptyDocsState`（FileStack 圆形图标+标题+提示+上传/新建按钮），只读库提示与按钮条件（loading/文档上限禁用）保留。③**「还没有知识库」列表空状态**：同款 `emptyDocsState` + 单「新建」按钮。④**支持的文件说明**：顶部路径行（单行省略+tooltip）→ 文档区底部页脚 `uploadHintFooter`（`margin-top:auto` 吸底、居中、可换行）。⑤**目录树选中态**：品牌色 12% 背景填充 → 透明背景 + 1px 品牌色描边（用户要求「只加粗边框不改背景」，参考描边按钮 hover）；期间修正选择器前缀 `ant-tree-*` → `octop-tree-*`（`App.tsx` `prefixCls="octop"`，旧前缀规则从未命中，背景实际来自 antd 主题运行时注入的默认选中色）。⑥**空文档提示文案**：`emptyDocumentsDesc` → 「做好知识库，开启效率办公」（用户指定）。理由总纲：以校级知识库统一知识库模块视觉与文案。验证：`tsc -b`+生产构建通过；构建产物 CSS 类哈希与校级知识库运行时 DOM 完全一致（`emptyDocsState__6rQjJ`/`emptyDocsIcon__oSdh3`/`emptyDocsTitle__hqng5`/`emptyDocsHint__Jdgq-`/`emptyDocsActions__75MGf`/`uploadHintFooter__73-bV` 六项）；目录树选中规则以 `octop-tree-` 前缀确认入产物（`background:transparent!important;border-color:var(--fn-color-brand)!important`）；浏览器逐项实测 |
++| （本提交） | docs: §12.11 补记；全量补丁 `kb-modify.patch` 重生成（基线 `87999e0c` → `ce8eaad8`，`--binary`，`:(exclude)kb-modify.patch` 排除补丁自身，不含并行会话未提交 WIP——后端 memory/gateway/users、harness 侧及 `dashboard/src/locales/en.json` 的账号级记忆相关改动为并行会话进行中工作，未入本次提交与补丁） |
++
++
++### 12.12 合并仓库结构梳理（12-05）
++
++仓库结构梳理第一批，完整计划与实测数据见合并仓库根 `docs/plans/结构梳理计划-v3.md`。
++原则：**一个仓库、两个包、一套导航、每类产物一份事实源**；`Octop-origin/` 作为 subtree 锚点，内部目录结构一律不动。
++
++| 位置 | 内容与理由 |
++|------|-----------|
++| kb 分支（本提交） | docs: ①`docs/adr/003` 指向 harness 源码的相对链接改为合并仓库根路径表述——原链接 `../../../octop-harness/src/...` 依赖已删除的同级 clone 布局，在合并仓库中必然失效；②`docs/代码结构说明-1202.md` 追加「§6 增量：12-03~12-05 结构变化」，补齐合并仓库布局、账号级记忆落点、知识库/界面/技能定制落点；③本节 §12.12；④全量补丁 `kb-modify.patch` 重生成（基线 `87999e0c`，`--binary`，`:(exclude)kb-modify.patch` 排除自身，不含并行会话未提交 WIP） |
++| 合并仓库 `main` | chore(structure): 仓库根由 `octop-harness/` 上提到工作区根（`HEAD` 与 4365 个跟踪文件不变，`git status` 与基线逐行一致）；运行数据 `Octop-origin/.octop-data` → 合并仓库根 `.octop-data`；根 `.gitignore` 扩充；新建 `else/`（规则 + 登记表）并 `git mv PKG-INFO else/PKG-INFO`；新增根 `AGENTS.md`（AI 导航总图）与 `docs/INDEX.md`（文档地图）；根 `README.md` 改写为合并项目总览，上游 harness README 归档到 `docs/upstream/octop-harness/README.md`；`docs/记忆模块说明.md` 纳入版本控制；计划归档到 `docs/plans/` |
++
++**理由（为什么不合并两个 Python 包）**：全仓库哈希比对显示，跨包字节相同的文件只有 21 组，全部是 provider logo、LICENSE 与空 `__init__.py`——**没有实质重复代码**。真正的重复是副本：venv 里 6.6MB 的 harness 副本（应用实际执行的就是它）、54MB 前端构建产物、`.octop-data` 里 124 个运行时技能副本。而 `octop-harness` 是被 pin 的库（有 tag、有版本、靠它升级回滚），`octop` 是产品，合成一个包会毁掉 pin 与升级能力。因此本次只统一导航与事实源，不动包边界。
++
++**验证**：环境重建（删除 `.venv` 后 `python -m uv sync`；`dashboard` 执行 `npm ci`）；以 `OCTOP_HOME` 指向合并仓库根 `.octop-data` 启动后 `/api/setup/status` 返回 `setup_required:false`、`database_driver:sqlite`、`wizard_password_path` 指向新根目录；SPA `GET /` 返回 200；前端生产构建通过（1m11s），产物写入 `Octop-origin/src/octop/dashboard`，未产生新的跟踪改动。
++
++**明确不做**：①`Octop-origin/` 内部目录重排（subtree 锚点 + Makefile/vite/CI/helm/fnos 自根相对路径）；②harness 本地 editable 化（前置是账号级记忆 WIP 提交并打 `v1.0.11-qingshan.4`，否则应用会跑未审代码）；③`kb-modify.patch` 迁入 `else/` 或改为不提交（待 P2 决定）。
++
++**遗留**：并行会话的账号级记忆 WIP（harness 5 改 2 新 + 应用 33 改 + 合并仓库根 `tests/` 2 个文件 + 本文件 §11.8）仍未提交，按既有约定不纳入本次提交与补丁。
 diff --git "a/docs/\350\257\204\344\274\260.md" "b/docs/\350\257\204\344\274\260.md"
 new file mode 100644
 index 00000000..87b2b837
