@@ -21,7 +21,7 @@ dependencies = [
     "apscheduler>=3.10,<4",
     "argon2-cffi>=23.1",
     "pyjwt>=2.8",
-    "octop-harness[all] @ git+https://github.com/wangsnail1985/octop-harness@v1.0.11-qingshan.2",
+    "octop-harness[all] @ git+https://github.com/wangsnail1985/octop-harness@v1.0.11-qingshan.3",
     "octop-memory>=1.0.5",
     "lark-oapi>=1.7.3",
     "octop-gateway>=1.0.4",
