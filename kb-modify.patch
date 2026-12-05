@@ -175198,6 +175198,437 @@ index 79991fba..737d9c4e 100644
      </>
    );
  }
+diff --git a/dashboard/src/components/AvatarPicker/AvatarPicker.module.less b/dashboard/src/components/AvatarPicker/AvatarPicker.module.less
+index 6dec82ce..a06e534e 100644
+--- a/dashboard/src/components/AvatarPicker/AvatarPicker.module.less
++++ b/dashboard/src/components/AvatarPicker/AvatarPicker.module.less
+@@ -5,11 +5,12 @@
+ 
+ .picker {
+   display: flex;
+-  flex-direction: column;
+-  gap: 12px;
++  flex-direction: row;
++  align-items: center;
++  gap: 14px;
+   /* Spacing comes from the wrapping Form.Item — avoid double gap. */
+   margin-bottom: 0;
+-  padding: 12px;
++  padding: 12px 14px;
+   border: 1px solid var(--fn-card-border-normal);
+   border-radius: 14px;
+   background: var(--fn-bg-primary);
+@@ -17,13 +18,18 @@
+ 
+ .pickerHead {
+   display: flex;
++  flex-direction: column;
+   align-items: center;
+-  gap: 12px;
++  justify-content: center;
++  gap: 6px;
++  flex-shrink: 0;
++  padding-right: 14px;
++  border-right: 1px solid var(--fn-border-secondary);
+ }
+ 
+ .preview {
+-  width: 56px;
+-  height: 56px;
++  width: 60px;
++  height: 60px;
+   border-radius: 16px;
+   display: inline-flex;
+   align-items: center;
+@@ -38,11 +44,24 @@
+   }
+ 
+   svg {
+-    width: 26px;
+-    height: 26px;
++    width: 28px;
++    height: 28px;
+   }
+ }
+ 
++.previewPlain {
++  color: var(--fn-color-brand, #1570ef);
++  background: color-mix(in srgb, var(--fn-color-brand, #1570ef) 10%, transparent);
++  border: 1px solid color-mix(in srgb, var(--fn-color-brand, #1570ef) 24%, transparent);
++}
++
++.removeBtn {
++  height: auto !important;
++  padding: 0 !important;
++  font-size: 12px !important;
++  line-height: 1.4 !important;
++}
++
+ .previewLarge {
+   width: 64px;
+   height: 64px;
+@@ -65,41 +84,29 @@
+   display: block;
+ }
+ 
+-.actions {
+-  display: flex;
+-  flex-wrap: wrap;
+-  align-items: center;
+-  gap: 8px;
+-  min-width: 0;
+-}
+-
+-.hint {
+-  color: var(--fn-text-tertiary);
+-  font-size: 12px;
+-}
+-
+-.presetLabel {
+-  font-size: 12px;
+-  color: var(--fn-text-tertiary);
+-}
+-
+ .presetGrid {
+-  display: flex;
+-  flex-wrap: wrap;
+-  gap: 8px;
++  flex: 1;
++  min-width: 0;
++  display: grid;
++  grid-template-columns: repeat(7, minmax(0, 1fr));
++  gap: 6px;
+ }
+ 
+ .preset {
+   width: 36px;
+   height: 36px;
+   border-radius: 10px;
+-  border: 2px solid transparent;
++  border: 1.5px solid transparent;
+   display: inline-flex;
+   align-items: center;
+   justify-content: center;
+   padding: 0;
+   cursor: pointer;
+   background: transparent;
++  transition:
++    background 0.15s ease,
++    border-color 0.15s ease,
++    color 0.15s ease;
+ 
+   svg {
+     width: 18px;
+@@ -128,24 +135,61 @@
+ .presetActive {
+   border-color: var(--fn-color-brand, #1570ef);
+   box-shadow: 0 0 0 2px
+-    color-mix(in srgb, var(--fn-color-brand, #1570ef) 24%, transparent);
++    color-mix(in srgb, var(--fn-color-brand, #1570ef) 20%, transparent);
+ }
+ 
+ .presetPlain {
+-  width: 44px;
+-  height: 44px;
+-  border-radius: 12px;
++  width: 100%;
++  height: auto;
++  aspect-ratio: 1;
++  border-radius: 10px;
+   background: transparent;
+   color: var(--fn-text-secondary);
+   overflow: hidden;
+ 
+   svg {
+-    width: 22px;
+-    height: 22px;
++    width: 20px;
++    height: 20px;
++  }
++
++  &:hover:not(:disabled) {
++    background: var(--fn-bg-hover);
++    color: var(--fn-text-primary);
+   }
+ 
+   &.presetActive {
+-    background: transparent;
++    background: color-mix(in srgb, var(--fn-color-brand, #1570ef) 10%, transparent);
++    color: var(--fn-color-brand, #1570ef);
++  }
++}
++
++.presetUpload {
++  border-color: var(--fn-border-secondary);
++  border-style: dashed;
++
++  &:hover:not(:disabled) {
++    border-color: var(--fn-color-brand, #1570ef);
+     color: var(--fn-color-brand, #1570ef);
+   }
++
++  &.presetActive {
++    border-style: solid;
++    border-color: var(--fn-color-brand, #1570ef);
++  }
++}
++
++@media (max-width: 480px) {
++  .picker {
++    flex-direction: column;
++    align-items: stretch;
++  }
++
++  .pickerHead {
++    flex-direction: row;
++    justify-content: flex-start;
++    padding-right: 0;
++    padding-bottom: 10px;
++    border-right: none;
++    border-bottom: 1px solid var(--fn-border-secondary);
++  }
+ }
+diff --git a/dashboard/src/components/AvatarPicker/ResourceAvatarPicker.tsx b/dashboard/src/components/AvatarPicker/ResourceAvatarPicker.tsx
+index 2d8c4ad0..8da5e821 100644
+--- a/dashboard/src/components/AvatarPicker/ResourceAvatarPicker.tsx
++++ b/dashboard/src/components/AvatarPicker/ResourceAvatarPicker.tsx
+@@ -1,6 +1,6 @@
+ import { useEffect, useRef, useState, type ReactNode } from "react";
+ import { Button } from "antd";
+-import { ImagePlus } from "lucide-react";
++import { Plus } from "lucide-react";
+ import { useTranslation } from "react-i18next";
+ import cx from "classnames";
+ import { message } from "@/utils/antdMessage";
+@@ -65,6 +65,29 @@ export function ResourceAvatarPicker({
+     setLocalPreview(next);
+   };
+ 
++  const handleUploadClick = () => {
++    if (!onPick) return;
++    void pickImageFile().then(async (file) => {
++      if (!file) return;
++      const err = validateAvatarFile(file, t);
++      if (err) {
++        message.error(err);
++        return;
++      }
++      replaceLocalPreview(URL.createObjectURL(file));
++      try {
++        await onPick(file);
++      } catch {
++        replaceLocalPreview(null);
++      }
++    });
++  };
++
++  const canUpload = Boolean(allowUpload && onPick);
++  const uploadLabel = hasPhoto
++    ? t("experts.avatarChange")
++    : t("experts.avatarUpload");
++
+   return (
+     <div className={styles.picker}>
+       <div className={styles.pickerHead}>
+@@ -80,109 +103,99 @@ export function ResourceAvatarPicker({
+             icon={presetId}
+             presets={presets}
+             large={previewLarge}
++            className={cx(!hasPhoto && styles.previewPlain)}
+           />
+         )}
+-        {allowUpload && onPick ? (
+-          <div className={styles.actions}>
+-            <Button
+-              size="small"
+-              icon={<ImagePlus size={14} />}
+-              disabled={disabled}
+-              onClick={() => {
+-                void pickImageFile().then(async (file) => {
+-                  if (!file) return;
+-                  const err = validateAvatarFile(file, t);
+-                  if (err) {
+-                    message.error(err);
+-                    return;
+-                  }
+-                  replaceLocalPreview(URL.createObjectURL(file));
+-                  try {
+-                    await onPick(file);
+-                  } catch {
+-                    replaceLocalPreview(null);
+-                  }
+-                });
+-              }}
+-            >
+-              {hasPhoto ? t("experts.avatarChange") : t("experts.avatarUpload")}
+-            </Button>
+-            {hasPhoto && onRemove ? (
+-              <Button
+-                size="small"
+-                disabled={disabled}
+-                onClick={() => {
+-                  replaceLocalPreview(null);
+-                  void Promise.resolve(onRemove()).catch(() => undefined);
+-                }}
+-              >
+-                {t("experts.avatarRemove")}
+-              </Button>
+-            ) : null}
+-            <span className={styles.hint}>{t("experts.avatarHint")}</span>
+-          </div>
++        {canUpload && hasPhoto && onRemove ? (
++          <Button
++            type="link"
++            size="small"
++            className={styles.removeBtn}
++            disabled={disabled}
++            onClick={() => {
++              replaceLocalPreview(null);
++              void Promise.resolve(onRemove()).catch(() => undefined);
++            }}
++          >
++            {t("experts.avatarRemove")}
++          </Button>
+         ) : null}
+       </div>
+-      {presets.length > 0 && onSelectPreset ? (
+-        <>
+-          <div className={styles.presetLabel}>
+-            {t("adminUsers.avatarSamples")}
+-          </div>
+-          <div className={styles.presetGrid}>
+-            {presets.map((preset, index) => {
+-              const selected =
+-                !hasPhoto &&
+-                (index === 0
+-                  ? !presetId || presetId === preset.id
+-                  : presetId === preset.id);
+-              const label =
+-                index === 0
+-                  ? t("adminUsers.avatarDefault")
+-                  : preset.labelKey
+-                  ? t(preset.labelKey)
+-                  : preset.label ?? preset.id;
+-              const portrait = Boolean(preset.src);
+-              const plain =
+-                preset.tone === "plain" || (!portrait && !preset.bg);
+-              const PresetIcon = preset.Icon;
+-              return (
+-                <button
+-                  key={preset.id}
+-                  type="button"
+-                  className={cx(
+-                    styles.preset,
+-                    plain && styles.presetPlain,
+-                    portrait && styles.presetPortrait,
+-                    selected && styles.presetActive,
+-                  )}
+-                  style={
+-                    plain || portrait
+-                      ? undefined
+-                      : { background: preset.bg, color: preset.fg }
+-                  }
+-                  disabled={disabled}
+-                  aria-pressed={selected}
+-                  aria-label={label}
+-                  title={label}
+-                  onClick={() => {
+-                    replaceLocalPreview(null);
+-                    void Promise.resolve(
+-                      onSelectPreset(index === 0 ? null : preset.id),
+-                    ).catch(() => undefined);
+-                  }}
+-                >
+-                  {renderPreset ? (
+-                    renderPreset({ preset, index, selected })
+-                  ) : portrait ? (
+-                    <img src={preset.src} alt="" />
+-                  ) : PresetIcon ? (
+-                    <PresetIcon size={plain ? 22 : 18} />
+-                  ) : null}
+-                </button>
+-              );
+-            })}
+-          </div>
+-        </>
++      {(presets.length > 0 && onSelectPreset) || canUpload ? (
++        <div className={styles.presetGrid}>
++          {onSelectPreset
++            ? presets.map((preset, index) => {
++                const selected =
++                  !hasPhoto &&
++                  (index === 0
++                    ? !presetId || presetId === preset.id
++                    : presetId === preset.id);
++                const label =
++                  index === 0
++                    ? t("adminUsers.avatarDefault")
++                    : preset.labelKey
++                    ? t(preset.labelKey)
++                    : preset.label ?? preset.id;
++                const portrait = Boolean(preset.src);
++                const plain =
++                  preset.tone === "plain" || (!portrait && !preset.bg);
++                const PresetIcon = preset.Icon;
++                return (
++                  <button
++                    key={preset.id}
++                    type="button"
++                    className={cx(
++                      styles.preset,
++                      plain && styles.presetPlain,
++                      portrait && styles.presetPortrait,
++                      selected && styles.presetActive,
++                    )}
++                    style={
++                      plain || portrait
++                        ? undefined
++                        : { background: preset.bg, color: preset.fg }
++                    }
++                    disabled={disabled}
++                    aria-pressed={selected}
++                    aria-label={label}
++                    title={label}
++                    onClick={() => {
++                      replaceLocalPreview(null);
++                      void Promise.resolve(
++                        onSelectPreset(index === 0 ? null : preset.id),
++                      ).catch(() => undefined);
++                    }}
++                  >
++                    {renderPreset ? (
++                      renderPreset({ preset, index, selected })
++                    ) : portrait ? (
++                      <img src={preset.src} alt="" />
++                    ) : PresetIcon ? (
++                      <PresetIcon size={plain ? 20 : 18} />
++                    ) : null}
++                  </button>
++                );
++              })
++            : null}
++          {canUpload ? (
++            <button
++              type="button"
++              className={cx(
++                styles.preset,
++                styles.presetPlain,
++                styles.presetUpload,
++                hasPhoto && styles.presetActive,
++              )}
++              disabled={disabled}
++              aria-pressed={hasPhoto}
++              aria-label={uploadLabel}
++              title={uploadLabel}
++              onClick={handleUploadClick}
++            >
++              <Plus size={20} />
++            </button>
++          ) : null}
++        </div>
+       ) : null}
+     </div>
+   );
 diff --git a/dashboard/src/components/AvatarPicker/presets/user.ts b/dashboard/src/components/AvatarPicker/presets/user.ts
 index e621cca0..13428039 100644
 --- a/dashboard/src/components/AvatarPicker/presets/user.ts
@@ -179348,7 +179779,7 @@ index 7a70650a..ed87635e 100644
      "menuActionInstall": "Install",
      "installApp": "Install app",
 diff --git a/dashboard/src/locales/zh.json b/dashboard/src/locales/zh.json
-index 3c969f0d..ea42985c 100644
+index 3c969f0d..ecc5b4ac 100644
 --- a/dashboard/src/locales/zh.json
 +++ b/dashboard/src/locales/zh.json
 @@ -1,6 +1,6 @@
@@ -179491,6 +179922,15 @@ index 3c969f0d..ea42985c 100644
      "viewTable": "表格",
      "updatedAt": "更新时间",
      "rebuildDocument": "重建索引",
+@@ -602,7 +608,7 @@
+     "emptyDocuments": "暂无文档",
+     "emptyDocumentsDropHint": "暂无文档 — 拖拽文件到此处，或点击「上传」",
+     "emptyDocumentsTitle": "这个知识库还没有文档",
+-    "emptyDocumentsDesc": "上传后会建立索引。对话时专家可以检索引用，不必把全文放进上下文。",
++    "emptyDocumentsDesc": "做好知识库，开启效率办公",
+     "emptyDocumentsReadonlyDesc": "文档由知识库所有者上传。完成索引后，对话里就能检索引用。",
+     "emptyDocumentsStepUpload": "上传文件",
+     "emptyDocumentsStepUploadDetail": "拖到本页，或点击「上传」。支持文本、表格、PDF 和演示文稿。",
 @@ -732,14 +738,21 @@
      "graphModelLabel": "抽取模型",
      "graphNoProviders": "暂无可用的对话模型提供商",
@@ -190854,7 +191294,7 @@ index c0c4db6c..e1f3f4c0 100644
          open={!!teamDrawer}
          mode={teamDrawer?.mode ?? "create"}
 diff --git a/dashboard/src/pages/KnowledgeBases/index.module.less b/dashboard/src/pages/KnowledgeBases/index.module.less
-index 5cafefdd..29cfdba7 100644
+index 5cafefdd..cb114ea4 100644
 --- a/dashboard/src/pages/KnowledgeBases/index.module.less
 +++ b/dashboard/src/pages/KnowledgeBases/index.module.less
 @@ -148,6 +148,57 @@
@@ -191016,8 +191456,116 @@ index 5cafefdd..29cfdba7 100644
  .splitDividerCollapsed {
    width: 0;
    margin: 0;
+@@ -787,29 +860,29 @@
+     width: 14px;
+   }
+ 
+-  :global(.ant-tree-node-content-wrapper) {
++  :global(.octop-tree-node-content-wrapper) {
+     display: inline-flex;
+     align-items: center;
+     min-width: 0;
+     min-height: 28px;
+     padding-inline: 6px;
++    border: 1px solid transparent;
+     border-radius: 6px;
+     line-height: 28px;
+-    transition: background 0.15s ease;
++    transition:
++      background 0.15s ease,
++      border-color 0.15s ease;
+   }
+ 
+-  :global(.ant-tree-node-content-wrapper:hover) {
++  :global(.octop-tree-node-content-wrapper:hover) {
+     background: var(--fn-bg-hover);
+   }
+ 
+-  :global(.ant-tree-node-content-wrapper.ant-tree-node-selected),
+-  :global(.ant-tree-node-content-wrapper.ant-tree-node-selected:hover) {
+-    background: color-mix(
+-      in srgb,
+-      var(--fn-color-brand) 12%,
+-      transparent
+-    ) !important;
+-    color: var(--fn-text-primary);
++  :global(.octop-tree-node-content-wrapper.octop-tree-node-selected),
++  :global(.octop-tree-node-content-wrapper.octop-tree-node-selected:hover) {
++    background: transparent !important;
++    border-color: var(--fn-color-brand) !important;
++    color: var(--fn-text-primary) !important;
+   }
+ 
+   :global(.ant-tree-title) {
+@@ -955,14 +1028,17 @@
+   white-space: nowrap;
+ }
+ 
+-.uploadHint {
++/* Upload hint pinned to the bottom of the docs pane. */
++.uploadHintFooter {
+   display: block;
+-  flex: 1 1 auto;
++  width: 100%;
++  flex: none;
++  margin-top: auto;
+   min-width: 0;
+-  margin: 0 0 0 auto;
++  padding-top: 8px;
+   font-size: 12px;
+   line-height: 1.5;
+-  text-align: right;
++  text-align: center;
+ }
+ 
+ .docsCount {
+@@ -1003,6 +1079,44 @@
+   flex: 1;
+ }
+ 
++.emptyDocsState {
++  display: flex;
++  flex-direction: column;
++  align-items: center;
++  justify-content: center;
++  gap: 12px;
++  padding: 72px 24px;
++  text-align: center;
++}
++
++.emptyDocsIcon {
++  display: flex;
++  align-items: center;
++  justify-content: center;
++  width: 72px;
++  height: 72px;
++  border-radius: 50%;
++  background: var(--fn-bg-secondary, rgba(127, 127, 127, 0.08));
++  color: var(--fn-text-tertiary, var(--ant-color-text-tertiary, #999));
++}
++
++.emptyDocsTitle {
++  font-size: 15px;
++  font-weight: 500;
++  color: var(--fn-text-primary, var(--ant-color-text, #333));
++}
++
++.emptyDocsHint {
++  font-size: 13px;
++  color: var(--fn-text-secondary, var(--ant-color-text-secondary, #888));
++  margin-bottom: 8px;
++}
++
++.emptyDocsActions {
++  display: flex;
++  gap: 8px;
++}
++
+ .docCardGrid {
+   display: grid;
+   grid-template-columns: repeat(auto-fill, minmax(min(260px, 100%), 1fr));
 diff --git a/dashboard/src/pages/KnowledgeBases/index.tsx b/dashboard/src/pages/KnowledgeBases/index.tsx
-index 40cd9636..bcc1f5cb 100644
+index 40cd9636..7aab9b6a 100644
 --- a/dashboard/src/pages/KnowledgeBases/index.tsx
 +++ b/dashboard/src/pages/KnowledgeBases/index.tsx
 @@ -12,7 +12,6 @@ import {
@@ -191037,7 +191585,7 @@ index 40cd9636..bcc1f5cb 100644
  import type { InputRef } from "antd/es/input";
  import { ResizableTable } from "@/components/ResizableTable";
  import {
-@@ -42,6 +41,8 @@ import {
+@@ -42,9 +41,12 @@ import {
    Check,
    ChevronLeft,
    ChevronRight,
@@ -191046,7 +191594,11 @@ index 40cd9636..bcc1f5cb 100644
    Download,
    Eye,
    FilePlus,
-@@ -55,14 +56,12 @@ import {
++  FileStack,
+   FileUp,
+   Folder,
+   FolderInput,
+@@ -55,14 +57,12 @@ import {
    Maximize2,
    MessageSquarePlus,
    Minimize2,
@@ -191061,7 +191613,7 @@ index 40cd9636..bcc1f5cb 100644
    Trash2,
    Waypoints,
    X,
-@@ -96,7 +95,6 @@ import DocumentPreviewCore from "../../components/DocumentPreviewCore";
+@@ -96,7 +96,6 @@ import DocumentPreviewCore from "../../components/DocumentPreviewCore";
  import DocumentPreviewLoading from "../../components/DocumentPreviewLoading";
  import Markdown from "../../components/Markdown";
  import StreamSetupGuide from "../../components/StreamSetupGuide/StreamSetupGuide";
@@ -191069,7 +191621,7 @@ index 40cd9636..bcc1f5cb 100644
  import {
    ResourceVisibilityFields,
    ResourceVisibilityGate,
-@@ -170,6 +168,9 @@ type BaseFormValues = {
+@@ -170,6 +169,9 @@ type BaseFormValues = {
  type DocsViewMode = "card" | "table";
  const DOCS_VIEW_STORAGE_KEY = "octop:knowledge-bases-docs-view";
  
@@ -191079,7 +191631,7 @@ index 40cd9636..bcc1f5cb 100644
  const BASE_DOCUMENT_TYPES =
    ".md,.markdown,.txt,.rst,.html,.htm,.json,.jsonl,.yaml,.yml,.csv,.tsv,.pdf,.doc,.wps,.docx,.pptx,.xls,.xlsx,.xlsm";
  const OCR_DOCUMENT_TYPES = ".png,.jpg,.jpeg,.webp";
-@@ -179,6 +180,12 @@ function loadDocsViewMode(): DocsViewMode {
+@@ -179,6 +181,12 @@ function loadDocsViewMode(): DocsViewMode {
    return stored === "table" ? "table" : "card";
  }
  
@@ -191092,7 +191644,7 @@ index 40cd9636..bcc1f5cb 100644
  function documentStatusColor(status: KnowledgeDocument["status"]) {
    if (status === "ready") return "success";
    if (status === "failed") return "error";
-@@ -350,6 +357,8 @@ export default function KnowledgeBasesPage() {
+@@ -350,6 +358,8 @@ export default function KnowledgeBasesPage() {
    const [loading, setLoading] = useState(true);
    const [detailLoading, setDetailLoading] = useState(false);
    const [refreshing, setRefreshing] = useState(false);
@@ -191101,7 +191653,7 @@ index 40cd9636..bcc1f5cb 100644
    const [mobilePane, setMobilePane] = useState<"list" | "detail">("list");
    const [baseDrawerOpen, setBaseDrawerOpen] = useState(false);
    const [editingBaseId, setEditingBaseId] = useState<string | null>(null);
-@@ -379,6 +388,9 @@ export default function KnowledgeBasesPage() {
+@@ -379,6 +389,9 @@ export default function KnowledgeBasesPage() {
    const [graphProviders, setGraphProviders] = useState<
      KnowledgeGraphOptions["remote"]
    >([]);
@@ -191111,7 +191663,7 @@ index 40cd9636..bcc1f5cb 100644
    const [graphOpen, setGraphOpen] = useState(false);
    const [ocrRemoteProviders, setOcrRemoteProviders] = useState<
      {
-@@ -732,11 +744,7 @@ export default function KnowledgeBasesPage() {
+@@ -732,11 +745,7 @@ export default function KnowledgeBasesPage() {
    const dragDepthRef = useRef(0);
    const [dragActive, setDragActive] = useState(false);
    const detailRequestGate = useRef(createDetailRequestGate());
@@ -191124,7 +191676,7 @@ index 40cd9636..bcc1f5cb 100644
      min: 220,
      max: 480,
      defaultSize: 280,
-@@ -1318,49 +1326,6 @@ export default function KnowledgeBasesPage() {
+@@ -1318,49 +1327,6 @@ export default function KnowledgeBasesPage() {
      navigate("/chat", { state: { attachKnowledgeBaseId: base.id } });
    };
  
@@ -191174,7 +191726,7 @@ index 40cd9636..bcc1f5cb 100644
    // A probe describes one model; drop it as soon as the draft points elsewhere.
    useEffect(() => {
      setOnnxProbe(null);
-@@ -1413,6 +1378,9 @@ export default function KnowledgeBasesPage() {
+@@ -1413,6 +1379,9 @@ export default function KnowledgeBasesPage() {
      if (graphEnabledDraft && (!graphProviderId || !graphModel)) {
        return;
      }
@@ -191184,7 +191736,7 @@ index 40cd9636..bcc1f5cb 100644
      if (
        featureBackend === "onnx" &&
        !catalog.find((model) => model.id === featureModel)?.downloaded
-@@ -1460,6 +1428,8 @@ export default function KnowledgeBasesPage() {
+@@ -1460,6 +1429,8 @@ export default function KnowledgeBasesPage() {
          graph_enabled: graphEnabledDraft,
          graph_provider_id: graphProviderId ?? "",
          graph_model: graphModel ?? "",
@@ -191193,7 +191745,7 @@ index 40cd9636..bcc1f5cb 100644
        });
        setCapability(next);
        setFeatureModalOpen(false);
-@@ -1492,6 +1462,10 @@ export default function KnowledgeBasesPage() {
+@@ -1492,6 +1463,10 @@ export default function KnowledgeBasesPage() {
      setGraphEnabledDraft(Boolean(capability?.graph?.enabled));
      setGraphProviderId(capability?.graph?.provider_id || undefined);
      setGraphModel(capability?.graph?.model || undefined);
@@ -191204,7 +191756,61 @@ index 40cd9636..bcc1f5cb 100644
      setFeatureModalOpen(true);
      void (async () => {
        const options = await loadEmbeddingOptions(false);
-@@ -2408,7 +2382,6 @@ export default function KnowledgeBasesPage() {
+@@ -2375,40 +2350,32 @@ export default function KnowledgeBasesPage() {
+         </div>
+       ) : showEmptyGuide ? (
+         <div className={emptyLayoutClassName}>
+-          <StreamSetupGuide
+-            className={styles.emptyGuide}
+-            wide
+-            plain
+-            icon={setupMascot}
+-            title={t("knowledgeBases.emptyGuideTitle")}
+-            description={t("knowledgeBases.emptyGuideDesc")}
+-            steps={[
+-              {
+-                label: t("knowledgeBases.emptyGuideStepWhat"),
+-                detail: t("knowledgeBases.emptyGuideStepWhatDetail"),
+-              },
+-              {
+-                label: t("knowledgeBases.emptyGuideStepHow"),
+-                detail: t("knowledgeBases.emptyGuideStepHowDetail"),
+-              },
+-              {
+-                label: t("knowledgeBases.emptyGuideStepShare"),
+-                detail: t("knowledgeBases.emptyGuideStepShareDetail"),
+-              },
+-            ]}
+-            primaryAction={{
+-              label: t("knowledgeBases.create"),
+-              onClick: openCreate,
+-              icon: <Plus size={14} />,
+-              disabled: atBaseLimit,
+-            }}
+-          />
++          <div className={styles.emptyDocsState}>
++            <div className={styles.emptyDocsIcon}>
++              <FileStack size={36} strokeWidth={1.5} />
++            </div>
++            <div className={styles.emptyDocsTitle}>
++              {t("knowledgeBases.emptyGuideTitle")}
++            </div>
++            <div className={styles.emptyDocsHint}>
++              {t(
++                "knowledgeBases.emptyDocsHint",
++                "上传文档建立索引,支持拖拽到本页上传。",
++              )}
++            </div>
++            <Button
++              icon={<Plus size={14} />}
++              onClick={openCreate}
++              disabled={atBaseLimit}
++            >
++              {t("knowledgeBases.create")}
++            </Button>
++          </div>
+         </div>
+       ) : (
          <div
            className={cx(
              styles.layout,
@@ -191212,7 +191818,7 @@ index 40cd9636..bcc1f5cb 100644
              isMobile && styles.layoutMobile,
            )}
            style={
-@@ -2420,31 +2393,111 @@ export default function KnowledgeBasesPage() {
+@@ -2420,31 +2387,111 @@ export default function KnowledgeBasesPage() {
            {showListPanel ? (
              <aside className={styles.baseList}>
                <div className={styles.listPanelHeader}>
@@ -191344,7 +191950,7 @@ index 40cd9636..bcc1f5cb 100644
                ) : (
                  <List
                    className={styles.list}
-@@ -2493,34 +2546,54 @@ export default function KnowledgeBasesPage() {
+@@ -2493,34 +2540,54 @@ export default function KnowledgeBasesPage() {
                              owned
                              ownerName={formatKnowledgeOwner(base)}
                            />
@@ -191422,7 +192028,7 @@ index 40cd9636..bcc1f5cb 100644
                            ) : null}
                          </div>
                          <Tooltip
-@@ -2547,11 +2620,14 @@ export default function KnowledgeBasesPage() {
+@@ -2547,11 +2614,14 @@ export default function KnowledgeBasesPage() {
                              })}
                            </span>
                            <div className={styles.listMetaEnd}>
@@ -191440,7 +192046,7 @@ index 40cd9636..bcc1f5cb 100644
                              {base.default_open ? (
                                <div className={styles.listMetaBadges}>
                                  <span
-@@ -2573,53 +2649,6 @@ export default function KnowledgeBasesPage() {
+@@ -2573,53 +2643,6 @@ export default function KnowledgeBasesPage() {
                )}
              </aside>
            ) : null}
@@ -191494,7 +192100,7 @@ index 40cd9636..bcc1f5cb 100644
            {showDetailPane ? (
              <section className={styles.detail}>
                {detailLoading ? (
-@@ -2682,16 +2711,38 @@ export default function KnowledgeBasesPage() {
+@@ -2682,16 +2705,38 @@ export default function KnowledgeBasesPage() {
                          >
                            <ChevronLeft size={18} />
                          </button>
@@ -191539,7 +192145,155 @@ index 40cd9636..bcc1f5cb 100644
                          {folderCrumbs.map((seg, index) => {
                            const isLast = index === folderCrumbs.length - 1;
                            return (
-@@ -3941,7 +3992,11 @@ export default function KnowledgeBasesPage() {
+@@ -2828,24 +2873,6 @@ export default function KnowledgeBasesPage() {
+                             max: documentCap,
+                           })}
+                     </span>
+-                    {canWriteSelected ? (
+-                      <Typography.Text
+-                        type="secondary"
+-                        className={styles.uploadHint}
+-                        ellipsis={{ tooltip: true }}
+-                      >
+-                        {t(
+-                          capability?.ocr?.usable
+-                            ? "knowledgeBases.uploadHintOcr"
+-                            : "knowledgeBases.uploadHint",
+-                          {
+-                            sizeMb: Math.round(
+-                              limits.max_document_bytes / (1024 * 1024),
+-                            ),
+-                          },
+-                        )}
+-                      </Typography.Text>
+-                    ) : null}
+                   </div>
+                   <div
+                     className={cx(
+@@ -2968,66 +2995,39 @@ export default function KnowledgeBasesPage() {
+                       ) : null}
+                       {folderEntries.length === 0 ? (
+                         !currentFolder && documents.length === 0 ? (
+-                          <StreamSetupGuide
+-                            className={styles.emptyGuide}
+-                            wide
+-                            plain
+-                            icon={<OctopEmptyMascot />}
+-                            title={t("knowledgeBases.emptyDocumentsTitle")}
+-                            description={
+-                              canWriteSelected
++                          <div className={styles.emptyDocsState}>
++                            <div className={styles.emptyDocsIcon}>
++                              <FileStack size={36} strokeWidth={1.5} />
++                            </div>
++                            <div className={styles.emptyDocsTitle}>
++                              {t("knowledgeBases.emptyDocumentsTitle")}
++                            </div>
++                            <div className={styles.emptyDocsHint}>
++                              {canWriteSelected
+                                 ? t("knowledgeBases.emptyDocumentsDesc")
+-                                : t("knowledgeBases.emptyDocumentsReadonlyDesc")
+-                            }
+-                            steps={[
+-                              {
+-                                label: t(
+-                                  "knowledgeBases.emptyDocumentsStepUpload",
+-                                ),
+-                                detail: t(
+-                                  "knowledgeBases.emptyDocumentsStepUploadDetail",
+-                                ),
+-                              },
+-                              {
+-                                label: t(
+-                                  "knowledgeBases.emptyDocumentsStepWrite",
+-                                ),
+-                                detail: t(
+-                                  "knowledgeBases.emptyDocumentsStepWriteDetail",
+-                                ),
+-                              },
+-                              {
+-                                label: t(
+-                                  "knowledgeBases.emptyDocumentsStepUse",
+-                                ),
+-                                detail: t(
+-                                  "knowledgeBases.emptyDocumentsStepUseDetail",
+-                                ),
+-                              },
+-                            ]}
+-                            primaryAction={
+-                              canWriteSelected
+-                                ? {
+-                                    label: t("knowledgeBases.upload"),
+-                                    onClick: () => uploadRef.current?.click(),
+-                                    icon: <FileUp size={14} />,
+-                                    loading: uploadingThisBase,
+-                                    disabled: isAtDocumentLimit || uploadBusy,
+-                                  }
+-                                : undefined
+-                            }
+-                            secondaryAction={
+-                              canWriteSelected
+-                                ? {
+-                                    label: t("knowledgeBases.createFile"),
+-                                    onClick: openCreateTextDocument,
+-                                    icon: <FilePlus size={14} />,
+-                                    type: "default",
+-                                    disabled: isAtDocumentLimit,
+-                                  }
+-                                : undefined
+-                            }
+-                          />
++                                : t("knowledgeBases.emptyDocumentsReadonlyDesc")}
++                            </div>
++                            {canWriteSelected ? (
++                              <div className={styles.emptyDocsActions}>
++                                <Button
++                                  type="primary"
++                                  icon={<FileUp size={14} />}
++                                  loading={uploadingThisBase}
++                                  disabled={isAtDocumentLimit || uploadBusy}
++                                  onClick={() => uploadRef.current?.click()}
++                                >
++                                  {t("knowledgeBases.upload")}
++                                </Button>
++                                <Button
++                                  icon={<FilePlus size={14} />}
++                                  disabled={isAtDocumentLimit}
++                                  onClick={openCreateTextDocument}
++                                >
++                                  {t("knowledgeBases.createFile")}
++                                </Button>
++                              </div>
++                            ) : null}
++                          </div>
+                         ) : (
+                           <Empty
+                             image={Empty.PRESENTED_IMAGE_SIMPLE}
+@@ -3261,6 +3261,23 @@ export default function KnowledgeBasesPage() {
+                           ]}
+                         />
+                       )}
++                      {canWriteSelected ? (
++                        <Typography.Text
++                          type="secondary"
++                          className={styles.uploadHintFooter}
++                        >
++                          {t(
++                            capability?.ocr?.usable
++                              ? "knowledgeBases.uploadHintOcr"
++                              : "knowledgeBases.uploadHint",
++                            {
++                              sizeMb: Math.round(
++                                limits.max_document_bytes / (1024 * 1024),
++                              ),
++                            },
++                          )}
++                        </Typography.Text>
++                      ) : null}
+                     </div>
+                   </div>
+                 </div>
+@@ -3941,7 +3958,11 @@ export default function KnowledgeBasesPage() {
                  onChange={setDefaultOpenChecked}
                />
              </div>
@@ -191552,7 +192306,7 @@ index 40cd9636..bcc1f5cb 100644
                <div className={styles.formOptionRowVisibility}>
                  <div className={styles.formOptionCopy}>
                    <span className={styles.switchLabel}>
-@@ -4445,6 +4500,66 @@ export default function KnowledgeBasesPage() {
+@@ -4445,6 +4466,66 @@ export default function KnowledgeBasesPage() {
                    </div>
                  ) : null}
                </div>
@@ -197846,10 +198600,10 @@ index 00000000..747100d0
 +> 《代码结构说明-1202》,逐条改动见《修改记录-1202》。
 diff --git "a/docs/\344\277\256\346\224\271\350\256\260\345\275\225-1202.md" "b/docs/\344\277\256\346\224\271\350\256\260\345\275\225-1202.md"
 new file mode 100644
-index 00000000..dda5a5b5
+index 00000000..b7f7746f
 --- /dev/null
 +++ "b/docs/\344\277\256\346\224\271\350\256\260\345\275\225-1202.md"
-@@ -0,0 +1,389 @@
+@@ -0,0 +1,397 @@
 +# 青山政务智能体平台 — 修改记录
 +
 +> 版本:`qingshan-pre-finish` 前置整理版(2026-12-02)
@@ -198239,6 +198993,14 @@ index 00000000..dda5a5b5
 +
 +验证：agents 全量 **922 passed**；API 实测 admin PATCH 小青携带 `BN60AP` 返回 200、
 +创建带该库的专家返回 201（修复前 404），验证专家已删除。
++
++### 12.10 快捷指令挪位与知识库页布局调整（12-05）
++
++| Commit | 内容与理由 |
++|--------|------|
++| `31c6ab21` | feat(ui): 聊天输入区**快捷指令按钮移至右侧上下文占用环左侧**——修改理由：快捷指令为高频入口，按用户要求与收发主操作区聚拢；弹出方向同步 `topLeft` → `topRight`（按钮贴右缘后菜单向左展开，与圆环弹层一致，避免溢出视口）；显示条件不变（桌面宽度且非托管专家，窄屏仍折叠进「更多工具」）。验证：ChatInputActionsRow 组件测试 **19 passed**、`tsc -b`、生产构建、浏览器实测（DOM 顺序与坐标确认按钮位于圆环左侧，菜单完整在视口内） |
++| `8bc8ca37` | feat(ui): 知识库页**去大区域外边框、左右两区仅保留一条分割线**——修改理由：原 `.layout` 与 `.baseList` 各自带边框视觉冗余（用户要求扁平化）；`.baseList` 仅留 `border-right: 1px` 作列表区/文档区分割线（收起列表时面板条件渲染卸载，分割线随之消失，不留孤线）；`.listPanelHeader` `margin-top` 5px → 6px 补偿去边框后的 1px 偏移，维持与右侧文档工具栏折叠按钮同一水平中线。验证：生产构建 + 浏览器实测（`.layout` 边框 `0px none`、aside 仅右 1px、左右工具栏中线偏差 **0**、截图确认） |
++| （本提交） | docs: §12.10 补记；全量补丁 `kb-modify.patch` 重生成（基线 `87999e0c` → `8bc8ca37`，`--binary`，928 文件，`:(exclude)kb-modify.patch` 排除补丁自身，不含并行会话未提交 WIP——吉祥物新图 `coxwork-mascot-peek.webp` → `octop-mascot-peek.webp` 改名为并行会话进行中工作，未入本次提交与补丁） |
 diff --git "a/docs/\350\257\204\344\274\260.md" "b/docs/\350\257\204\344\274\260.md"
 new file mode 100644
 index 00000000..87b2b837
