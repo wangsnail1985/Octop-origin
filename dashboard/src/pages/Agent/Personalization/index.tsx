@@ -172,12 +172,8 @@ export default function PersonalizationPage() {
       agentScoped
       agentBarContent={
         activeTab === "skills" ? (
+          /* 技能四个页签均为用户/实例级，与所选专家无关：不放专家选择器 */
           <div className={styles.agentBarRow}>
-            <AgentSelector
-              variant="dropdown"
-              showLabel={false}
-              showTeams={showTeams}
-            />
             {skillTabs.length > 0 ? (
               <TabBar
                 tabs={skillTabs}
@@ -261,13 +257,10 @@ export default function PersonalizationPage() {
               {t("subagents.createSubagent")}
             </button>
           </div>
-        ) : activeTab === "memory" && memoryScope === "user" ? (
-          /* 账号级记忆:记忆跟随用户，不随专家切换 */
-          <span className={styles.memoryScopeChip}>
-            {t("personalization.memoryScopeMine", "我的记忆 · 跨所有专家")}
-          </span>
-        ) : (
-          /* 其余子页签(插件/记忆/通道)同用下拉选择专家 */
+        ) : activeTab === "memory" &&
+          memoryScope === "user" ? /* 账号级记忆:记忆跟随用户，专家栏留空 */
+        null : (
+          /* 其余子页签(插件/通道)同用下拉选择专家 */
           <AgentSelector
             variant="dropdown"
             showLabel={false}
