@@ -1340,29 +1340,6 @@ export default function ChatInputActionsRow({
             disabledHint={settingsLockedHint}
           />
         ) : null}
-        {!useCompactControls && !managed && (
-          <Popover
-            trigger="click"
-            placement="topLeft"
-            open={shortcutOpen}
-            onOpenChange={setShortcutOpen}
-            overlayClassName={styles.skillPickerPopover}
-            content={shortcutMenu}
-          >
-            <Tooltip
-              title={t("shortcut.title", "快捷指令")}
-              mouseEnterDelay={0.4}
-            >
-              <button
-                className={styles.secondaryBtn}
-                type="button"
-                aria-label={t("shortcut.title", "快捷指令")}
-              >
-                <Zap size={16} />
-              </button>
-            </Tooltip>
-          </Popover>
-        )}
         {!useCompactControls && (
           <Popover
             trigger="click"
@@ -1408,6 +1385,29 @@ export default function ChatInputActionsRow({
         </p>
       ) : null}
       <div className={styles.inputActions}>
+        {!useCompactControls && !managed && (
+          <Popover
+            trigger="click"
+            placement="topRight"
+            open={shortcutOpen}
+            onOpenChange={setShortcutOpen}
+            overlayClassName={styles.skillPickerPopover}
+            content={shortcutMenu}
+          >
+            <Tooltip
+              title={t("shortcut.title", "快捷指令")}
+              mouseEnterDelay={0.4}
+            >
+              <button
+                className={styles.secondaryBtn}
+                type="button"
+                aria-label={t("shortcut.title", "快捷指令")}
+              >
+                <Zap size={16} />
+              </button>
+            </Tooltip>
+          </Popover>
+        )}
         {!managed && (
           <ContextWindowRing
             usedTokens={contextUsedTokens}
