@@ -197765,10 +197765,10 @@ index 00000000..747100d0
 +> 《代码结构说明-1202》,逐条改动见《修改记录-1202》。
 diff --git "a/docs/\344\277\256\346\224\271\350\256\260\345\275\225-1202.md" "b/docs/\344\277\256\346\224\271\350\256\260\345\275\225-1202.md"
 new file mode 100644
-index 00000000..359653b9
+index 00000000..9ff57f0b
 --- /dev/null
 +++ "b/docs/\344\277\256\346\224\271\350\256\260\345\275\225-1202.md"
-@@ -0,0 +1,363 @@
+@@ -0,0 +1,378 @@
 +# 青山政务智能体平台 — 修改记录
 +
 +> 版本:`qingshan-pre-finish` 前置整理版(2026-12-02)
@@ -198132,6 +198132,21 @@ index 00000000..359653b9
 +| `aeafb7e2` | docs: 修改记录补充 fork v3 修复 |
 +| `1be2ba37` | feat(ui): 记忆页专家栏留空——移除「我的记忆 · 跨所有专家」提示标签 |
 +| `0ccc14c0` | feat(memory): user 作用域手动档案（USER.md/MEMORY.md）迁入用户目录 + 技能市场账号级导出与工具用户解析（§11.4/§11.5） |
++
++### 11.7 知识库可见性校验增加管理员旁路（2026-12-05）
++
++**现象**：专家页保存/创建携带知识库的专家时弹「未找到知识库或文档。」
++（`KNOWLEDGE_NOT_FOUND`，404）。实测根因：小青（属 test2）挂载 test2 的 `BN60AP`，
++admin 的可见集只有自己的 `test1`——部门共享改造后 `shared=1` 不再直接授权跨用户可见，
++admin 操作他人专家模板时校验必失败。
++
++**修复**：`AgentManager.validate_knowledge_base_ids` 增加管理员旁路（与
++`assert_agent_owner` 的 admin 旁路约定一致）：admin 管理携带他人知识库的专家不再被
++可见性校验拦截；普通用户与所属人语义不变（所属人可见自己的库，无关用户仍 404）。
++
++**验证**：新增单测（admin 旁路通过 / 所属人通过 / 无关普通用户 404），
++`tests/unit/agents` 全量 **922 passed**；API 实测：admin PATCH 小青携带 `BN60AP`
++返回 200、admin 创建带该库的专家返回 201（修复前 404），验证专家已清理。
 diff --git "a/docs/\350\257\204\344\274\260.md" "b/docs/\350\257\204\344\274\260.md"
 new file mode 100644
 index 00000000..87b2b837
@@ -201522,7 +201537,7 @@ index a64d3faf..df217ab5 100644
  | 脚本化、批量、排障 | CLI（本 skill） |
  | 环境变量 | 控制台 Environments 或编辑 `~/.octop/env` |
 diff --git a/src/octop/infra/agents/manager.py b/src/octop/infra/agents/manager.py
-index e978be2a..5f72e10a 100644
+index e978be2a..300ecdd5 100644
 --- a/src/octop/infra/agents/manager.py
 +++ b/src/octop/infra/agents/manager.py
 @@ -31,6 +31,7 @@ from octop.infra.agents.acp import (
@@ -201580,7 +201595,27 @@ index e978be2a..5f72e10a 100644
              lifted = extract_profile_from_config(parsed_profile_cfg)
              kwargs["config_json"] = dumps_config(parsed_profile_cfg)
              for key, value in lifted.items():
-@@ -4430,6 +4457,11 @@ class AgentManager:
+@@ -3478,10 +3505,18 @@ class AgentManager:
+         )
+ 
+     def validate_knowledge_base_ids(self, user_id: int, knowledge_base_ids: list[str]) -> list[str]:
+-        """Normalize ids and ensure each knowledge base is visible to *user_id*."""
++        """Normalize ids and ensure each knowledge base is visible to *user_id*.
++
++        Admins bypass the visibility check (same convention as agent ownership):
++        templates and shared experts may carry knowledge bases owned by other
++        users, and an admin managing those experts must not be blocked by it.
++        """
+         normalized = skill_package_ids_list({"skill_package_ids": knowledge_base_ids})
+         if not normalized:
+             return []
++        user_row = self._repos.user_repo.get(user_id)
++        if user_row is not None and getattr(user_row, "role", "") == "admin":
++            return normalized
+         visible = {base.id for base in self._repos.knowledge_repo.list_visible(user_id)}
+         unknown = [kb_id for kb_id in normalized if kb_id not in visible]
+         if unknown:
+@@ -4430,6 +4465,11 @@ class AgentManager:
              acp_runners=acp_config.runners,
              acp_delegate_enabled=False,
              default_timezone=self._config.default_timezone,
@@ -201592,7 +201627,7 @@ index e978be2a..5f72e10a 100644
              **memory_settings,
          )
          if runner_id and "managed_runner" in _HARNESS_AGENT_CONFIG_FIELDS:
-@@ -4799,6 +4831,11 @@ class AgentManager:
+@@ -4799,6 +4839,11 @@ class AgentManager:
              **harness_fields,
              **_memory_extract_settings(cfg, is_ref_usable=self._providers.is_model_ref_usable),
              **_resolve_memory_backend_kwargs(cfg, workspace_dir=workspace_dir, config=self._config),
@@ -464794,7 +464829,7 @@ index e0b498e5..234c3bc8 100644
      r = await client.post(
          "/api/users",
 diff --git a/tests/unit/agents/test_agent_manager.py b/tests/unit/agents/test_agent_manager.py
-index 504c3db7..6b6000e0 100644
+index 504c3db7..afd1f251 100644
 --- a/tests/unit/agents/test_agent_manager.py
 +++ b/tests/unit/agents/test_agent_manager.py
 @@ -921,6 +921,7 @@ def test_build_harness_config_includes_cronjob_tools_when_cron_manager_set(
@@ -464825,6 +464860,37 @@ index 504c3db7..6b6000e0 100644
      _seed_test_provider(manager)
      manager._harness_manager = HarnessAgentManager(
          providers=manager.providers.build_harness_configs(), log_dir=str(manager.paths.logs_dir)
+@@ -3289,3 +3294,30 @@ async def test_restore_respects_runtime_capability_and_expert_scope(
+     finally:
+         for row in rows:
+             await manager.stop(row.agent_id)
++
++
++def test_validate_knowledge_base_ids_admin_bypass_and_user_visibility(
++    manager: AgentManager,
++) -> None:
++    """Admins manage experts carrying other users' KBs; plain users stay jailed."""
++    import pytest
++
++    from octop.infra.errors import ErrorCode, OctopError
++
++    repos = manager._repos
++    kb_owner = repos.user_repo.create(username="kb-owner", password_hash="x", role="user")
++    plain = repos.user_repo.create(username="kb-outsider", password_hash="x", role="user")
++    kb = repos.knowledge_repo.create_base(owner_user_id=kb_owner, name="private-kb", shared=False)
++
++    # Owner sees their own KB.
++    assert manager.validate_knowledge_base_ids(kb_owner, [kb.id]) == [kb.id]
++
++    # Admin bypasses visibility (managing experts that carry others' KBs).
++    admin_id = repos.user_repo.create(username="kb-admin", password_hash="x", role="admin")
++    normalized = manager.validate_knowledge_base_ids(admin_id, [kb.id])
++    assert normalized == [kb.id]
++
++    # An unrelated plain user neither owns nor can see it.
++    with pytest.raises(OctopError) as exc:
++        manager.validate_knowledge_base_ids(plain, [kb.id])
++    assert exc.value.code is ErrorCode.KNOWLEDGE_NOT_FOUND
 diff --git a/tests/unit/agents/test_default_agent.py b/tests/unit/agents/test_default_agent.py
 index 21c1b95f..74355f24 100644
 --- a/tests/unit/agents/test_default_agent.py
