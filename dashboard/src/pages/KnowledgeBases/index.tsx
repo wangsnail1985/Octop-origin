@@ -46,6 +46,7 @@ import {
   Download,
   Eye,
   FilePlus,
+  FileStack,
   FileUp,
   Folder,
   FolderInput,
@@ -2349,34 +2350,27 @@ export default function KnowledgeBasesPage() {
         </div>
       ) : showEmptyGuide ? (
         <div className={emptyLayoutClassName}>
-          <StreamSetupGuide
-            className={styles.emptyGuide}
-            wide
-            plain
-            icon={setupMascot}
-            title={t("knowledgeBases.emptyGuideTitle")}
-            description={t("knowledgeBases.emptyGuideDesc")}
-            steps={[
-              {
-                label: t("knowledgeBases.emptyGuideStepWhat"),
-                detail: t("knowledgeBases.emptyGuideStepWhatDetail"),
-              },
-              {
-                label: t("knowledgeBases.emptyGuideStepHow"),
-                detail: t("knowledgeBases.emptyGuideStepHowDetail"),
-              },
-              {
-                label: t("knowledgeBases.emptyGuideStepShare"),
-                detail: t("knowledgeBases.emptyGuideStepShareDetail"),
-              },
-            ]}
-            primaryAction={{
-              label: t("knowledgeBases.create"),
-              onClick: openCreate,
-              icon: <Plus size={14} />,
-              disabled: atBaseLimit,
-            }}
-          />
+          <div className={styles.emptyDocsState}>
+            <div className={styles.emptyDocsIcon}>
+              <FileStack size={36} strokeWidth={1.5} />
+            </div>
+            <div className={styles.emptyDocsTitle}>
+              {t("knowledgeBases.emptyGuideTitle")}
+            </div>
+            <div className={styles.emptyDocsHint}>
+              {t(
+                "knowledgeBases.emptyDocsHint",
+                "上传文档建立索引,支持拖拽到本页上传。",
+              )}
+            </div>
+            <Button
+              icon={<Plus size={14} />}
+              onClick={openCreate}
+              disabled={atBaseLimit}
+            >
+              {t("knowledgeBases.create")}
+            </Button>
+          </div>
         </div>
       ) : (
         <div
@@ -2879,24 +2873,6 @@ export default function KnowledgeBasesPage() {
                             max: documentCap,
                           })}
                     </span>
-                    {canWriteSelected ? (
-                      <Typography.Text
-                        type="secondary"
-                        className={styles.uploadHint}
-                        ellipsis={{ tooltip: true }}
-                      >
-                        {t(
-                          capability?.ocr?.usable
-                            ? "knowledgeBases.uploadHintOcr"
-                            : "knowledgeBases.uploadHint",
-                          {
-                            sizeMb: Math.round(
-                              limits.max_document_bytes / (1024 * 1024),
-                            ),
-                          },
-                        )}
-                      </Typography.Text>
-                    ) : null}
                   </div>
                   <div
                     className={cx(
@@ -3019,66 +2995,39 @@ export default function KnowledgeBasesPage() {
                       ) : null}
                       {folderEntries.length === 0 ? (
                         !currentFolder && documents.length === 0 ? (
-                          <StreamSetupGuide
-                            className={styles.emptyGuide}
-                            wide
-                            plain
-                            icon={<OctopEmptyMascot />}
-                            title={t("knowledgeBases.emptyDocumentsTitle")}
-                            description={
-                              canWriteSelected
+                          <div className={styles.emptyDocsState}>
+                            <div className={styles.emptyDocsIcon}>
+                              <FileStack size={36} strokeWidth={1.5} />
+                            </div>
+                            <div className={styles.emptyDocsTitle}>
+                              {t("knowledgeBases.emptyDocumentsTitle")}
+                            </div>
+                            <div className={styles.emptyDocsHint}>
+                              {canWriteSelected
                                 ? t("knowledgeBases.emptyDocumentsDesc")
-                                : t("knowledgeBases.emptyDocumentsReadonlyDesc")
-                            }
-                            steps={[
-                              {
-                                label: t(
-                                  "knowledgeBases.emptyDocumentsStepUpload",
-                                ),
-                                detail: t(
-                                  "knowledgeBases.emptyDocumentsStepUploadDetail",
-                                ),
-                              },
-                              {
-                                label: t(
-                                  "knowledgeBases.emptyDocumentsStepWrite",
-                                ),
-                                detail: t(
-                                  "knowledgeBases.emptyDocumentsStepWriteDetail",
-                                ),
-                              },
-                              {
-                                label: t(
-                                  "knowledgeBases.emptyDocumentsStepUse",
-                                ),
-                                detail: t(
-                                  "knowledgeBases.emptyDocumentsStepUseDetail",
-                                ),
-                              },
-                            ]}
-                            primaryAction={
-                              canWriteSelected
-                                ? {
-                                    label: t("knowledgeBases.upload"),
-                                    onClick: () => uploadRef.current?.click(),
-                                    icon: <FileUp size={14} />,
-                                    loading: uploadingThisBase,
-                                    disabled: isAtDocumentLimit || uploadBusy,
-                                  }
-                                : undefined
-                            }
-                            secondaryAction={
-                              canWriteSelected
-                                ? {
-                                    label: t("knowledgeBases.createFile"),
-                                    onClick: openCreateTextDocument,
-                                    icon: <FilePlus size={14} />,
-                                    type: "default",
-                                    disabled: isAtDocumentLimit,
-                                  }
-                                : undefined
-                            }
-                          />
+                                : t("knowledgeBases.emptyDocumentsReadonlyDesc")}
+                            </div>
+                            {canWriteSelected ? (
+                              <div className={styles.emptyDocsActions}>
+                                <Button
+                                  type="primary"
+                                  icon={<FileUp size={14} />}
+                                  loading={uploadingThisBase}
+                                  disabled={isAtDocumentLimit || uploadBusy}
+                                  onClick={() => uploadRef.current?.click()}
+                                >
+                                  {t("knowledgeBases.upload")}
+                                </Button>
+                                <Button
+                                  icon={<FilePlus size={14} />}
+                                  disabled={isAtDocumentLimit}
+                                  onClick={openCreateTextDocument}
+                                >
+                                  {t("knowledgeBases.createFile")}
+                                </Button>
+                              </div>
+                            ) : null}
+                          </div>
                         ) : (
                           <Empty
                             image={Empty.PRESENTED_IMAGE_SIMPLE}
@@ -3312,6 +3261,23 @@ export default function KnowledgeBasesPage() {
                           ]}
                         />
                       )}
+                      {canWriteSelected ? (
+                        <Typography.Text
+                          type="secondary"
+                          className={styles.uploadHintFooter}
+                        >
+                          {t(
+                            capability?.ocr?.usable
+                              ? "knowledgeBases.uploadHintOcr"
+                              : "knowledgeBases.uploadHint",
+                            {
+                              sizeMb: Math.round(
+                                limits.max_document_bytes / (1024 * 1024),
+                              ),
+                            },
+                          )}
+                        </Typography.Text>
+                      ) : null}
                     </div>
                   </div>
                 </div>

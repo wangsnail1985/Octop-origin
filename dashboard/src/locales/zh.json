@@ -608,7 +608,7 @@
     "emptyDocuments": "暂无文档",
     "emptyDocumentsDropHint": "暂无文档 — 拖拽文件到此处，或点击「上传」",
     "emptyDocumentsTitle": "这个知识库还没有文档",
-    "emptyDocumentsDesc": "上传后会建立索引。对话时专家可以检索引用，不必把全文放进上下文。",
+    "emptyDocumentsDesc": "做好知识库，开启效率办公",
     "emptyDocumentsReadonlyDesc": "文档由知识库所有者上传。完成索引后，对话里就能检索引用。",
     "emptyDocumentsStepUpload": "上传文件",
     "emptyDocumentsStepUploadDetail": "拖到本页，或点击「上传」。支持文本、表格、PDF 和演示文稿。",

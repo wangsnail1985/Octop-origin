@@ -860,29 +860,29 @@
     width: 14px;
   }
 
-  :global(.ant-tree-node-content-wrapper) {
+  :global(.octop-tree-node-content-wrapper) {
     display: inline-flex;
     align-items: center;
     min-width: 0;
     min-height: 28px;
     padding-inline: 6px;
+    border: 1px solid transparent;
     border-radius: 6px;
     line-height: 28px;
-    transition: background 0.15s ease;
+    transition:
+      background 0.15s ease,
+      border-color 0.15s ease;
   }
 
-  :global(.ant-tree-node-content-wrapper:hover) {
+  :global(.octop-tree-node-content-wrapper:hover) {
     background: var(--fn-bg-hover);
   }
 
-  :global(.ant-tree-node-content-wrapper.ant-tree-node-selected),
-  :global(.ant-tree-node-content-wrapper.ant-tree-node-selected:hover) {
-    background: color-mix(
-      in srgb,
-      var(--fn-color-brand) 12%,
-      transparent
-    ) !important;
-    color: var(--fn-text-primary);
+  :global(.octop-tree-node-content-wrapper.octop-tree-node-selected),
+  :global(.octop-tree-node-content-wrapper.octop-tree-node-selected:hover) {
+    background: transparent !important;
+    border-color: var(--fn-color-brand) !important;
+    color: var(--fn-text-primary) !important;
   }
 
   :global(.ant-tree-title) {
@@ -1028,14 +1028,17 @@
   white-space: nowrap;
 }
 
-.uploadHint {
+/* Upload hint pinned to the bottom of the docs pane. */
+.uploadHintFooter {
   display: block;
-  flex: 1 1 auto;
+  width: 100%;
+  flex: none;
+  margin-top: auto;
   min-width: 0;
-  margin: 0 0 0 auto;
+  padding-top: 8px;
   font-size: 12px;
   line-height: 1.5;
-  text-align: right;
+  text-align: center;
 }
 
 .docsCount {
@@ -1074,6 +1077,44 @@
 
 .emptyGuide {
   flex: 1;
+}
+
+.emptyDocsState {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+  padding: 72px 24px;
+  text-align: center;
+}
+
+.emptyDocsIcon {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 72px;
+  height: 72px;
+  border-radius: 50%;
+  background: var(--fn-bg-secondary, rgba(127, 127, 127, 0.08));
+  color: var(--fn-text-tertiary, var(--ant-color-text-tertiary, #999));
+}
+
+.emptyDocsTitle {
+  font-size: 15px;
+  font-weight: 500;
+  color: var(--fn-text-primary, var(--ant-color-text, #333));
+}
+
+.emptyDocsHint {
+  font-size: 13px;
+  color: var(--fn-text-secondary, var(--ant-color-text-secondary, #888));
+  margin-bottom: 8px;
+}
+
+.emptyDocsActions {
+  display: flex;
+  gap: 8px;
 }
 
 .docCardGrid {
