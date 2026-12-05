@@ -3505,10 +3505,18 @@ class AgentManager:
         )
 
     def validate_knowledge_base_ids(self, user_id: int, knowledge_base_ids: list[str]) -> list[str]:
-        """Normalize ids and ensure each knowledge base is visible to *user_id*."""
+        """Normalize ids and ensure each knowledge base is visible to *user_id*.
+
+        Admins bypass the visibility check (same convention as agent ownership):
+        templates and shared experts may carry knowledge bases owned by other
+        users, and an admin managing those experts must not be blocked by it.
+        """
         normalized = skill_package_ids_list({"skill_package_ids": knowledge_base_ids})
         if not normalized:
             return []
+        user_row = self._repos.user_repo.get(user_id)
+        if user_row is not None and getattr(user_row, "role", "") == "admin":
+            return normalized
         visible = {base.id for base in self._repos.knowledge_repo.list_visible(user_id)}
         unknown = [kb_id for kb_id in normalized if kb_id not in visible]
         if unknown:

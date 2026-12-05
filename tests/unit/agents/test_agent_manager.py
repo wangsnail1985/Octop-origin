@@ -3294,3 +3294,30 @@ async def test_restore_respects_runtime_capability_and_expert_scope(
     finally:
         for row in rows:
             await manager.stop(row.agent_id)
+
+
+def test_validate_knowledge_base_ids_admin_bypass_and_user_visibility(
+    manager: AgentManager,
+) -> None:
+    """Admins manage experts carrying other users' KBs; plain users stay jailed."""
+    import pytest
+
+    from octop.infra.errors import ErrorCode, OctopError
+
+    repos = manager._repos
+    kb_owner = repos.user_repo.create(username="kb-owner", password_hash="x", role="user")
+    plain = repos.user_repo.create(username="kb-outsider", password_hash="x", role="user")
+    kb = repos.knowledge_repo.create_base(owner_user_id=kb_owner, name="private-kb", shared=False)
+
+    # Owner sees their own KB.
+    assert manager.validate_knowledge_base_ids(kb_owner, [kb.id]) == [kb.id]
+
+    # Admin bypasses visibility (managing experts that carry others' KBs).
+    admin_id = repos.user_repo.create(username="kb-admin", password_hash="x", role="admin")
+    normalized = manager.validate_knowledge_base_ids(admin_id, [kb.id])
+    assert normalized == [kb.id]
+
+    # An unrelated plain user neither owns nor can see it.
+    with pytest.raises(OctopError) as exc:
+        manager.validate_knowledge_base_ids(plain, [kb.id])
+    assert exc.value.code is ErrorCode.KNOWLEDGE_NOT_FOUND
