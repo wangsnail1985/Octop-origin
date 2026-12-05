@@ -1036,3 +1036,64 @@ async def test_push_workspace_skill_to_package_copies_all_files(env: Any) -> Non
     )
     assert replaced.status_code == 200, replaced.text
     assert (package_root / "workspace-demo" / "scripts" / "run.sh").read_text() == "echo two\n"
+
+
+# --- account-level export ---------------------------------------------------
+
+
+async def test_account_export_spans_owned_experts(env: Any) -> None:
+    """The merged library exports even when slugs live in different workspaces."""
+    c, srv, auth, aid = env
+
+    other = await c.post("/api/agents", headers=auth, json={"name": "export-other"})
+    assert other.status_code == 201, other.text
+    other_id = other.json()["agent_id"]
+
+    await c.post(
+        f"/api/agents/{aid}/skills",
+        headers=auth,
+        json={"name": "skill-in-first", "content": SAMPLE_SKILL},
+    )
+    await c.post(
+        f"/api/agents/{other_id}/skills",
+        headers=auth,
+        json={"name": "skill-in-second", "content": BUILTIN_SKILL},
+    )
+
+    r = await c.post(
+        "/api/skills/export",
+        headers=auth,
+        json={"slugs": ["skill-in-first", "skill-in-second"]},
+    )
+    assert r.status_code == 200, r.text
+    assert r.headers["content-type"].startswith("application/zip")
+    with zipfile.ZipFile(io.BytesIO(r.content)) as bundle:
+        names = bundle.namelist()
+    assert "skill-in-first/SKILL.md" in names
+    assert "skill-in-second/SKILL.md" in names
+
+
+async def test_account_export_reports_missing_and_packs_found(env: Any) -> None:
+    c, _srv, auth, aid = env
+    await c.post(
+        f"/api/agents/{aid}/skills",
+        headers=auth,
+        json={"name": "skill-in-first", "content": SAMPLE_SKILL},
+    )
+
+    r = await c.post(
+        "/api/skills/export",
+        headers=auth,
+        json={"slugs": ["skill-in-first", "no-such-skill"]},
+    )
+    assert r.status_code == 200, r.text
+    assert "no-such-skill" in r.headers.get("x-missing-skills", "")
+    with zipfile.ZipFile(io.BytesIO(r.content)) as bundle:
+        assert "skill-in-first/SKILL.md" in bundle.namelist()
+
+    gone = await c.post(
+        "/api/skills/export",
+        headers=auth,
+        json={"slugs": ["no-such-skill"]},
+    )
+    assert gone.status_code == 404

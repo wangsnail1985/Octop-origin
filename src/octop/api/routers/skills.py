@@ -628,6 +628,88 @@ async def export_skills_zip(
     )
 
 
+class ExportUserSkillsBody(BaseModel):
+    slugs: list[str] = Field(min_length=1)
+
+
+@router.post(
+    "/skills/export",
+    summary="Download the account's workspace skills as one ZIP",
+    description=(
+        "Account-level export for the「我的技能」library. The library merges every "
+        "owned expert's workspace skills, so a selected slug may live in any of "
+        "them; this endpoint searches each owned local expert's workspace per slug "
+        "and packs what it finds. Slugs found nowhere are reported via "
+        "``X-Missing-Skills``; if none of the slugs exist, 404 is raised."
+    ),
+    response_class=Response,
+    responses={200: {"content": {"application/zip": {}}}},
+)
+async def export_user_skills_zip(
+    body: ExportUserSkillsBody,
+    request: Request,
+    user: Any = Depends(require_permission("skills")),
+    server: Any = Depends(get_server),
+) -> Response:
+    assert server.app_runtime is not None
+    registry = server.app_runtime.agent_registry
+    locale = resolve_request_locale(request)
+    slugs = list(dict.fromkeys(body.slugs))
+
+    rows = [
+        row
+        for row in (
+            registry.list_rows()
+            if bool(getattr(user, "is_admin", False))
+            else registry.list_agents(user.id)
+        )
+        if not row.agent_id.startswith("bridge:")
+    ]
+
+    packed: list[tuple[str, list[tuple[str, bytes]]]] = []
+    missing: list[str] = []
+    workspaces: dict[str, Any] = {}
+    for slug in slugs:
+        packed_files: list[tuple[str, bytes]] | None = None
+        for row in rows:
+            try:
+                workspace = workspaces.get(row.agent_id)
+                if workspace is None:
+                    workspace = registry.workspace_for_agent(row.agent_id)
+                    if workspace is None:
+                        continue
+                    workspaces[row.agent_id] = workspace
+                files = await read_workspace_skill_files(workspace, slug)
+            except Exception:  # noqa: BLE001 - slug simply absent from this workspace
+                continue
+            packed_files = files
+            break
+        if packed_files is None:
+            missing.append(slug)
+        else:
+            packed.append((validate_skill_slug(slug), packed_files))
+
+    if not packed:
+        raise OctopError.localized(
+            ErrorCode.NOT_FOUND,
+            locale,
+            detail=", ".join(missing) or ", ".join(slugs),
+        )
+    headers = {"Content-Disposition": content_disposition("skills.zip")}
+    if missing:
+        from urllib.parse import quote  # noqa: PLC0415
+
+        headers["X-Missing-Skills"] = quote(",".join(missing))
+    payload = await asyncio.to_thread(build_skills_zip, packed)
+    filename = f"{packed[0][0]}.zip" if len(packed) == 1 else "skills.zip"
+    headers["Content-Disposition"] = content_disposition(filename)
+    return Response(
+        content=payload,
+        media_type="application/zip",
+        headers=headers,
+    )
+
+
 # --- write endpoints --------------------------------------------------------
 
 

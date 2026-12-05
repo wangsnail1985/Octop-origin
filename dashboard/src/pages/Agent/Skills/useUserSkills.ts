@@ -75,8 +75,7 @@ export function useUserSkills(
 
   /** Owned, local agent ids the library fans out to. */
   const agentIds = useMemo(
-    () =>
-      agents.map((agent) => agent.agent_id).filter(isLibraryAgent),
+    () => agents.map((agent) => agent.agent_id).filter(isLibraryAgent),
     [agents],
   );
   /** Order with the active expert first — its copy is canonical for views. */
@@ -142,8 +141,9 @@ export function useUserSkills(
   /** Agents holding one slug (falls back to every owned agent when unknown). */
   const holdersOf = useCallback(
     (slug: string): string[] =>
-      agentsBySlugRef.current.get(slug)?.filter((id) => orderedIds.includes(id)) ??
-      orderedIds,
+      agentsBySlugRef.current
+        .get(slug)
+        ?.filter((id) => orderedIds.includes(id)) ?? orderedIds,
     [orderedIds],
   );
 
@@ -324,16 +324,16 @@ export function useUserSkills(
 
   const exportSkills = useCallback(
     async (slugs: string[]): Promise<boolean> => {
-      if (slugs.length === 0 || !orderedIds[0]) return false;
+      if (slugs.length === 0) return false;
       try {
-        const blob = await requestBlob(
-          `/agents/${encodeURIComponent(orderedIds[0])}/skills/export`,
-          {
-            method: "POST",
-            headers: { "Content-Type": "application/json" },
-            body: JSON.stringify({ slugs }),
-          },
-        );
+        // Account-level export: the server searches every owned expert's
+        // workspace per slug, so the merged library exports regardless of
+        // which expert is currently picked (or holds which copy).
+        const blob = await requestBlob(`/skills/export`, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ slugs }),
+        });
         await saveBlobAsFile(
           blob,
           slugs.length === 1 ? `${slugs[0]}.zip` : "skills.zip",
@@ -345,7 +345,7 @@ export function useUserSkills(
         return false;
       }
     },
-    [orderedIds, t],
+    [t],
   );
 
   const [importing, setImporting] = useState(false);
