@@ -177911,7 +177911,7 @@ index 5789c60f..2f8f1023 100644
      sections.push({
        id: "control",
 diff --git a/dashboard/src/locales/en.json b/dashboard/src/locales/en.json
-index 7a70650a..d99e7792 100644
+index 7a70650a..ed87635e 100644
 --- a/dashboard/src/locales/en.json
 +++ b/dashboard/src/locales/en.json
 @@ -1,6 +1,6 @@
@@ -178950,17 +178950,7 @@ index 7a70650a..d99e7792 100644
        "memory": "Memory"
      },
      "cards": {
-@@ -5409,7 +5243,8 @@
-         "sentinels": "🛡️ Sentinels — Order & Duty",
-         "explorers": "🧭 Explorers — Freedom & Action"
-       }
--    }
-+    },
-+    "memoryScopeMine": "My memory · shared across experts"
-   },
-   "consoleBubble": {
-     "title": "New Message"
-@@ -5571,9 +5406,9 @@
+@@ -5571,9 +5405,9 @@
      "installSuccess": "Browser installed successfully",
      "installSuccessHint": "Browser is ready — you can start a session",
      "installFailed": "Installation failed",
@@ -178972,7 +178962,7 @@ index 7a70650a..d99e7792 100644
      "install": "Install browser",
      "enable": "Enable browser",
      "enableTitle": "Browser is installed, not enabled",
-@@ -5582,7 +5417,7 @@
+@@ -5582,7 +5416,7 @@
      "installCancelHint": "Install request cancelled. The server may still be installing — refresh status later.",
      "uninstall": "Uninstall",
      "uninstallTitle": "Uninstall built-in browser",
@@ -178981,7 +178971,7 @@ index 7a70650a..d99e7792 100644
      "uninstalling": "Uninstalling…",
      "uninstallSuccess": "Built-in browser removed",
      "uninstallFailed": "Uninstall failed",
-@@ -5591,7 +5426,7 @@
+@@ -5591,7 +5425,7 @@
      "playwrightOptionalDesc": "octop-browser (CDP) is ready; browser features work. Install octop[browser] extras only if you need Playwright fallback.",
      "installLog": "Install log",
      "installRetry": "Retry install",
@@ -178990,7 +178980,7 @@ index 7a70650a..d99e7792 100644
      "envProbeFailed": "Failed to probe browser environment",
      "sharedSessionHint": "Shares the same browser session as Agent in chat",
      "selectSession": "Select browser session",
-@@ -5667,7 +5502,7 @@
+@@ -5667,7 +5501,7 @@
      }
    },
    "remoteDesktop": {
@@ -178999,7 +178989,7 @@ index 7a70650a..d99e7792 100644
      "connect": "Connect",
      "disconnect": "Disconnect",
      "uninstall": "Uninstall",
-@@ -5716,7 +5551,7 @@
+@@ -5716,7 +5550,7 @@
      "installSuccess": "Desktop environment is ready",
      "installSuccessHint": "Return to the page and click Connect to start remote control.",
      "installFailed": "Installation failed",
@@ -179008,7 +178998,7 @@ index 7a70650a..d99e7792 100644
      "installLog": "Installation log",
      "installRetry": "Retry installation",
      "envReady": "Desktop environment is ready",
-@@ -5735,15 +5570,15 @@
+@@ -5735,15 +5569,15 @@
      "geometryRestartTitle": "Change resolution",
      "geometryRestartWarning": "This restarts the virtual desktop and briefly interrupts the current stream.",
      "macPermissionsTitle": "macOS permissions required",
@@ -179028,7 +179018,7 @@ index 7a70650a..d99e7792 100644
      "installDeps": "Install dependencies",
      "permScreenRecording": "Screen Recording",
      "permAccessibility": "Accessibility",
-@@ -5930,13 +5765,13 @@
+@@ -5930,13 +5764,13 @@
        "finish": "Finish"
      },
      "database": {
@@ -179044,7 +179034,7 @@ index 7a70650a..d99e7792 100644
        "postgresqlBetaTitle": "PostgreSQL is in beta",
        "postgresqlBetaHint": "PostgreSQL support is currently in internal testing and may be unstable. Prefer SQLite for production unless you specifically need PostgreSQL.",
        "continueWithPostgresql": "Use PostgreSQL and continue",
-@@ -5964,10 +5799,10 @@
+@@ -5964,10 +5798,10 @@
      },
      "password": {
        "label": "Bootstrap password",
@@ -179058,7 +179048,7 @@ index 7a70650a..d99e7792 100644
        "missingFile": "Bootstrap password file not found. Restart the server with no users to regenerate it.",
        "wrong": "Wrong password.",
        "rateLimited": "Too many attempts. Wait a minute and try again.",
-@@ -6124,8 +5959,8 @@
+@@ -6124,8 +5958,8 @@
        "drawerTitle": "Local Docker environment",
        "checking": "Checking Docker…",
        "sectionAuto": "1. Auto install",
@@ -179069,7 +179059,7 @@ index 7a70650a..d99e7792 100644
        "recheck": "Recheck",
        "oneClickInstall": "Try install",
        "tryInstall": "Try install",
-@@ -6133,11 +5968,11 @@
+@@ -6133,11 +5967,11 @@
        "manualDesc": "Run the script in a terminal, or follow the official docs for your platform, then start Docker Desktop / dockerd.",
        "copyScript": "Copy install script",
        "docs": "Official install docs",
@@ -179084,7 +179074,7 @@ index 7a70650a..d99e7792 100644
        "copyFailed": "Copy failed; select the text manually",
        "autoInstallSkipped": "This platform needs a manual install — use the script or prompt below",
        "status": {
-@@ -6261,6 +6096,12 @@
+@@ -6261,6 +6095,12 @@
    "login": {
      "title": "Sign in",
      "subtitle": "An intelligent partner that understands you, helps you, and grows with you",
@@ -179097,7 +179087,7 @@ index 7a70650a..d99e7792 100644
      "username": "Username or email",
      "password": "Password",
      "remember": "Remember me",
-@@ -6270,7 +6111,7 @@
+@@ -6270,7 +6110,7 @@
      "localSignInFailed": "Could not sign in to the local account",
      "forgotPassword": "Forgot password?",
      "forgotPasswordTitle": "Reset password",
@@ -179106,7 +179096,7 @@ index 7a70650a..d99e7792 100644
      "forgotPasswordCommand": "octop user passwd <username> --password <new-password>",
      "forgotPasswordHint": "You can omit --password to enter it interactively. New password: at least 8 characters with letters and digits.",
      "forgotPasswordLinux": "Open Terminal, then run the command above. If octop is not found:",
-@@ -6298,7 +6139,7 @@
+@@ -6298,7 +6138,7 @@
        "misconfigured": "Single sign-on is misconfigured.",
        "invalid_token": "The identity provider returned an invalid token.",
        "exchange": "Could not verify your identity-provider login.",
@@ -179115,7 +179105,7 @@ index 7a70650a..d99e7792 100644
        "generic": "Single sign-on failed. Please try again."
      },
      "providerKind": {
-@@ -6339,7 +6180,7 @@
+@@ -6339,7 +6179,7 @@
    },
    "invite": {
      "title": "Join with invite",
@@ -179124,7 +179114,7 @@ index 7a70650a..d99e7792 100644
      "stepCode": "Invite",
      "stepAccount": "Account",
      "stepDone": "Done",
-@@ -6371,7 +6212,7 @@
+@@ -6371,7 +6211,7 @@
      "owner": "Only me",
      "all": "Everyone",
      "groups": "Specific groups",
@@ -179133,7 +179123,7 @@ index 7a70650a..d99e7792 100644
      "groupPlaceholder": "Choose at least one user group",
      "needGroup": "Choose at least one user group",
      "groupAccess": "Group access",
-@@ -6461,34 +6302,6 @@
+@@ -6461,34 +6301,6 @@
    },
    "adminUsers": {
      "newUser": "New user",
@@ -179168,7 +179158,7 @@ index 7a70650a..d99e7792 100644
      "searchPlaceholder": "Search username, display name, email, or role",
      "loadFailed": "Load failed",
      "createSuccess": "User \"{{username}}\" created",
-@@ -6533,7 +6346,7 @@
+@@ -6533,7 +6345,7 @@
      "roleAdminHint": "Manage system settings, users, and all data",
      "roleUserHint": "Use their own experts and workspace; no admin console",
      "roleLegendTitle": "Account type",
@@ -179177,7 +179167,7 @@ index 7a70650a..d99e7792 100644
      "formUsername": "Username",
      "formPassword": "Password",
      "formPasswordConfirm": "Confirm password",
-@@ -6554,8 +6367,6 @@
+@@ -6554,8 +6366,6 @@
      "avatarIconTeacher": "Teacher",
      "avatarIconSupport": "Support",
      "avatarIconOps": "Operations",
@@ -179186,7 +179176,7 @@ index 7a70650a..d99e7792 100644
      "avatarIconMember": "Member",
      "avatarIconAward": "Crown",
      "avatarIconTerminal": "Code",
-@@ -6673,13 +6484,13 @@
+@@ -6673,13 +6483,13 @@
      "roleIdInvalid": "Use 1-64 letters or underscores, and do not start or end with an underscore",
      "roleIdHint": "Letters and underscores only. Cannot start or end with an underscore. Cannot be changed after creation.",
      "roleIdPlaceholder": "e.g. data_analyst",
@@ -179204,7 +179194,7 @@ index 7a70650a..d99e7792 100644
      "permEditHint": "Controls whether certain pages or features are available.",
      "permGroupSettings": "Settings",
      "permGroupControl": "Control",
-@@ -6692,9 +6503,7 @@
+@@ -6692,9 +6502,7 @@
      "createSectionAccess": "Role & permissions",
      "createSectionExpert": "Default expert",
      "createDefaultExpert": "Create a default expert",
@@ -179215,7 +179205,7 @@ index 7a70650a..d99e7792 100644
      "createSectionPolicy": "Resource usage policy",
      "policyWorkspaceRoot": "Allowed storage root",
      "policyWorkspaceRootHint": "Restricts roots for “{{localShell}}” and “{{filesystem}}” when creating experts. Off means no extra limit.",
-@@ -6748,7 +6557,9 @@
+@@ -6748,7 +6556,9 @@
      "mfaReset": "Reset MFA",
      "mfaResetConfirm": "Clear all MFA factors for {{username}}? They will need to enroll again.",
      "mfaResetSuccess": "MFA reset.",
@@ -179226,7 +179216,7 @@ index 7a70650a..d99e7792 100644
    },
    "adminSso": {
      "ldap": {
-@@ -6859,7 +6670,7 @@
+@@ -6859,7 +6669,7 @@
        "emptyName": "Server ID is required",
        "probeNeedConfig": "Fill in the configuration before probing",
        "probeOnSave": "Probe connection after save",
@@ -179235,7 +179225,7 @@ index 7a70650a..d99e7792 100644
        "probeNeedsOAuth": "This MCP requires OAuth before it can be used",
        "probeComplete": "Connection verified",
        "oauthConfigured": "OAuth authorization completed",
-@@ -6925,7 +6736,7 @@
+@@ -6925,7 +6735,7 @@
      "cliAlreadyInstalled": "{{binary}} already installed",
      "cliInstallFailed": "Host CLI install failed",
      "cliInstalledHint": "Detected {{binary}} on the host",
@@ -179244,7 +179234,7 @@ index 7a70650a..d99e7792 100644
      "obsidianCliGuide": "Obsidian CLI official install guide: https://obsidian.md/zh/cli",
      "agentlyAuthTitle": "Agent Mail authorization",
      "agentlyIdle": "This mailbox instance is not authorized",
-@@ -6997,7 +6808,7 @@
+@@ -6997,7 +6807,7 @@
      "description": "Description",
      "shared": "Share with others",
      "sharedHint": "People who can already use connectors can select this account. They cannot view or change its configuration.",
@@ -179253,7 +179243,7 @@ index 7a70650a..d99e7792 100644
      "sharedBadge": "Shared",
      "defaultEnabled": "Enable by default",
      "defaultOpen": "Enable by default",
-@@ -7091,7 +6902,7 @@
+@@ -7091,7 +6901,7 @@
      "viewGuide": "View guide",
      "weknoraDetectFailed": "Failed to detect local WeKnora",
      "weknoraFound": "Detected local WeKnora and filled in the URL",
@@ -179262,7 +179252,7 @@ index 7a70650a..d99e7792 100644
      "weknoraStep1": "Open WeKnora and create an API Key",
      "weknoraStep2": "Detect the local service or enter the deployment URL manually"
    },
-@@ -7158,18 +6969,18 @@
+@@ -7158,18 +6968,18 @@
      "docsHint": "Install an ACP-compatible agent locally (opencode, codebuddy --acp, etc.) before enabling it.",
      "chatPermissionTitle": "External agent permission required",
      "runnerReenabled": "This agent was disabled. It has been updated and turned back on.",
@@ -179286,7 +179276,7 @@ index 7a70650a..d99e7792 100644
        "oneClickInstall": "Install",
        "tryInstall": "Try install",
        "recheck": "Probe again",
-@@ -7233,7 +7044,7 @@
+@@ -7233,7 +7043,7 @@
      "guidePackageTitle": "2. Package",
      "guidePackageBody": "Zip the plugin so the archive contains exactly one plugin root with plugin.yaml inside it (either at the zip root or in a single top-level folder). Example: zip -r my-plugin.zip my-plugin/",
      "guideImportTitle": "3. Import",
@@ -179295,7 +179285,7 @@ index 7a70650a..d99e7792 100644
      "guideExampleTitle": "Minimal plugin.yaml",
      "guideExampleYaml": "id: my-plugin\nversion: 1.0.0\nname: My Plugin\ndescription: Example tool plugin\nicon: icon.svg\ngroup: tools\nkind: tool\nentry: main.py",
      "groupAll": "All",
-@@ -7353,7 +7164,7 @@
+@@ -7353,7 +7163,7 @@
    "pageShell": {
      "experts": {
        "title": "Experts",
@@ -179304,7 +179294,7 @@ index 7a70650a..d99e7792 100644
      },
      "tasks": {
        "title": "Automation",
-@@ -7433,7 +7244,7 @@
+@@ -7433,7 +7243,7 @@
      },
      "bridge": {
        "title": "Cloud collaboration",
@@ -179313,7 +179303,7 @@ index 7a70650a..d99e7792 100644
      },
      "security": {
        "title": "Security",
-@@ -7453,7 +7264,7 @@
+@@ -7453,7 +7263,7 @@
      },
      "desktop": {
        "title": "Remote Desktop",
@@ -179322,7 +179312,7 @@ index 7a70650a..d99e7792 100644
      },
      "terminal": {
        "title": "Terminal AI+",
-@@ -7586,7 +7397,7 @@
+@@ -7586,7 +7396,7 @@
      "unexpectedSubtitle": "An unexpected error occurred.",
      "reload": "Reload",
      "retry": "Retry",
@@ -179331,7 +179321,7 @@ index 7a70650a..d99e7792 100644
      "offlineSubtitle": "The network may be offline or the backend is not running. Check connectivity and try again.",
      "backHome": "Back to Home",
      "MFA_INVALID": "Authentication challenge failed. Try again.",
-@@ -7617,12 +7428,9 @@
+@@ -7617,12 +7427,9 @@
      "notePrivate": "private"
    },
    "pwa": {
@@ -179345,7 +179335,7 @@ index 7a70650a..d99e7792 100644
      "iosStep1Prefix": "Tap the",
      "iosStep1Suffix": "Share button in the bottom toolbar",
      "iosStep2": "Scroll down and tap \"Add to Home Screen\"",
-@@ -7631,9 +7439,9 @@
+@@ -7631,9 +7438,9 @@
      "desktopGuideDesc": "One-click install is not ready in this browser yet. Follow the steps below, or refresh the page and use the install button in the header.",
      "desktopStep1Prefix": "Look for the",
      "desktopStep1Suffix": "install icon on the right of the address bar and click it",
@@ -179358,7 +179348,7 @@ index 7a70650a..d99e7792 100644
      "menuActionInstall": "Install",
      "installApp": "Install app",
 diff --git a/dashboard/src/locales/zh.json b/dashboard/src/locales/zh.json
-index 3c969f0d..c9e83ae7 100644
+index 3c969f0d..ea42985c 100644
 --- a/dashboard/src/locales/zh.json
 +++ b/dashboard/src/locales/zh.json
 @@ -1,6 +1,6 @@
@@ -180375,17 +180365,7 @@ index 3c969f0d..c9e83ae7 100644
        "memory": "记忆"
      },
      "cards": {
-@@ -5409,7 +5243,8 @@
-         "sentinels": "🛡️ 守护者 — 秩序与责任",
-         "explorers": "🧭 探险家 — 自由与行动"
-       }
--    }
-+    },
-+    "memoryScopeMine": "我的记忆 · 跨所有专家"
-   },
-   "consoleBubble": {
-     "title": "消息来了"
-@@ -5571,9 +5406,9 @@
+@@ -5571,9 +5405,9 @@
      "installSuccess": "浏览器安装成功",
      "installSuccessHint": "浏览器已就绪，可启动会话",
      "installFailed": "安装失败",
@@ -180397,7 +180377,7 @@ index 3c969f0d..c9e83ae7 100644
      "install": "安装浏览器",
      "enable": "启用浏览器",
      "enableTitle": "浏览器已安装，尚未启用",
-@@ -5582,7 +5417,7 @@
+@@ -5582,7 +5416,7 @@
      "installCancelHint": "已取消安装请求，服务端可能仍在继续安装，请稍后刷新状态。",
      "uninstall": "卸载",
      "uninstallTitle": "卸载内置浏览器",
@@ -180406,7 +180386,7 @@ index 3c969f0d..c9e83ae7 100644
      "uninstalling": "正在卸载…",
      "uninstallSuccess": "内置浏览器已卸载",
      "uninstallFailed": "卸载失败",
-@@ -5667,7 +5502,7 @@
+@@ -5667,7 +5501,7 @@
      }
    },
    "remoteDesktop": {
@@ -180415,7 +180395,7 @@ index 3c969f0d..c9e83ae7 100644
      "connect": "连接",
      "disconnect": "断开",
      "uninstall": "卸载",
-@@ -5716,7 +5551,7 @@
+@@ -5716,7 +5550,7 @@
      "installSuccess": "桌面环境已就绪",
      "installSuccessHint": "可以返回页面点击连接，开始远程操控。",
      "installFailed": "安装失败",
@@ -180424,7 +180404,7 @@ index 3c969f0d..c9e83ae7 100644
      "installLog": "安装日志",
      "installRetry": "重新安装",
      "envReady": "桌面环境已就绪",
-@@ -5735,15 +5570,15 @@
+@@ -5735,15 +5569,15 @@
      "geometryRestartTitle": "切换分辨率",
      "geometryRestartWarning": "将重启虚拟桌面，当前连接会短暂中断。",
      "macPermissionsTitle": "需要 macOS 系统权限",
@@ -180444,7 +180424,7 @@ index 3c969f0d..c9e83ae7 100644
      "installDeps": "安装依赖",
      "permScreenRecording": "屏幕录制",
      "permAccessibility": "辅助功能",
-@@ -5930,13 +5765,13 @@
+@@ -5930,13 +5764,13 @@
        "finish": "完成"
      },
      "database": {
@@ -180460,7 +180440,7 @@ index 3c969f0d..c9e83ae7 100644
        "postgresqlBetaTitle": "PostgreSQL 目前处于内测阶段",
        "postgresqlBetaHint": "PostgreSQL 支持仍在内部测试中，可能存在不稳定或其他问题。除非你明确需要 PostgreSQL，否则建议使用 SQLite。",
        "continueWithPostgresql": "使用 PostgreSQL 并继续",
-@@ -5966,8 +5801,8 @@
+@@ -5966,8 +5800,8 @@
        "label": "启动密码",
        "hint": "首次启动时，服务端会在控制台打印一次性引导密码，并写入下方路径所示文件。",
        "whereTitle": "在哪里找到密码？",
@@ -180471,7 +180451,7 @@ index 3c969f0d..c9e83ae7 100644
        "missingFile": "未找到引导密码文件。请在没有用户的状态下重启服务器以重新生成。",
        "wrong": "密码错误。",
        "rateLimited": "尝试次数过多，请稍后重试。",
-@@ -6125,7 +5960,7 @@
+@@ -6125,7 +5959,7 @@
        "checking": "正在检测 Docker…",
        "sectionAuto": "1. 自动安装",
        "autoDescReady": "当前环境支持无密码 sudo，可尝试通过包管理器自动安装 Docker。",
@@ -180480,7 +180460,7 @@ index 3c969f0d..c9e83ae7 100644
        "recheck": "重新检测",
        "oneClickInstall": "尝试安装",
        "tryInstall": "尝试安装",
-@@ -6133,11 +5968,11 @@
+@@ -6133,11 +5967,11 @@
        "manualDesc": "在终端执行下列脚本，或打开官方文档按平台安装后启动 Docker Desktop / dockerd。",
        "copyScript": "复制安装脚本",
        "docs": "官方安装文档",
@@ -180495,7 +180475,7 @@ index 3c969f0d..c9e83ae7 100644
        "copyFailed": "复制失败，请手动选择文本",
        "autoInstallSkipped": "当前平台需手动安装，请使用下方脚本或提示词",
        "status": {
-@@ -6261,16 +6096,22 @@
+@@ -6261,16 +6095,22 @@
    "login": {
      "title": "登录",
      "subtitle": "懂你、帮你、陪你成长的智能伙伴",
@@ -180520,7 +180500,7 @@ index 3c969f0d..c9e83ae7 100644
      "forgotPasswordCommand": "octop user passwd <用户名> --password <新密码>",
      "forgotPasswordHint": "可省略 --password，改为交互输入。新密码至少 8 位，需同时包含字母和数字。",
      "forgotPasswordLinux": "打开「终端」后执行上面的命令。若提示找不到 octop，改用：",
-@@ -6298,7 +6139,7 @@
+@@ -6298,7 +6138,7 @@
        "misconfigured": "单点登录配置有误。",
        "invalid_token": "身份提供商返回了无效令牌。",
        "exchange": "无法验证身份提供商登录。",
@@ -180529,7 +180509,7 @@ index 3c969f0d..c9e83ae7 100644
        "generic": "单点登录失败，请重试。"
      },
      "providerKind": {
-@@ -6339,7 +6180,7 @@
+@@ -6339,7 +6179,7 @@
    },
    "invite": {
      "title": "邀请注册",
@@ -180538,7 +180518,7 @@ index 3c969f0d..c9e83ae7 100644
      "stepCode": "邀请码",
      "stepAccount": "创建账号",
      "stepDone": "完成",
-@@ -6371,7 +6212,7 @@
+@@ -6371,7 +6211,7 @@
      "owner": "仅自己",
      "all": "所有人",
      "groups": "指定分组",
@@ -180547,7 +180527,7 @@ index 3c969f0d..c9e83ae7 100644
      "groupPlaceholder": "至少选择一个用户分组",
      "needGroup": "至少选择一个用户分组",
      "groupAccess": "分组使用",
-@@ -6461,34 +6302,6 @@
+@@ -6461,34 +6301,6 @@
    },
    "adminUsers": {
      "newUser": "新建用户",
@@ -180582,7 +180562,7 @@ index 3c969f0d..c9e83ae7 100644
      "searchPlaceholder": "搜索用户名、显示名称、邮箱或角色名称",
      "loadFailed": "加载失败",
      "createSuccess": "用户「{{username}}」已创建",
-@@ -6520,7 +6333,7 @@
+@@ -6520,7 +6332,7 @@
      "lastLoginAt": "最近登录 {{time}}",
      "lastLoginNever": "从未登录",
      "colRole": "账号类型",
@@ -180591,7 +180571,7 @@ index 3c969f0d..c9e83ae7 100644
      "colLoginLock": "登录锁定",
      "loginLockActive": "锁定中 · 剩余 {{minutes}} 分钟",
      "loginLockNone": "—",
-@@ -6533,7 +6346,7 @@
+@@ -6533,7 +6345,7 @@
      "roleAdminHint": "管理系统设置、用户权限与全部数据",
      "roleUserHint": "使用自有专家与工作区，无管理后台权限",
      "roleLegendTitle": "账号类型",
@@ -180600,7 +180580,7 @@ index 3c969f0d..c9e83ae7 100644
      "formUsername": "用户名",
      "formPassword": "密码",
      "formPasswordConfirm": "确认密码",
-@@ -6541,7 +6354,7 @@
+@@ -6541,7 +6353,7 @@
      "formEmail": "邮箱（可选）",
      "formEmailInvalid": "请输入有效的邮箱地址",
      "formRole": "账号类型",
@@ -180609,7 +180589,7 @@ index 3c969f0d..c9e83ae7 100644
      "formUserRoleHint": "可选。选择后只填入权限和资源策略，保存前仍可改写。账号类型需要单独设置。不选角色时，当前权限和策略保持不变。",
      "avatarSamples": "示例图标",
      "avatarDefault": "默认图标",
-@@ -6554,8 +6367,6 @@
+@@ -6554,8 +6366,6 @@
      "avatarIconTeacher": "老师",
      "avatarIconSupport": "客服",
      "avatarIconOps": "运营",
@@ -180618,7 +180598,7 @@ index 3c969f0d..c9e83ae7 100644
      "avatarIconMember": "成员",
      "avatarIconAward": "皇冠",
      "avatarIconTerminal": "代码",
-@@ -6673,13 +6484,13 @@
+@@ -6673,13 +6483,13 @@
      "roleIdInvalid": "须为 1-64 位字母或下划线，且不能以下划线开头或结尾",
      "roleIdHint": "只能使用字母和下划线，且不能以下划线开头或结尾。创建后不可修改。",
      "roleIdPlaceholder": "例如 data_analyst",
@@ -180636,7 +180616,7 @@ index 3c969f0d..c9e83ae7 100644
      "permEditHint": "用于控制某些页面或功能是否可用。",
      "permGroupSettings": "设置",
      "permGroupControl": "控制",
-@@ -6689,12 +6500,10 @@
+@@ -6689,12 +6499,10 @@
      "permAlwaysOn": "始终可用",
      "permCount": "{{count}} 项",
      "createSectionAccount": "账号信息",
@@ -180651,7 +180631,7 @@ index 3c969f0d..c9e83ae7 100644
      "createSectionPolicy": "资源使用策略",
      "policyWorkspaceRoot": "允许的存储根目录",
      "policyWorkspaceRootHint": "限制该用户创建专家时「{{localShell}}」/「{{filesystem}}」的根目录。关闭表示不额外限制。",
-@@ -6748,7 +6557,9 @@
+@@ -6748,7 +6556,9 @@
      "mfaReset": "重置 MFA",
      "mfaResetConfirm": "清除 {{username}} 的全部 MFA 因素？对方需要重新登记。",
      "mfaResetSuccess": "已重置 MFA。",
@@ -180662,7 +180642,7 @@ index 3c969f0d..c9e83ae7 100644
    },
    "adminSso": {
      "ldap": {
-@@ -6926,7 +6737,7 @@
+@@ -6926,7 +6736,7 @@
      "cliAlreadyInstalled": "{{binary}} 已安装",
      "cliInstallFailed": "主机 CLI 安装失败",
      "cliInstalledHint": "主机已检测到 {{binary}}",
@@ -180671,7 +180651,7 @@ index 3c969f0d..c9e83ae7 100644
      "obsidianCliGuide": "Obsidian-cli官方安装指引：https://obsidian.md/zh/cli",
      "agentlyAuthTitle": "Agent Mail 邮箱授权",
      "agentlyIdle": "尚未授权此邮箱实例",
-@@ -6997,7 +6808,7 @@
+@@ -6997,7 +6807,7 @@
      "description": "描述",
      "shared": "是否共享",
      "sharedHint": "共享后，已经能使用连接器的其他用户可以选择这个账号，但不能查看或修改配置。",
@@ -180680,7 +180660,7 @@ index 3c969f0d..c9e83ae7 100644
      "sharedBadge": "共享",
      "defaultEnabled": "是否默认开启",
      "defaultOpen": "是否默认开启",
-@@ -7091,7 +6902,7 @@
+@@ -7091,7 +6901,7 @@
      "viewGuide": "查看获取说明",
      "weknoraDetectFailed": "检测本机 WeKnora 失败",
      "weknoraFound": "已检测到本机 WeKnora 并填入地址",
@@ -180689,7 +180669,7 @@ index 3c969f0d..c9e83ae7 100644
      "weknoraStep1": "打开 WeKnora 并创建 API Key",
      "weknoraStep2": "检测本机服务，或手动填写部署地址"
    },
-@@ -7115,7 +6926,7 @@
+@@ -7115,7 +6925,7 @@
      "runner_kimi_code": "Kimi Code",
      "runner_cursor_cli": "Cursor CLI",
      "runner_pi": "Pi",
@@ -180698,7 +180678,7 @@ index 3c969f0d..c9e83ae7 100644
      "intro_codebuddy": "腾讯云代码助手 CodeBuddy Code，使用 codebuddy --acp 启动。",
      "intro_claude_code": "Anthropic Claude Code 终端编程助手。",
      "intro_codex": "OpenAI Codex CLI，支持 ACP 协议接入。",
-@@ -7158,18 +6969,18 @@
+@@ -7158,18 +6968,18 @@
      "docsHint": "请先在本地安装并配置好外部智能体（如 opencode、codebuddy --acp）后再启用。",
      "chatPermissionTitle": "外部专家需要权限确认",
      "runnerReenabled": "该智能体之前是关闭状态，已按本次填写更新并重新启用。",
@@ -180722,7 +180702,7 @@ index 3c969f0d..c9e83ae7 100644
        "oneClickInstall": "一键安装",
        "tryInstall": "尝试安装",
        "recheck": "重新探测",
-@@ -7233,7 +7044,7 @@
+@@ -7233,7 +7043,7 @@
      "guidePackageTitle": "2. 打包",
      "guidePackageBody": "将插件打成 ZIP，且压缩包内只能有一个带 plugin.yaml 的插件根目录（可在 ZIP 根目录，或唯一的一层子目录中）。示例：zip -r my-plugin.zip my-plugin/",
      "guideImportTitle": "3. 导入",
@@ -180731,7 +180711,7 @@ index 3c969f0d..c9e83ae7 100644
      "guideExampleTitle": "最小 plugin.yaml 示例",
      "guideExampleYaml": "id: my-plugin\nversion: 1.0.0\nname: My Plugin\ndescription: Example tool plugin\nicon: icon.svg\ngroup: tools\nkind: tool\nentry: main.py",
      "groupAll": "全部",
-@@ -7353,7 +7164,7 @@
+@@ -7353,7 +7163,7 @@
    "pageShell": {
      "experts": {
        "title": "专家",
@@ -180740,7 +180720,7 @@ index 3c969f0d..c9e83ae7 100644
      },
      "tasks": {
        "title": "自动化",
-@@ -7433,7 +7244,7 @@
+@@ -7433,7 +7243,7 @@
      },
      "bridge": {
        "title": "云端协同",
@@ -180749,7 +180729,7 @@ index 3c969f0d..c9e83ae7 100644
      },
      "security": {
        "title": "安全防护",
-@@ -7453,7 +7264,7 @@
+@@ -7453,7 +7263,7 @@
      },
      "desktop": {
        "title": "远程桌面",
@@ -180758,7 +180738,7 @@ index 3c969f0d..c9e83ae7 100644
      },
      "terminal": {
        "title": "终端 AI+",
-@@ -7586,7 +7397,7 @@
+@@ -7586,7 +7396,7 @@
      "unexpectedSubtitle": "发生意外错误。",
      "reload": "重新加载",
      "retry": "重试",
@@ -180767,7 +180747,7 @@ index 3c969f0d..c9e83ae7 100644
      "offlineSubtitle": "网络不可用或后端未启动。请检查网络与服务状态后重试。",
      "backHome": "返回首页",
      "MFA_INVALID": "二次验证失败，请重试。",
-@@ -7617,12 +7428,9 @@
+@@ -7617,12 +7427,9 @@
      "notePrivate": "仅本人可见"
    },
    "pwa": {
@@ -180781,7 +180761,7 @@ index 3c969f0d..c9e83ae7 100644
      "iosStep1Prefix": "点击底部工具栏的",
      "iosStep1Suffix": "分享按钮",
      "iosStep2": "向下滚动，点击「添加到主屏幕」",
-@@ -7631,7 +7439,7 @@
+@@ -7631,7 +7438,7 @@
      "desktopGuideDesc": "浏览器尚未准备好一键安装。请按以下方式操作，或刷新页面后再点 Header 中的安装按钮。",
      "desktopStep1Prefix": "查看地址栏右侧的",
      "desktopStep1Suffix": "安装图标并点击",
@@ -183205,10 +183185,10 @@ index c3c17c2c..5854bb77 100644
 +  });
  });
 diff --git a/dashboard/src/pages/Agent/Personalization/index.module.less b/dashboard/src/pages/Agent/Personalization/index.module.less
-index 2e64718d..33ae3ccd 100644
+index 2e64718d..4e438a2c 100644
 --- a/dashboard/src/pages/Agent/Personalization/index.module.less
 +++ b/dashboard/src/pages/Agent/Personalization/index.module.less
-@@ -14,3 +14,117 @@
+@@ -14,3 +14,104 @@
    flex-direction: column;
    display: flex;
  }
@@ -183307,19 +183287,6 @@ index 2e64718d..33ae3ccd 100644
 +  display: none;
 +}
 +
-+/* 账号级记忆:专家栏显示归属说明,不再提供专家切换 */
-+.memoryScopeChip {
-+  display: inline-flex;
-+  align-items: center;
-+  height: 30px;
-+  padding: 0 12px;
-+  border-radius: 8px;
-+  background: var(--fn-bg-soft, rgba(148, 163, 184, 0.12));
-+  color: var(--fn-text-secondary, #475569);
-+  font-size: 13px;
-+  font-weight: 500;
-+}
-+
 +/* 子智能体专家栏搜索框:与下拉等高,窄屏允许弹性收缩 */
 +.agentBarSearch {
 +  flex: 0 1 240px;
@@ -183327,7 +183294,7 @@ index 2e64718d..33ae3ccd 100644
 +  height: 30px;
 +}
 diff --git a/dashboard/src/pages/Agent/Personalization/index.tsx b/dashboard/src/pages/Agent/Personalization/index.tsx
-index 42590114..221041d0 100644
+index 42590114..db463bbf 100644
 --- a/dashboard/src/pages/Agent/Personalization/index.tsx
 +++ b/dashboard/src/pages/Agent/Personalization/index.tsx
 @@ -1,32 +1,46 @@
@@ -183407,7 +183374,7 @@ index 42590114..221041d0 100644
    memory: Notebook,
    channels: Waypoints,
  } as const;
-@@ -98,43 +109,173 @@ export default function PersonalizationPage() {
+@@ -98,43 +109,166 @@ export default function PersonalizationPage() {
      [activeTab, handleTabChange, isAllowed, t],
    );
  
@@ -183490,12 +183457,8 @@ index 42590114..221041d0 100644
        agentScoped
 +      agentBarContent={
 +        activeTab === "skills" ? (
++          /* 技能四个页签均为用户/实例级，与所选专家无关：不放专家选择器 */
 +          <div className={styles.agentBarRow}>
-+            <AgentSelector
-+              variant="dropdown"
-+              showLabel={false}
-+              showTeams={showTeams}
-+            />
 +            {skillTabs.length > 0 ? (
 +              <TabBar
 +                tabs={skillTabs}
@@ -183579,13 +183542,10 @@ index 42590114..221041d0 100644
 +              {t("subagents.createSubagent")}
 +            </button>
 +          </div>
-+        ) : activeTab === "memory" && memoryScope === "user" ? (
-+          /* 账号级记忆:记忆跟随用户，不随专家切换 */
-+          <span className={styles.memoryScopeChip}>
-+            {t("personalization.memoryScopeMine", "我的记忆 · 跨所有专家")}
-+          </span>
-+        ) : (
-+          /* 其余子页签(插件/记忆/通道)同用下拉选择专家 */
++        ) : activeTab === "memory" &&
++          memoryScope === "user" ? /* 账号级记忆:记忆跟随用户，专家栏留空 */
++        null : (
++          /* 其余子页签(插件/通道)同用下拉选择专家 */
 +          <AgentSelector
 +            variant="dropdown"
 +            showLabel={false}
@@ -183598,7 +183558,7 @@ index 42590114..221041d0 100644
        fill={!isMobile}
        pathTabs={pathTabs}
      >
-@@ -166,7 +307,12 @@ export default function PersonalizationPage() {
+@@ -166,7 +300,12 @@ export default function PersonalizationPage() {
            >
              {expertOnly(
                <div className={pageShellStyles.fillChild}>
@@ -183612,7 +183572,7 @@ index 42590114..221041d0 100644
                </div>,
              )}
            </div>
-@@ -180,7 +326,12 @@ export default function PersonalizationPage() {
+@@ -180,7 +319,12 @@ export default function PersonalizationPage() {
            >
              {expertOnly(
                <div className={pageShellStyles.fillChild}>
@@ -183626,7 +183586,7 @@ index 42590114..221041d0 100644
                </div>,
              )}
            </div>
-@@ -219,36 +370,14 @@ export default function PersonalizationPage() {
+@@ -219,36 +363,14 @@ export default function PersonalizationPage() {
                  agentId={activeAgentId}
                  agentState={activeAgent?.state ?? "stopped"}
                  fillHeight={isMobile}
@@ -185177,7 +185137,7 @@ index 34e10799..26493542 100644
  });
 diff --git a/dashboard/src/pages/Agent/Skills/useUserSkills.ts b/dashboard/src/pages/Agent/Skills/useUserSkills.ts
 new file mode 100644
-index 00000000..d416dae1
+index 00000000..b4a5471f
 --- /dev/null
 +++ b/dashboard/src/pages/Agent/Skills/useUserSkills.ts
 @@ -0,0 +1,466 @@
@@ -185258,8 +185218,7 @@ index 00000000..d416dae1
 +
 +  /** Owned, local agent ids the library fans out to. */
 +  const agentIds = useMemo(
-+    () =>
-+      agents.map((agent) => agent.agent_id).filter(isLibraryAgent),
++    () => agents.map((agent) => agent.agent_id).filter(isLibraryAgent),
 +    [agents],
 +  );
 +  /** Order with the active expert first — its copy is canonical for views. */
@@ -185325,8 +185284,9 @@ index 00000000..d416dae1
 +  /** Agents holding one slug (falls back to every owned agent when unknown). */
 +  const holdersOf = useCallback(
 +    (slug: string): string[] =>
-+      agentsBySlugRef.current.get(slug)?.filter((id) => orderedIds.includes(id)) ??
-+      orderedIds,
++      agentsBySlugRef.current
++        .get(slug)
++        ?.filter((id) => orderedIds.includes(id)) ?? orderedIds,
 +    [orderedIds],
 +  );
 +
@@ -185507,16 +185467,16 @@ index 00000000..d416dae1
 +
 +  const exportSkills = useCallback(
 +    async (slugs: string[]): Promise<boolean> => {
-+      if (slugs.length === 0 || !orderedIds[0]) return false;
++      if (slugs.length === 0) return false;
 +      try {
-+        const blob = await requestBlob(
-+          `/agents/${encodeURIComponent(orderedIds[0])}/skills/export`,
-+          {
-+            method: "POST",
-+            headers: { "Content-Type": "application/json" },
-+            body: JSON.stringify({ slugs }),
-+          },
-+        );
++        // Account-level export: the server searches every owned expert's
++        // workspace per slug, so the merged library exports regardless of
++        // which expert is currently picked (or holds which copy).
++        const blob = await requestBlob(`/skills/export`, {
++          method: "POST",
++          headers: { "Content-Type": "application/json" },
++          body: JSON.stringify({ slugs }),
++        });
 +        await saveBlobAsFile(
 +          blob,
 +          slugs.length === 1 ? `${slugs[0]}.zip` : "skills.zip",
@@ -185528,7 +185488,7 @@ index 00000000..d416dae1
 +        return false;
 +      }
 +    },
-+    [orderedIds, t],
++    [t],
 +  );
 +
 +  const [importing, setImporting] = useState(false);
@@ -197805,10 +197765,10 @@ index 00000000..747100d0
 +> 《代码结构说明-1202》,逐条改动见《修改记录-1202》。
 diff --git "a/docs/\344\277\256\346\224\271\350\256\260\345\275\225-1202.md" "b/docs/\344\277\256\346\224\271\350\256\260\345\275\225-1202.md"
 new file mode 100644
-index 00000000..50f50057
+index 00000000..359653b9
 --- /dev/null
 +++ "b/docs/\344\277\256\346\224\271\350\256\260\345\275\225-1202.md"
-@@ -0,0 +1,298 @@
+@@ -0,0 +1,363 @@
 +# 青山政务智能体平台 — 修改记录
 +
 +> 版本:`qingshan-pre-finish` 前置整理版(2026-12-02)
@@ -198107,6 +198067,71 @@ index 00000000..50f50057
 +   `tests/conftest.py` 的 `_SLOW_TEST_MODULES` 仍列已重写的 skillhub 测试，待清理；
 +4. `uv sync --frozen` 会剪掉 venv 内的 pip，知识库可选组件自动安装需先 `uv pip install pip`；
 +5. 版本标签 `qingshan-pre-finish` 仍停在 `62c4d022`，落后于当前分支，需手动前移。
++
++### 11.4 账号级记忆默认启用（2026-12-05）
++
++- `resolve_memory_scope` 默认值由 `agent` 翻转为 **`user`**：未配置时所有专家按
++  `user_<id>` 读写字 sprechen用户的记忆库；仅显式配置 `memory_scope=agent` 才保留
++  旧有按专家隔离行为。管理端 `PUT /api/settings/memory-scope` 仍可在线切换。
++- 手动档案（`USER.md`/`MEMORY.md`）与每用户库路径在首次使用时自动创建，无迁移。
++- 配置默认值同步：`MemoryScopeSettingsResponse.scope` 默认 `user`；
++  `tests/unit/agents/test_memory_scope.py` 与集成断言同步翻转。
++- 记忆页专家栏改为整体留空（原「我的记忆 · 跨所有专家」提示标签按需求移除，
++  连同 `personalization.memoryScopeMine` 文案键与 `.memoryScopeChip` 样式一并清理）。
++- 注意：已运行的专家需重启后才按新作用域构建；旧专家 `memory.sqlite` 不读取、不删除。
++- **手动档案迁用户目录（2026-12-05）**：user 作用域下 `USER.md`/`MEMORY.md` 读写改到
++  `{OCTOP_HOME}/users/<uid>/`（`agent_files.py` 四个端点 + 两个 manual-review 端点按账号路由）；
++  harness fork `v1.0.11-qingshan.3`（commit `892e205`）为每用户 `MemoryService` 提供
++  `manual_documents_provider`（晋升核对恢复完整），中间件召回去重改读说话人自己的档案文件；
++  集成测试覆盖「写入用户目录 + 回读 + 文件落位」。旧专家工作区的同名文件不迁移（保留为休眠副本，
++  不再被手动档案页读写）。
++- 已知边界：记忆 slim/恢复/备份（`memory_slim`、`restore_memory_store`、存储详情/备份页）
++  属按专家存储的旧机制——user 作用域下这些入口管理的仍是专家侧（已停写）的库；
++  相关单测已显式固定 `memory_scope=agent` 以继续覆盖该机制本身。
++
++### 11.5 用户级技能库导出修复（2026-12-05）
++
++**现象**：「我的技能」合并了全部自有专家的技能（按 slug 去重），但「导出选中」把全部
++slug 发给 `/agents/{第一个持有专家}/skills/export`——任何不在该专家工作区的技能都抛
++`SkillTransferNotFound` → 404「未找到。」，整个导出失败。
++
++**修复**：
++- 后端新增账号级导出端点 `POST /api/skills/export`：按 slug 依次在**用户自有本地专家**
++  的工作区中查找（管理员遍历全部专家），找到即打包；部分缺失时打包找到的部分并经
++  `X-Missing-Skills` 响应头报告；全部缺失才 404（含缺失清单）。与「我的技能」合并视图
++  口径一致，与所选专家无关；
++- 前端 `useUserSkills.exportSkills` 改调 `/api/skills/export`，不再借道某个专家；
++- 测试：`tests/integration/test_skills_api.py` 新增 2 例（跨专家双 slug 打包、
++  缺失报告 + 部分打包 + 全缺失 404），文件内 39 passed；`mypy --strict`、`tsc -b` 通过。
++
++### 11.6 技能页移除专家选择下拉（2026-12-05）
++
++「我的技能 / 内置技能 / 技能市场 / 技能包」四个页签均为用户/实例级视图，与所选专家无关：
++- 个性化 → 技能页专家栏移除专家选择下拉，仅保留四个页签与「导入技能 / 创建技能」按钮；
++- 技能市场安装本就自动同步副本到全部本地专家（`0e6fb3e1`），导出已改为账号级（§11.5），
++  移除下拉不影响任何功能；
++- 其他子页签（工具/插件/子智能体/记忆/通道）仍保留专家选择器（与所选专家相关）。
++- 验证：`tsc -b`、Personalization 测试 3 例、生产构建通过；浏览器实测专家栏无下拉、
++  页签与按钮正常。
++
++- **修复 v1.0.11-qingshan.3**（2026-12-05）：user 作用域下 `memory_search/memory_get/memory_save`
++  工具按图运行配置（`configurable[user]`）解析说话用户并取对应库；此前 runtime 直接绑定
++  `service_for_user` 而工具零参调用，触发 TypeError「missing 1 required positional argument」，
++  所有记忆工具 6 次重试后失败（微信 agent 实测命中）。fork 测试 6 例全绿，tag 已推远端并 pin。
++
++### 12.8 补充提交（12-05 日终总结之后）
++
++| Commit | 内容 |
++|--------|------|
++| `88d7e7bd` | feat(memory): 账号级记忆**默认启用**——`memory_scope` 默认改为 `user`（仅显式 `agent` 保留按专家隔离） |
++| `cc0be220` | test(memory): restore/slim 用例固定 agent 作用域（user 默认下专家运行时不再持 Memory） |
++| `9ec278ef` | feat(skills): 技能页移除专家选择下拉——四个页签均为用户/实例级，与所选专家无关 |
++| `273b9a44` | fix(skills): 用户级技能库导出改为账号级（§11.5） |
++| `bac5e6de` | docs: §11.5 记录 |
++| `4bd0c0a4` | chore(memory): pin 升级 fork `v1.0.11-qingshan.3`（memory_search 工具修复用户解析） |
++| `aeafb7e2` | docs: 修改记录补充 fork v3 修复 |
++| `1be2ba37` | feat(ui): 记忆页专家栏留空——移除「我的记忆 · 跨所有专家」提示标签 |
++| `0ccc14c0` | feat(memory): user 作用域手动档案（USER.md/MEMORY.md）迁入用户目录 + 技能市场账号级导出与工具用户解析（§11.4/§11.5） |
 diff --git "a/docs/\350\257\204\344\274\260.md" "b/docs/\350\257\204\344\274\260.md"
 new file mode 100644
 index 00000000..87b2b837
@@ -198202,10 +198227,10 @@ index 00000000..87b2b837
 +| **5（中）** | **对接单位统一身份认证（LDAP / OIDC）** | 待实施 | 底层能力已就绪，条件成熟时对接统一身份系统实现账号同步与离职自动停权 |
 diff --git "a/docs/\350\264\246\345\217\267\347\272\247\350\256\260\345\277\206\346\224\271\351\200\240\346\226\271\346\241\210.md" "b/docs/\350\264\246\345\217\267\347\272\247\350\256\260\345\277\206\346\224\271\351\200\240\346\226\271\346\241\210.md"
 new file mode 100644
-index 00000000..e112f4b9
+index 00000000..369db74f
 --- /dev/null
 +++ "b/docs/\350\264\246\345\217\267\347\272\247\350\256\260\345\277\206\346\224\271\351\200\240\346\226\271\346\241\210.md"
-@@ -0,0 +1,253 @@
+@@ -0,0 +1,258 @@
 +# 账号级全局记忆改造方案
 +
 +> 状态：**P0/P1 完成（fork 已推送并 pin）；P2 核心完成（用户级存储路由 + 作用域 API + 前端归属提示 + G2 双用户隔离测试）；待办见 §10 末**
@@ -198424,6 +198449,8 @@ index 00000000..e112f4b9
 +  `{OCTOP_HOME}/users/<user_id>/memory.sqlite`（命名空间 `user_<id>`），不再要求专家归属；
 +  管理员可用 `as_user` 只读他人库，非管理员传 `as_user` 被忽略；
 +- 新增 `GET /api/memory/scope` 供前端判断作用域；管理端新增
++- `agent_files.py`：user 作用域下 `USER.md`/`MEMORY.md` 读写路由到
++  `{OCTOP_HOME}/users/<uid>/`（`v1.0.11-qingshan.3` 的 provider 与召回去重同步指向该目录）；管理端新增
 +  `GET/PUT /api/settings/memory-scope`（PUT 仅管理员、写审计），可在线切换
 +  `agent`/`user`，无需改数据库；
 +- 前端：user 作用域下记忆页专家栏显示「我的记忆 · 跨所有专家」，不再提供专家切换；
@@ -198437,6 +198464,9 @@ index 00000000..e112f4b9
 +- fork `v1.0.11-qingshan.2`（commit `c9fd5ef0`）：捕获与提炼按记忆库串行
 +  （`service_write_lock`），解决「同一用户多专家并发写同一 SQLite」的写竞争；
 +  测试：两路并发捕获零重叠（fork 内 6 例全绿）。
++
++
++**默认作用域（2026-12-05）**：`resolve_memory_scope` 默认值已改为 `user`（账号级），显式配置 `agent` 可回退旧行为；管理端接口可在线切换。
 +
 +**仍待办（不阻塞当前使用）**
 +1. 记忆相关设置（提取模型/时机）与 `proactive_care_config` 仍按专家存储：
@@ -198558,7 +198588,7 @@ index 00000000..533ed996
 +- i18n:`tests/unit/i18n` 键位一致性(zh/en、前后端 parity)全绿;
 +- 界面:登录页/个性化/知识库/技能/用户管理等页面与设计稿或需求描述逐条比对通过。
 diff --git a/pyproject.toml b/pyproject.toml
-index 272a4e15..7a1971a5 100644
+index 272a4e15..7cdde6fc 100644
 --- a/pyproject.toml
 +++ b/pyproject.toml
 @@ -21,7 +21,7 @@ dependencies = [
@@ -198566,7 +198596,7 @@ index 272a4e15..7a1971a5 100644
      "argon2-cffi>=23.1",
      "pyjwt>=2.8",
 -    "octop-harness[all]>=1.0.11",
-+    "octop-harness[all] @ git+https://github.com/wangsnail1985/octop-harness@v1.0.11-qingshan.2",
++    "octop-harness[all] @ git+https://github.com/wangsnail1985/octop-harness@v1.0.11-qingshan.3",
      "octop-memory>=1.0.5",
      "lark-oapi>=1.7.3",
      "octop-gateway>=1.0.4",
@@ -198808,6 +198838,178 @@ index ce37f637..eac06023 100644
      },
      {
          "name": "channels",
+diff --git a/src/octop/api/routers/agent_files.py b/src/octop/api/routers/agent_files.py
+index 52be23b1..998b9c4e 100644
+--- a/src/octop/api/routers/agent_files.py
++++ b/src/octop/api/routers/agent_files.py
+@@ -27,6 +27,11 @@ the v1 dashboard which only ever runs against ``local_shell``.
+ 
+ ``MEMORY.md`` and ``USER.md`` are user-maintained documents exposed through
+ owner-only ``memory/strong`` and ``memory/user`` endpoints, including stopped agents.
++
++With ``memory_scope=user`` these two documents live in the *account's* store
++directory (``{OCTOP_HOME}/users/<uid>/``): any authenticated user edits their own
++dossier through the agent URL, admins may target another account via ``as_user``,
++and the manual-review endpoints reconcile against that account's memory store.
+ The full file is snapshotted once per session; edits apply to new sessions. ``HEARTBEAT.md`` uses
+ the general workspace file endpoints.
+ """
+@@ -37,6 +42,7 @@ import asyncio
+ import json
+ import logging
+ import re
++from pathlib import Path
+ from typing import Any
+ 
+ from fastapi import APIRouter, Depends, Response
+@@ -53,6 +59,58 @@ logger = logging.getLogger(__name__)
+ 
+ router = APIRouter()
+ 
++_MANUAL_DOC_NAMES = ("USER.md", "MEMORY.md")
++_MANUAL_REVIEW_BATCH = 20
++
++_MANUAL_DOC_NAMES = ("USER.md", "MEMORY.md")
++
++
++def _user_scope(server: Any) -> bool:
++    """True when memory ownership follows the account (memory_scope=user)."""
++    settings_repo = getattr(getattr(server, "services", None), "settings_repo", None)
++    if settings_repo is None:
++        return False
++    from octop.infra.agents.memory.scope import (  # noqa: PLC0415
++        MEMORY_SCOPE_USER,
++        resolve_memory_scope,
++    )
++
++    return resolve_memory_scope(settings_repo.get) == MEMORY_SCOPE_USER
++
++
++def _target_user_id(user: Any, as_user: int | None) -> int:
++    """Account whose manual documents this request touches.
++
++    Non-admin ``as_user`` is ignored (never pivot to another account).
++    """
++    if as_user is not None and bool(getattr(user, "is_admin", False)):
++        return int(as_user)
++    return int(user.id)
++
++
++def _user_doc_path(server: Any, user_id: int, filename: str) -> Path:
++    """Manual dossier file in the user's own store directory."""
++    from octop.infra.utils.paths import PathLayout  # noqa: PLC0415
++
++    return PathLayout.from_env().root / "users" / str(user_id) / filename
++
++
++def _read_user_doc(server: Any, user_id: int, filename: str) -> str | None:
++    path = _user_doc_path(server, user_id, filename)
++    if not path.exists():
++        return None
++    return path.read_text(encoding="utf-8")
++
++
++def _write_user_doc(server: Any, user_id: int, filename: str, content: str) -> None:
++    path = _user_doc_path(server, user_id, filename)
++    try:
++        path.parent.mkdir(parents=True, exist_ok=True)
++        path.write_text(content, encoding="utf-8")
++    except OSError:
++        logger.warning("cannot write user doc %s", path, exc_info=True)
++        raise OctopError(ErrorCode.INTERNAL_ERROR, "cannot write manual document") from None
++
+ 
+ class StrongMemoryBody(BaseModel):
+     content: str = Field(
+@@ -86,6 +144,10 @@ async def get_strong_memory(
+     user: Any = Depends(require_permission("memory")),
+     server: Any = Depends(get_server),
+ ) -> StrongMemoryFile:
++    if _user_scope(server):
++        uid = _target_user_id(user, as_user)
++        content = _read_user_doc(server, uid, "MEMORY.md")
++        return StrongMemoryFile(content=content or "", exists=content is not None)
+     ws = await require_agent_workspace(
+         agent_id, user=user, as_user=as_user, server=server, owner_only=True
+     )
+@@ -108,6 +170,10 @@ async def put_strong_memory(
+     user: Any = Depends(require_permission("memory")),
+     server: Any = Depends(get_server),
+ ) -> StrongMemoryFile:
++    if _user_scope(server):
++        uid = _target_user_id(user, as_user)
++        _write_user_doc(server, uid, "MEMORY.md", body.content)
++        return StrongMemoryFile(content=body.content, exists=True)
+     require_agent_owner_row(agent_id, user=user, as_user=as_user, server=server)
+     await server.app_runtime.agent_registry.save_manual_memory_document(
+         agent_id, "MEMORY.md", body.content
+@@ -127,6 +193,10 @@ async def get_user_profile(
+     user: Any = Depends(require_permission("memory")),
+     server: Any = Depends(get_server),
+ ) -> UserProfileFile:
++    if _user_scope(server):
++        uid = _target_user_id(user, as_user)
++        content = _read_user_doc(server, uid, "USER.md")
++        return UserProfileFile(content=content or "", exists=content is not None)
+     ws = await require_agent_workspace(
+         agent_id, user=user, as_user=as_user, server=server, owner_only=True
+     )
+@@ -149,6 +219,10 @@ async def put_user_profile(
+     user: Any = Depends(require_permission("memory")),
+     server: Any = Depends(get_server),
+ ) -> UserProfileFile:
++    if _user_scope(server):
++        uid = _target_user_id(user, as_user)
++        _write_user_doc(server, uid, "USER.md", body.content)
++        return UserProfileFile(content=body.content, exists=True)
+     require_agent_owner_row(agent_id, user=user, as_user=as_user, server=server)
+     await server.app_runtime.agent_registry.save_manual_memory_document(
+         agent_id, "USER.md", body.content
+@@ -179,6 +253,19 @@ async def review_manual_memory(
+     user: Any = Depends(require_permission("memory")),
+     server: Any = Depends(get_server),
+ ) -> ManualMemoryReview:
++    if _user_scope(server):
++        uid = _target_user_id(user, as_user)
++        documents = {name: _read_user_doc(server, uid, name) or "" for name in _MANUAL_DOC_NAMES}
++        result = await asyncio.to_thread(
++            call_memory_rpc,
++            agent_id=agent_id,
++            method="reconcile_manual_documents",
++            params={"documents": documents, "maxAtoms": _MANUAL_REVIEW_BATCH},
++            user=user,
++            as_user=as_user,
++            server=server,
++        )
++        return ManualMemoryReview.model_validate(result)
+     require_agent_owner_row(agent_id, user=user, as_user=as_user, server=server)
+     result = await server.app_runtime.agent_registry.review_manual_memory_documents(agent_id)
+     return ManualMemoryReview.model_validate(result)
+@@ -196,13 +283,17 @@ async def get_manual_memory_review(
+     user: Any = Depends(require_permission("memory")),
+     server: Any = Depends(get_server),
+ ) -> ManualMemoryReview:
+-    ws = await require_agent_workspace(
+-        agent_id, user=user, as_user=as_user, server=server, owner_only=True
+-    )
+-    documents = {}
+-    for filename in ("USER.md", "MEMORY.md"):
+-        data = await ws.adownload_bytes(filename)
+-        documents[filename] = data.decode("utf-8") if data is not None else ""
++    if _user_scope(server):
++        uid = _target_user_id(user, as_user)
++        documents = {name: _read_user_doc(server, uid, name) or "" for name in _MANUAL_DOC_NAMES}
++    else:
++        ws = await require_agent_workspace(
++            agent_id, user=user, as_user=as_user, server=server, owner_only=True
++        )
++        documents = {}
++        for filename in ("USER.md", "MEMORY.md"):
++            data = await ws.adownload_bytes(filename)
++            documents[filename] = data.decode("utf-8") if data is not None else ""
+     result = await asyncio.to_thread(
+         call_memory_rpc,
+         agent_id=agent_id,
 diff --git a/src/octop/api/routers/agents.py b/src/octop/api/routers/agents.py
 index 642e3821..d5b4d956 100644
 --- a/src/octop/api/routers/agents.py
@@ -199718,7 +199920,7 @@ index af5ecdb4..924da210 100644
          provider_id,
          **_provider_patch_updates(body, current_extra_json=row.extra_json),
 diff --git a/src/octop/api/routers/settings.py b/src/octop/api/routers/settings.py
-index ded99efc..f5b42bba 100644
+index ded99efc..4e9d7fbe 100644
 --- a/src/octop/api/routers/settings.py
 +++ b/src/octop/api/routers/settings.py
 @@ -62,6 +62,65 @@ async def get_timezone_settings(
@@ -199727,10 +199929,10 @@ index ded99efc..f5b42bba 100644
  
 +class MemoryScopeSettingsResponse(BaseModel):
 +    scope: Literal["agent", "user"] = Field(
-+        default="agent",
++        default="user",
 +        description=(
-+            "``agent``: structured memory belongs to each expert. ``user``: one store "
-+            "per account; experts hold no memory and only read the speaker's store."
++            "``user`` (default): one store per account; experts hold no memory and only "
++            "read the speaker's store. ``agent``: structured memory belongs to each expert."
 +        ),
 +    )
 +
@@ -199890,7 +200092,7 @@ index 10d8ec35..95eff60d 100644
      updated = _package_or_404(store, package_id, locale=locale)
      return {
 diff --git a/src/octop/api/routers/skills.py b/src/octop/api/routers/skills.py
-index 032f508a..00bb65c9 100644
+index 032f508a..61faaa2f 100644
 --- a/src/octop/api/routers/skills.py
 +++ b/src/octop/api/routers/skills.py
 @@ -52,6 +52,21 @@ from octop.infra.agents.manager import (
@@ -199938,7 +200140,96 @@ index 032f508a..00bb65c9 100644
  
  
  class SkillPackageMountBody(BaseModel):
-@@ -1053,7 +1076,7 @@ _RANKING_TYPES = {"all", "hot", "featured", "newest", "recommended", "trending",
+@@ -605,6 +628,88 @@ async def export_skills_zip(
+     )
+ 
+ 
++class ExportUserSkillsBody(BaseModel):
++    slugs: list[str] = Field(min_length=1)
++
++
++@router.post(
++    "/skills/export",
++    summary="Download the account's workspace skills as one ZIP",
++    description=(
++        "Account-level export for the「我的技能」library. The library merges every "
++        "owned expert's workspace skills, so a selected slug may live in any of "
++        "them; this endpoint searches each owned local expert's workspace per slug "
++        "and packs what it finds. Slugs found nowhere are reported via "
++        "``X-Missing-Skills``; if none of the slugs exist, 404 is raised."
++    ),
++    response_class=Response,
++    responses={200: {"content": {"application/zip": {}}}},
++)
++async def export_user_skills_zip(
++    body: ExportUserSkillsBody,
++    request: Request,
++    user: Any = Depends(require_permission("skills")),
++    server: Any = Depends(get_server),
++) -> Response:
++    assert server.app_runtime is not None
++    registry = server.app_runtime.agent_registry
++    locale = resolve_request_locale(request)
++    slugs = list(dict.fromkeys(body.slugs))
++
++    rows = [
++        row
++        for row in (
++            registry.list_rows()
++            if bool(getattr(user, "is_admin", False))
++            else registry.list_agents(user.id)
++        )
++        if not row.agent_id.startswith("bridge:")
++    ]
++
++    packed: list[tuple[str, list[tuple[str, bytes]]]] = []
++    missing: list[str] = []
++    workspaces: dict[str, Any] = {}
++    for slug in slugs:
++        packed_files: list[tuple[str, bytes]] | None = None
++        for row in rows:
++            try:
++                workspace = workspaces.get(row.agent_id)
++                if workspace is None:
++                    workspace = registry.workspace_for_agent(row.agent_id)
++                    if workspace is None:
++                        continue
++                    workspaces[row.agent_id] = workspace
++                files = await read_workspace_skill_files(workspace, slug)
++            except Exception:  # noqa: BLE001 - slug simply absent from this workspace
++                continue
++            packed_files = files
++            break
++        if packed_files is None:
++            missing.append(slug)
++        else:
++            packed.append((validate_skill_slug(slug), packed_files))
++
++    if not packed:
++        raise OctopError.localized(
++            ErrorCode.NOT_FOUND,
++            locale,
++            detail=", ".join(missing) or ", ".join(slugs),
++        )
++    headers = {"Content-Disposition": content_disposition("skills.zip")}
++    if missing:
++        from urllib.parse import quote  # noqa: PLC0415
++
++        headers["X-Missing-Skills"] = quote(",".join(missing))
++    payload = await asyncio.to_thread(build_skills_zip, packed)
++    filename = f"{packed[0][0]}.zip" if len(packed) == 1 else "skills.zip"
++    headers["Content-Disposition"] = content_disposition(filename)
++    return Response(
++        content=payload,
++        media_type="application/zip",
++        headers=headers,
++    )
++
++
+ # --- write endpoints --------------------------------------------------------
+ 
+ 
+@@ -1053,7 +1158,7 @@ _RANKING_TYPES = {"all", "hot", "featured", "newest", "recommended", "trending",
  async def _hub_search(*, q: str, limit: int) -> list[dict[str, Any]]:
      from fastapi import HTTPException  # noqa: PLC0415
  
@@ -199947,7 +200238,7 @@ index 032f508a..00bb65c9 100644
      effective_limit = max(1, min(limit, 100))
      from octop.infra.skills.skillhub_market import (  # noqa: PLC0415
          SkillHubMarketError,
-@@ -1094,7 +1117,7 @@ async def hub_search_skills_global(
+@@ -1094,7 +1199,7 @@ async def hub_search_skills_global(
      limit: int = 50,
      _user: Any = Depends(current_user),
  ) -> list[dict[str, Any]]:
@@ -199956,7 +200247,7 @@ index 032f508a..00bb65c9 100644
      return await _hub_search(q=q, limit=limit)
  
  
-@@ -1138,8 +1161,8 @@ async def hub_rankings(
+@@ -1138,8 +1243,8 @@ async def hub_rankings(
      Returns the same payload shape previously produced by
      ``skillhub skill rankings`` (typically ``section``, ``skills``, ``total``).
      ``type`` selects a section (all / hot / recommended / trending / newest /
@@ -199967,7 +200258,7 @@ index 032f508a..00bb65c9 100644
      symmetry with search/install; rankings are global.
      """
      require_agent_owner_row(agent_id, user=user, as_user=as_user, server=server)
-@@ -1154,9 +1177,9 @@ async def hub_install_skill(
+@@ -1154,9 +1259,9 @@ async def hub_install_skill(
      user: Any = Depends(require_permission("skills")),
      server: Any = Depends(get_server),
  ) -> dict[str, Any]:
@@ -199979,7 +200270,7 @@ index 032f508a..00bb65c9 100644
      """
      from fastapi import HTTPException  # noqa: PLC0415
  
-@@ -1250,3 +1273,194 @@ async def hub_install_skill(
+@@ -1250,3 +1355,194 @@ async def hub_install_skill(
          "enabled": body.enable,
          "transport": transport,
      }
@@ -201315,10 +201606,10 @@ index e978be2a..5f72e10a 100644
          if "tools_disabled" in _HARNESS_AGENT_CONFIG_FIELDS:
 diff --git a/src/octop/infra/agents/memory/scope.py b/src/octop/infra/agents/memory/scope.py
 new file mode 100644
-index 00000000..792ad39c
+index 00000000..d9e4de2b
 --- /dev/null
 +++ b/src/octop/infra/agents/memory/scope.py
-@@ -0,0 +1,51 @@
+@@ -0,0 +1,55 @@
 +"""Instance-wide memory ownership scope.
 +
 +``memory_scope`` decides where structured memory lives:
@@ -201345,9 +201636,13 @@ index 00000000..792ad39c
 +
 +
 +def resolve_memory_scope(settings_get: Callable[[str], Any]) -> str:
-+    """Read the instance memory scope; anything but ``user`` means agent scope."""
++    """Read the instance memory scope.
++
++    Default is ``user``: one store per speaking account, experts hold no
++    memory of their own. Only an explicit ``agent`` keeps per-agent stores.
++    """
 +    raw = str(settings_get(MEMORY_SCOPE_KEY) or "").strip().lower()
-+    return MEMORY_SCOPE_USER if raw == MEMORY_SCOPE_USER else MEMORY_SCOPE_AGENT
++    return MEMORY_SCOPE_AGENT if raw == MEMORY_SCOPE_AGENT else MEMORY_SCOPE_USER
 +
 +
 +def memory_scope_harness_kwargs(
@@ -462643,7 +462938,7 @@ index 8322581f..30646af0 100644
          await c.post("/api/auth/login", json={"username": "regular", "password": "TestPass12"})
      ).json()["access_token"]
 diff --git a/tests/integration/test_agents_api.py b/tests/integration/test_agents_api.py
-index 5482c517..76429e45 100644
+index 5482c517..9e1a908c 100644
 --- a/tests/integration/test_agents_api.py
 +++ b/tests/integration/test_agents_api.py
 @@ -4,6 +4,8 @@ from __future__ import annotations
@@ -462655,7 +462950,7 @@ index 5482c517..76429e45 100644
  
  @pytest.fixture
  async def env(env_with_provider):
-@@ -280,3 +282,201 @@ async def test_regular_user_can_list_storage_backends(env):
+@@ -280,3 +282,236 @@ async def test_regular_user_can_list_storage_backends(env):
      r = await c.get("/api/storage-backends", headers=auth)
      assert r.status_code == 200
      assert isinstance(r.json(), list)
@@ -462753,7 +463048,7 @@ index 5482c517..76429e45 100644
 +
 +    scope = await c.get("/api/memory/scope", headers=auth)
 +    assert scope.status_code == 200
-+    assert scope.json()["scope"] == "agent"
++    assert scope.json()["scope"] == "user"
 +
 +    srv.services.settings_repo.set("memory_scope", "user")
 +    try:
@@ -462830,33 +463125,68 @@ index 5482c517..76429e45 100644
 +    c, srv, admin_auth = env
 +    before = await c.get("/api/settings/memory-scope", headers=admin_auth)
 +    assert before.status_code == 200
-+    assert before.json()["scope"] == "agent"
++    assert before.json()["scope"] == "user"
 +
 +    member = await create_user(c, admin_auth, username="scope-member")
 +    denied = await c.put(
 +        "/api/settings/memory-scope",
 +        headers=member,
-+        json={"scope": "user"},
++        json={"scope": "agent"},
 +    )
 +    assert denied.status_code == 403
 +
 +    switched = await c.put(
 +        "/api/settings/memory-scope",
 +        headers=admin_auth,
-+        json={"scope": "user"},
++        json={"scope": "agent"},
 +    )
 +    assert switched.status_code == 200
-+    assert switched.json()["scope"] == "user"
++    assert switched.json()["scope"] == "agent"
 +    try:
 +        visible = await c.get("/api/memory/scope", headers=member)
-+        assert visible.json()["scope"] == "user"
++        assert visible.json()["scope"] == "agent"
 +    finally:
 +        restored = await c.put(
 +            "/api/settings/memory-scope",
 +            headers=admin_auth,
-+            json={"scope": "agent"},
++            json={"scope": "user"},
 +        )
-+        assert restored.json()["scope"] == "agent"
++        assert restored.json()["scope"] == "user"
++
++
++async def test_user_scope_manual_docs_live_in_user_store(env, tmp_path):
++    """USER.md/MEMORY.md writes go to the account dir; users cannot see each other's."""
++    c, srv, admin_auth = env
++    created = await c.post("/api/agents", headers=admin_auth, json={"name": "manual-docs"})
++    assert created.status_code == 201, created.text
++    agent_id = created.json()["agent_id"]
++
++    user_a = await create_user(c, admin_auth, username="docs-a")
++    srv.services.settings_repo.set("memory_scope", "user")
++    try:
++        put = await c.put(
++            f"/api/agents/{agent_id}/memory/user",
++            headers=user_a,
++            json={"content": "# 关于我\n\nA 的个人档案"},
++        )
++        assert put.status_code == 200, put.text
++        assert put.json()["exists"] is True
++
++        got = await c.get(f"/api/agents/{agent_id}/memory/user", headers=user_a)
++        assert got.status_code == 200
++        assert "A 的个人档案" in got.json()["content"]
++
++        # The file must live under OCTOP_HOME/users/<uid>/USER.md.
++        from octop.infra.utils.paths import PathLayout  # noqa: PLC0415
++
++        users_dir = PathLayout.from_env().root / "users"
++        written = list(users_dir.glob("*/USER.md"))
++        assert len(written) == 1
++        assert "A 的个人档案" in written[0].read_text(encoding="utf-8")
++        for doc in written:
++            doc.unlink()
++    finally:
++        srv.services.settings_repo.set("memory_scope", "agent")
 diff --git a/tests/integration/test_auth_ldap.py b/tests/integration/test_auth_ldap.py
 index 03875674..f6a0f903 100644
 --- a/tests/integration/test_auth_ldap.py
@@ -463370,6 +463700,75 @@ index 0cd5f3f7..08d1b72a 100644
  
  
  async def test_api_docs_disabled_by_default(tmp_octop_home: Path) -> None:
+diff --git a/tests/integration/test_skills_api.py b/tests/integration/test_skills_api.py
+index db8ff4d7..b8da35e1 100644
+--- a/tests/integration/test_skills_api.py
++++ b/tests/integration/test_skills_api.py
+@@ -1036,3 +1036,64 @@ async def test_push_workspace_skill_to_package_copies_all_files(env: Any) -> Non
+     )
+     assert replaced.status_code == 200, replaced.text
+     assert (package_root / "workspace-demo" / "scripts" / "run.sh").read_text() == "echo two\n"
++
++
++# --- account-level export ---------------------------------------------------
++
++
++async def test_account_export_spans_owned_experts(env: Any) -> None:
++    """The merged library exports even when slugs live in different workspaces."""
++    c, srv, auth, aid = env
++
++    other = await c.post("/api/agents", headers=auth, json={"name": "export-other"})
++    assert other.status_code == 201, other.text
++    other_id = other.json()["agent_id"]
++
++    await c.post(
++        f"/api/agents/{aid}/skills",
++        headers=auth,
++        json={"name": "skill-in-first", "content": SAMPLE_SKILL},
++    )
++    await c.post(
++        f"/api/agents/{other_id}/skills",
++        headers=auth,
++        json={"name": "skill-in-second", "content": BUILTIN_SKILL},
++    )
++
++    r = await c.post(
++        "/api/skills/export",
++        headers=auth,
++        json={"slugs": ["skill-in-first", "skill-in-second"]},
++    )
++    assert r.status_code == 200, r.text
++    assert r.headers["content-type"].startswith("application/zip")
++    with zipfile.ZipFile(io.BytesIO(r.content)) as bundle:
++        names = bundle.namelist()
++    assert "skill-in-first/SKILL.md" in names
++    assert "skill-in-second/SKILL.md" in names
++
++
++async def test_account_export_reports_missing_and_packs_found(env: Any) -> None:
++    c, _srv, auth, aid = env
++    await c.post(
++        f"/api/agents/{aid}/skills",
++        headers=auth,
++        json={"name": "skill-in-first", "content": SAMPLE_SKILL},
++    )
++
++    r = await c.post(
++        "/api/skills/export",
++        headers=auth,
++        json={"slugs": ["skill-in-first", "no-such-skill"]},
++    )
++    assert r.status_code == 200, r.text
++    assert "no-such-skill" in r.headers.get("x-missing-skills", "")
++    with zipfile.ZipFile(io.BytesIO(r.content)) as bundle:
++        assert "skill-in-first/SKILL.md" in bundle.namelist()
++
++    gone = await c.post(
++        "/api/skills/export",
++        headers=auth,
++        json={"slugs": ["no-such-skill"]},
++    )
++    assert gone.status_code == 404
 diff --git a/tests/integration/test_subagents_api.py b/tests/integration/test_subagents_api.py
 index 53c4deea..cda7e414 100644
 --- a/tests/integration/test_subagents_api.py
@@ -464395,7 +464794,7 @@ index e0b498e5..234c3bc8 100644
      r = await client.post(
          "/api/users",
 diff --git a/tests/unit/agents/test_agent_manager.py b/tests/unit/agents/test_agent_manager.py
-index 504c3db7..4bd0aab5 100644
+index 504c3db7..6b6000e0 100644
 --- a/tests/unit/agents/test_agent_manager.py
 +++ b/tests/unit/agents/test_agent_manager.py
 @@ -921,6 +921,7 @@ def test_build_harness_config_includes_cronjob_tools_when_cron_manager_set(
@@ -464415,6 +464814,17 @@ index 504c3db7..4bd0aab5 100644
      assert any(isinstance(item, KnowledgeSearchHintMiddleware) for item in (cfg.middleware or []))
  
  
+@@ -3234,6 +3235,10 @@ async def test_restore_respects_runtime_capability_and_expert_scope(
+     monkeypatch.setattr(MemoryMiddleware, "_arm_maintenance", lambda *a, **k: None)
+     if legacy_runtime:
+         monkeypatch.setattr(MemoryMiddleware, "pause_background", None, raising=False)
++    # Restore/slim operate on the agent's own store — agent-scope machinery.
++    # Pin it explicitly: the default scope is now "user" (per-account stores,
++    # built lazily per speaker, so the runtime has no construction-time Memory).
++    manager._repos.settings_repo.set("memory_scope", "agent")
+     _seed_test_provider(manager)
+     manager._harness_manager = HarnessAgentManager(
+         providers=manager.providers.build_harness_configs(), log_dir=str(manager.paths.logs_dir)
 diff --git a/tests/unit/agents/test_default_agent.py b/tests/unit/agents/test_default_agent.py
 index 21c1b95f..74355f24 100644
 --- a/tests/unit/agents/test_default_agent.py
@@ -464434,11 +464844,16 @@ index 21c1b95f..74355f24 100644
      server = MagicMock()
 diff --git a/tests/unit/agents/test_memory_scope.py b/tests/unit/agents/test_memory_scope.py
 new file mode 100644
-index 00000000..50b2d966
+index 00000000..f92284b5
 --- /dev/null
 +++ b/tests/unit/agents/test_memory_scope.py
-@@ -0,0 +1,56 @@
-+"""Memory scope settings → harness config kwargs."""
+@@ -0,0 +1,60 @@
++"""Memory scope settings → harness config kwargs.
++
++Default scope is ``user``: one memory store per speaking account, experts hold
++no memory of their own. An explicit ``memory_scope=agent`` setting keeps the
++legacy per-agent stores.
++"""
 +
 +from __future__ import annotations
 +
@@ -464458,38 +464873,37 @@ index 00000000..50b2d966
 +    return values.get
 +
 +
-+def test_defaults_to_agent_scope() -> None:
-+    assert resolve_memory_scope(_settings({})) == MEMORY_SCOPE_AGENT
-+    assert resolve_memory_scope(_settings({MEMORY_SCOPE_KEY: "nonsense"})) == MEMORY_SCOPE_AGENT
-+
-+
-+def test_user_scope_passes_user_store_dir(tmp_path: Path) -> None:
-+    paths = PathLayout(tmp_path / "octop-home")
-+    kwargs = memory_scope_harness_kwargs(
-+        _settings({MEMORY_SCOPE_KEY: "USER"}),
-+        paths=paths,
-+        supported_fields={"memory_scope", "memory_user_store_dir"},
-+    )
-+    assert kwargs["memory_scope"] == MEMORY_SCOPE_USER
-+    assert kwargs["memory_user_store_dir"] == str(tmp_path / "octop-home" / "users")
-+    assert kwargs["memory_user_namespace_prefix"] == "user_"
-+
-+
-+def test_agent_scope_is_explicit_when_supported(tmp_path: Path) -> None:
++def test_defaults_to_user_scope(tmp_path: Path) -> None:
 +    paths = PathLayout(tmp_path / "octop-home")
 +    kwargs = memory_scope_harness_kwargs(
 +        _settings({}),
++        paths=paths,
++        supported_fields={"memory_scope", "memory_user_store_dir"},
++    )
++    assert resolve_memory_scope(_settings({})) == MEMORY_SCOPE_USER
++    assert kwargs["memory_scope"] == MEMORY_SCOPE_USER
++    assert kwargs["memory_user_store_dir"] == str(tmp_path / "octop-home" / "users")
++
++
++def test_explicit_agent_scope_keeps_legacy_stores(tmp_path: Path) -> None:
++    paths = PathLayout(tmp_path / "octop-home")
++    kwargs = memory_scope_harness_kwargs(
++        _settings({MEMORY_SCOPE_KEY: "agent"}),
 +        paths=paths,
 +        supported_fields={"memory_scope"},
 +    )
 +    assert kwargs == {"memory_scope": MEMORY_SCOPE_AGENT}
 +
 +
++def test_unrecognized_value_falls_back_to_user_scope(tmp_path: Path) -> None:
++    assert resolve_memory_scope(_settings({MEMORY_SCOPE_KEY: "nonsense"})) == MEMORY_SCOPE_USER
++
++
 +def test_pypi_harness_gets_no_scope_kwargs(tmp_path: Path) -> None:
 +    """The released harness does not know memory_scope; stay unchanged there."""
 +    paths = PathLayout(tmp_path / "octop-home")
 +    kwargs = memory_scope_harness_kwargs(
-+        _settings({MEMORY_SCOPE_KEY: "user"}),
++        _settings({}),
 +        paths=paths,
 +        supported_fields={"memory_enabled"},
 +    )
@@ -468125,7 +468539,7 @@ index f4d3675e..f7c1a71b 100644
  def test_department_share_visible_only_to_role_members(repos: RepoBundle) -> None:
      _role(repos, "jwc", "教务处")
 diff --git a/uv.lock b/uv.lock
-index c42412c9..c49ea85f 100644
+index c42412c9..9b8a81c4 100644
 --- a/uv.lock
 +++ b/uv.lock
 @@ -1,5 +1,5 @@
@@ -472071,7 +472485,7 @@ index c42412c9..c49ea85f 100644
      { name = "octop-browser", specifier = ">=1.0.0" },
      { name = "octop-gateway", specifier = ">=1.0.4" },
 -    { name = "octop-harness", extras = ["all"], specifier = ">=1.0.11" },
-+    { name = "octop-harness", extras = ["all"], git = "https://github.com/wangsnail1985/octop-harness?rev=v1.0.11-qingshan.2" },
++    { name = "octop-harness", extras = ["all"], git = "https://github.com/wangsnail1985/octop-harness?rev=v1.0.11-qingshan.3" },
      { name = "octop-memory", specifier = ">=1.0.5" },
      { name = "onnxruntime", marker = "extra == 'knowledge-ocr'", specifier = ">=1.17" },
      { name = "openpyxl", specifier = ">=3.1" },
@@ -472117,7 +472531,7 @@ index c42412c9..c49ea85f 100644
  name = "octop-harness"
  version = "1.0.11"
 -source = { registry = "https://pypi.org/simple" }
-+source = { git = "https://github.com/wangsnail1985/octop-harness?rev=v1.0.11-qingshan.2#c9fd5ef0f2c608c28e98747049e3c4c45091b56c" }
++source = { git = "https://github.com/wangsnail1985/octop-harness?rev=v1.0.11-qingshan.3#892e2056456051a412f48dceffa9b4130f66ffec" }
  dependencies = [
      { name = "deepagents" },
      { name = "httpx" },
